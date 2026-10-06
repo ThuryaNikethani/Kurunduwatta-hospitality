@@ -41,11 +41,24 @@ export type Offer = {
   validUntil: string;
 };
 
-export type Testimonial = {
-  quote: string;
+export const reviewCategories = ["rooms", "service", "food", "location", "value"] as const;
+export type ReviewCategory = (typeof reviewCategories)[number];
+
+export const tripTypes = ["Couple", "Family", "Friends", "Solo", "Business"] as const;
+export type TripType = (typeof tripTypes)[number];
+
+export type Review = {
+  id: string;
+  rating: number; // 1-5 overall
+  categories: Record<ReviewCategory, number>;
+  title: string;
+  text: string;
   author: string;
   origin: string;
-  rating: number;
+  stayedOn: string; // YYYY-MM
+  tripType: TripType;
+  staySlug: string | null;
+  reply: string | null; // response from the villa
 };
 
 export type MenuItem = {
