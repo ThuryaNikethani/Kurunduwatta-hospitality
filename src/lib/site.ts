@@ -1,10 +1,14 @@
+// Example details - replace with the confirmed ones.
 export const site = {
-  name: "Kurunduwatte Villa",
-  tagline: "A luxury hideaway in Pitigala, Sri Lanka",
+  name: "Kurunduwatta Villa",
+  tagline: "A tea garden hotel among the green hills of Pitigala",
   location: "Pitigala, Galle District, Sri Lanka",
-  coordinates: { lat: 6.35, lng: 80.22 }, // placeholder - confirm exact location
-  email: "stay@kurunduwattevilla.com", // placeholder
-  phone: "+94 00 000 0000", // placeholder
+  coordinates: { lat: 6.35, lng: 80.22 }, // approximate - confirm exact location
+  email: "stay@kurunduwattavilla.com",
+  phone: "+94 77 123 4567",
+  whatsapp: "94771234567",
+  checkIn: "2:00 PM",
+  checkOut: "11:00 AM",
   socials: {
     instagram: "#",
     facebook: "#",
