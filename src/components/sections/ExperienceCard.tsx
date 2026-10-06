@@ -11,8 +11,9 @@ export default function ExperienceCard({ experience }: { experience: Experience 
         </div>
       </div>
       <p className="eyebrow mt-5">{experience.duration}</p>
-      <h3 className="mt-2 font-display text-2xl">{experience.title}</h3>
+      <h3 className="mt-2 font-display text-3xl transition-colors group-hover:text-leaf-deep">{experience.title}</h3>
       <p className="mt-2 text-sm text-muted">{experience.summary}</p>
+      <p className="mt-4 text-sm">{experience.price}</p>
     </Link>
   );
 }
