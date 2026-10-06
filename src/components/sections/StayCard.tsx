@@ -10,9 +10,12 @@ export default function StayCard({ stay }: { stay: Stay }) {
           <MediaPlaceholder label={stay.image.alt} className="aspect-[3/4]" />
         </div>
       </div>
-      <p className="eyebrow mt-5">{stay.category}</p>
-      <h3 className="mt-2 font-display text-2xl">{stay.name}</h3>
+      <p className="eyebrow mt-5">{stay.category} · up to {stay.guests} guests</p>
+      <h3 className="mt-2 font-display text-3xl transition-colors group-hover:text-leaf-deep">{stay.name}</h3>
       <p className="mt-2 text-sm text-muted">{stay.summary}</p>
+      <p className="mt-4 text-sm">
+        From <span className="font-semibold">${stay.priceFrom}</span> <span className="text-muted">/ night</span>
+      </p>
     </Link>
   );
 }
