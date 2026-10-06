@@ -16,7 +16,7 @@ const photos = [
   { label: "Tea Garden Villa veranda" },
   { label: "Infinity pool" },
   { label: "Rice & curry lunch", tall: true },
-  { label: "Cinnamon Suite" },
+  { label: "Tea Maker's Suite" },
   { label: "Ayurveda treatment room" },
   { label: "Tea pluckers at work", tall: true },
   { label: "Lantern-lit dinner" },
