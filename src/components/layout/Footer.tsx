@@ -33,6 +33,8 @@ export default function Footer() {
             <li><a href={`tel:${site.phone.replace(/\s/g, "")}`} className="hover:text-leaf">{site.phone}</a></li>
             <li><a href={`https://wa.me/${site.whatsapp}`} className="hover:text-leaf">WhatsApp us</a></li>
             <li><Link href="/contact" className="hover:text-leaf">Enquiry form</Link></li>
+            <li><Link href="/reviews" className="hover:text-leaf">Guest reviews</Link></li>
+            <li><Link href="/reviews/write?type=feedback" className="hover:text-leaf">Send feedback</Link></li>
           </ul>
           <p className="eyebrow mt-8 mb-4">Follow</p>
           <div className="flex gap-4 text-sm">
