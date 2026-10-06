@@ -7,7 +7,7 @@ import Reveal from "@/components/motion/Reveal";
 
 export const metadata: Metadata = {
   title: "Offers",
-  description: "Special offers and packages at Kurunduwatte Villa.",
+  description: "Special offers and packages at Kurunduwatta Villa.",
 };
 
 export default async function OffersPage() {
@@ -15,15 +15,28 @@ export default async function OffersPage() {
 
   return (
     <>
-      <PageHero eyebrow="Offers" title="Special offers" intro="Packages and seasonal rates." />
-      <Container className="grid gap-8 py-24 md:grid-cols-2">
+      <PageHero
+        eyebrow="Offers"
+        title="Special offers"
+        intro="Book directly with us for the best available rates, flexible cancellation and exclusive extras."
+      />
+      <Container className="grid gap-8 py-24 md:grid-cols-2 lg:grid-cols-3">
         {offers.map((offer) => (
-          <Reveal key={offer.slug} className="border border-ink/10 p-10">
-            <p className="eyebrow">Valid until {offer.validUntil}</p>
-            <h2 className="mt-4 font-display text-4xl">{offer.title}</h2>
+          <Reveal key={offer.slug} className="flex h-full flex-col border border-forest/10 bg-mist/40 p-10">
+            <span className="w-fit bg-leaf px-3 py-1 text-xs uppercase tracking-[0.2em] text-forest">{offer.saving}</span>
+            <h2 className="mt-6 font-display text-4xl">{offer.title}</h2>
             <p className="mt-4 text-muted">{offer.summary}</p>
-            <div className="mt-8">
-              <Button href={`/booking?offer=${offer.slug}`}>Book this offer</Button>
+            <ul className="mt-6 flex-1 space-y-2 text-sm">
+              {offer.includes.map((item) => (
+                <li key={item} className="flex items-center gap-3">
+                  <span className="h-2 w-2 shrink-0 bg-amber" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 text-xs uppercase tracking-[0.2em] text-muted">Valid until {offer.validUntil}</p>
+            <div className="mt-6">
+              <Button href={`/booking?offer=${offer.slug}`} variant="dark">Book this offer</Button>
             </div>
           </Reveal>
         ))}
