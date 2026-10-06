@@ -7,12 +7,13 @@ export default function Button({
 }: {
   href: string;
   children: React.ReactNode;
-  variant?: "solid" | "outline";
+  variant?: "solid" | "outline" | "dark";
 }) {
-  const styles =
-    variant === "solid"
-      ? "bg-gold text-ink hover:bg-gold-light"
-      : "border border-current hover:bg-white/10";
+  const styles = {
+    solid: "bg-amber text-forest hover:bg-amber-light",
+    outline: "border border-current hover:bg-leaf hover:border-leaf hover:text-forest",
+    dark: "bg-forest text-cream hover:bg-moss",
+  }[variant];
 
   return (
     <Link
