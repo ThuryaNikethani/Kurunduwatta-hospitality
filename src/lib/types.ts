@@ -27,6 +27,7 @@ export type Experience = {
   description: string;
   duration: string;
   price: string;
+  priceFrom: number; // per person, used for booking totals
   includes: string[];
   image: Media;
 };
@@ -63,6 +64,14 @@ export type Destination = {
   name: string;
   description: string;
   distance: string;
+};
+
+export type Extra = {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  unit: "stay" | "person-night";
 };
 
 export type Faq = {
