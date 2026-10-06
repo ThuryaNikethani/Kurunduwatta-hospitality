@@ -29,9 +29,12 @@ npm run dev                  # http://localhost:3000
 | `/about` | Our Story | Heritage, philosophy, team |
 | `/contact` | Contact | Contact details, enquiry form |
 | `/booking` | Booking | Working 5-step flow: dates → choose stay → extras → details → confirmation |
+| `/reviews` | Guest Reviews | Rating summary, category scores, filterable reviews with villa replies |
+| `/reviews/write` | Write a review | Public review (moderated) or private feedback to the team |
 | `/privacy`, `/terms` | Legal | Policies |
 | `/api/availability` | API | Room availability for dates & party size |
 | `/api/bookings` | API | Creates a booking request, returns a reference |
+| `/api/reviews` | API | Receives reviews & feedback (validated, spam honeypot) |
 
 ## Technology map
 
@@ -76,6 +79,8 @@ src/
 - [x] Booking flow (example data)
 - [ ] Choose and connect booking engine & payment gateway
 - [ ] Exact map location and Mapbox token
+- [x] Reviews & feedback pages (example data)
+- [ ] Review moderation in CMS + feedback emails
 - [ ] Contact form delivery (email / CRM)
 - [ ] Analytics ID and conversion events
 
@@ -97,6 +102,13 @@ src/
 - Analytics events: `booking_step`, `booking_complete`.
 
 **To connect later** (marked in `src/lib/booking.ts`): live availability & rates from the booking engine, creating the reservation, deposit payment (e.g. PayHere / Stripe), and confirmation emails.
+
+## Reviews & feedback
+
+- `/reviews` shows the overall rating, star breakdown, category scores (rooms, service, food, location, value) and all reviews, with trip-type filter and sorting. It also outputs schema.org rating data for Google.
+- `/reviews/write` lets guests either **write a public review** or **send private feedback** to the team. Links can pre-fill it, e.g. a post-stay email: `/reviews/write?type=feedback&ref=KV-WJ7GD8`.
+- After a public review, guests are invited to also review on TripAdvisor and Google (`site.socials.tripadvisor`, `site.googleReview`).
+- **To connect later** (in `src/lib/reviews.ts`): save reviews as drafts in the CMS for approval, and email feedback to the manager.
 
 ## Brand & theme
 
