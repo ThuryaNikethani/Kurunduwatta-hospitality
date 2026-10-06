@@ -13,13 +13,13 @@ export default async function Intro() {
         <Reveal>
           <p className="eyebrow mb-4">Welcome to Kurunduwatta</p>
           <h2 className="font-display text-4xl leading-tight md:text-6xl">
-            A family estate of tea and cinnamon, now open to <span className="italic text-leaf-deep">guests</span>.
+            A family tea estate, now open to <span className="italic text-leaf-deep">guests</span>.
           </h2>
         </Reveal>
         <Reveal className="self-end">
           <p className="text-lg text-muted">
-            <em>Kurunduwatta</em> means &ldquo;cinnamon garden&rdquo; in Sinhala. For generations this
-            land in Pitigala has grown cinnamon and tea. Today the old estate bungalow and its new
+            For generations this land in Pitigala has been a working tea garden, its green rows
+            running down the hillside. Today the old estate bungalow and its new
             villas welcome travellers looking for quiet, nature and genuine Sri Lankan warmth.
           </p>
           <div className="mt-8">
