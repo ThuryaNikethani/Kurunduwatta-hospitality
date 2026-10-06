@@ -1,87 +1,282 @@
-// Placeholder content used until the headless CMS is connected.
-import type { Experience, Offer, Stay, Testimonial } from "@/lib/types";
+// Example content used until the headless CMS is connected.
+// Everything here is sample text to show the layout - replace with real details.
+import type {
+  Destination,
+  Experience,
+  Faq,
+  MenuItem,
+  Offer,
+  Stay,
+  Testimonial,
+  Treatment,
+} from "@/lib/types";
 
-const placeholderImage = (alt: string) => ({ src: "", alt });
+const image = (alt: string) => ({ src: "", alt });
 
 export const stays: Stay[] = [
   {
-    slug: "garden-villa",
-    name: "Garden Villa",
+    slug: "tea-garden-villa",
+    name: "Tea Garden Villa",
     category: "villa",
-    summary: "Private villa surrounded by tropical gardens.",
+    summary: "A private two-bedroom villa opening onto rows of tea, with its own plunge pool.",
+    description:
+      "Set apart at the edge of the tea garden, this villa is our most private retreat. Two bedrooms open onto a wide timber veranda and a plunge pool that looks straight across the tea bushes to the misty hills beyond. Mornings begin with fresh estate tea brought to your door; evenings end with dinner served by lantern light on the terrace.",
     guests: 4,
-    size: "— m²",
-    priceFrom: 0,
-    amenities: ["Private pool", "Garden terrace", "Air conditioning"],
-    image: placeholderImage("Garden Villa"),
+    size: "120 m²",
+    bed: "2 King beds",
+    view: "Tea garden & hills",
+    priceFrom: 280,
+    amenities: ["Private plunge pool", "Veranda with daybeds", "Outdoor rain shower", "Air conditioning", "Minibar & tea station", "Free Wi-Fi", "In-villa dining", "Daily housekeeping"],
+    image: image("Tea Garden Villa"),
   },
   {
-    slug: "river-suite",
-    name: "River Suite",
+    slug: "cinnamon-suite",
+    name: "Cinnamon Suite",
     category: "suite",
-    summary: "Spacious suite with views towards the river.",
+    summary: "A spacious suite with a balcony over the cinnamon garden that gave the villa its name.",
+    description:
+      "Named after the kurundu (cinnamon) trees that have grown here for generations, this suite pairs warm timber, handloom fabrics and a deep soaking tub. A private balcony looks over the cinnamon garden — perfect for an afternoon cup of spiced Ceylon tea.",
     guests: 2,
-    size: "— m²",
-    priceFrom: 0,
-    amenities: ["Balcony", "Rain shower", "King bed"],
-    image: placeholderImage("River Suite"),
+    size: "65 m²",
+    bed: "1 King bed",
+    view: "Cinnamon garden",
+    priceFrom: 190,
+    amenities: ["Private balcony", "Soaking tub", "Rain shower", "Air conditioning", "Tea & coffee station", "Free Wi-Fi", "Bathrobes & slippers"],
+    image: image("Cinnamon Suite"),
   },
   {
-    slug: "deluxe-room",
-    name: "Deluxe Room",
+    slug: "hillside-suite",
+    name: "Hillside Suite",
+    category: "suite",
+    summary: "Sweeping valley views from a corner suite on the hillside.",
+    description:
+      "Perched on the slope above the estate, the Hillside Suite wraps around a corner with floor-to-ceiling windows on two sides. Watch the mist lift off the valley in the morning and the sun set over the hills in the evening.",
+    guests: 3,
+    size: "58 m²",
+    bed: "1 King bed + day bed",
+    view: "Valley & hills",
+    priceFrom: 170,
+    amenities: ["Panoramic windows", "Sitting area", "Rain shower", "Air conditioning", "Tea & coffee station", "Free Wi-Fi"],
+    image: image("Hillside Suite"),
+  },
+  {
+    slug: "planters-room",
+    name: "Planter's Room",
     category: "room",
-    summary: "Elegant room for couples and solo travellers.",
+    summary: "Classic colonial-style room inspired by the old tea planters' bungalows.",
+    description:
+      "Polished floors, four-poster bed and a writing desk by the window — the Planter's Room is a nod to the bungalows of Ceylon's early tea planters, with every modern comfort added.",
     guests: 2,
-    size: "— m²",
-    priceFrom: 0,
-    amenities: ["Garden view", "Workspace", "Wi-Fi"],
-    image: placeholderImage("Deluxe Room"),
+    size: "38 m²",
+    bed: "1 Queen four-poster",
+    view: "Garden",
+    priceFrom: 120,
+    amenities: ["Four-poster bed", "Writing desk", "Rain shower", "Air conditioning", "Free Wi-Fi"],
+    image: image("Planter's Room"),
+  },
+  {
+    slug: "family-bungalow",
+    name: "Family Bungalow",
+    category: "villa",
+    summary: "Two connected rooms and a shared lounge — ideal for families.",
+    description:
+      "A self-contained bungalow with two bedrooms, a lounge and a garden lawn where children can play safely. Cots, extra beds and a children's menu are available on request.",
+    guests: 5,
+    size: "95 m²",
+    bed: "1 King + 2 Twin beds",
+    view: "Garden lawn",
+    priceFrom: 230,
+    amenities: ["Two bedrooms", "Family lounge", "Private lawn", "Air conditioning", "Kids' amenities", "Free Wi-Fi"],
+    image: image("Family Bungalow"),
   },
 ];
 
 export const experiences: Experience[] = [
   {
-    slug: "tea-estate-walk",
-    title: "Tea Estate Walk",
-    summary: "Discover the tea country around Pitigala.",
-    duration: "Half day",
-    image: placeholderImage("Tea estate"),
-  },
-  {
-    slug: "rainforest-trek",
-    title: "Rainforest Trek",
-    summary: "Guided trek through nearby rainforest reserves.",
-    duration: "Full day",
-    image: placeholderImage("Rainforest"),
-  },
-  {
-    slug: "village-cooking",
-    title: "Village Cooking Class",
-    summary: "Learn traditional Sri Lankan recipes.",
+    slug: "tea-plantation-walk",
+    title: "Tea Plantation Walk & Tasting",
+    summary: "Walk the estate with our tea maker and taste Ceylon tea fresh from the leaf.",
+    description:
+      "Join our tea maker at sunrise as the pluckers begin their day. Learn how the two leaves and a bud are picked, then follow the leaf to a nearby factory to see withering, rolling and drying. Finish with a guided tasting of low-grown Ceylon teas on the veranda.",
     duration: "3 hours",
-    image: placeholderImage("Cooking class"),
+    price: "From $25 per person",
+    includes: ["Guided estate walk", "Tea factory visit", "Tasting of 5 teas", "Breakfast basket"],
+    image: image("Tea plantation walk"),
+  },
+  {
+    slug: "cinnamon-trail",
+    title: "Cinnamon Trail",
+    summary: "Discover how Ceylon cinnamon is peeled and rolled by hand.",
+    description:
+      "Kurunduwatta means 'cinnamon garden'. Meet local peelers who still use the traditional knives to strip and roll the delicate bark into quills, and take home a bundle of true Ceylon cinnamon.",
+    duration: "2 hours",
+    price: "From $15 per person",
+    includes: ["Peeling demonstration", "Cinnamon tea", "Take-home cinnamon"],
+    image: image("Cinnamon peeling"),
+  },
+  {
+    slug: "sinharaja-rainforest-trek",
+    title: "Sinharaja Rainforest Trek",
+    summary: "A guided day in Sri Lanka's UNESCO-listed rainforest.",
+    description:
+      "Trek with an experienced naturalist through Sinharaja, home to endemic birds, giant squirrels and waterfalls. A picnic lunch is served by a forest stream.",
+    duration: "Full day",
+    price: "From $65 per person",
+    includes: ["Naturalist guide", "Return transport", "Park entry", "Picnic lunch"],
+    image: image("Sinharaja rainforest"),
+  },
+  {
+    slug: "madu-river-safari",
+    title: "Madu River Boat Safari",
+    summary: "Glide through mangroves and visit a cinnamon island.",
+    description:
+      "Explore the mangrove channels of the Madu River by boat, spotting monitor lizards, kingfishers and water monitors, with a stop at a small island where cinnamon is grown and peeled.",
+    duration: "Half day",
+    price: "From $40 per person",
+    includes: ["Boat ride", "Return transport", "Island visit"],
+    image: image("Madu River"),
+  },
+  {
+    slug: "village-cooking-class",
+    title: "Village Cooking Class",
+    summary: "Cook rice and curry the Sri Lankan way, over a wood fire.",
+    description:
+      "Pick vegetables from the garden, grind spices on a stone and cook five curries in clay pots with our village cooks. Then sit down to enjoy the meal you made.",
+    duration: "3 hours",
+    price: "From $30 per person",
+    includes: ["Garden picking", "Hands-on cooking", "Lunch", "Recipe cards"],
+    image: image("Cooking class"),
+  },
+  {
+    slug: "galle-fort-day-trip",
+    title: "Galle Fort Day Trip",
+    summary: "Explore the UNESCO-listed Dutch fort and its ramparts.",
+    description:
+      "Wander cobbled streets, boutiques and cafés inside Galle Fort, walk the ramparts at sunset and stop at a beach on the way back.",
+    duration: "Full day",
+    price: "From $55 per person",
+    includes: ["Private car & driver", "Guided fort walk", "Beach stop"],
+    image: image("Galle Fort"),
   },
 ];
 
 export const offers: Offer[] = [
   {
     slug: "stay-longer",
-    title: "Stay Longer",
-    summary: "Special rate for stays of 4 nights or more.",
-    validUntil: "TBC",
+    title: "Stay Longer, Save More",
+    summary: "Stay 4 nights or more and save on your room rate.",
+    saving: "Save 20%",
+    includes: ["20% off the best available rate", "Daily breakfast", "One tea plantation walk"],
+    validUntil: "31 March 2027",
   },
   {
-    slug: "honeymoon",
+    slug: "honeymoon-escape",
     title: "Honeymoon Escape",
-    summary: "Romantic package for newlyweds.",
-    validUntil: "TBC",
+    summary: "A romantic stay in the tea garden for newlyweds.",
+    saving: "From $650",
+    includes: ["3 nights in the Tea Garden Villa", "Candlelit dinner", "Couple's spa treatment", "Floral bed decoration"],
+    validUntil: "31 December 2026",
+  },
+  {
+    slug: "tea-and-wellness",
+    title: "Tea & Wellness Retreat",
+    summary: "Slow down with daily yoga, Ayurveda and estate teas.",
+    saving: "From $480",
+    includes: ["3 nights full board", "Daily yoga", "Two Ayurveda treatments", "Tea tasting"],
+    validUntil: "30 June 2027",
   },
 ];
 
 export const testimonials: Testimonial[] = [
   {
-    quote: "Guest testimonial goes here.",
-    author: "Guest name",
-    origin: "Country",
+    quote: "Waking up to the tea garden and the sound of birds was magical. The staff felt like family by the end of our stay.",
+    author: "Sarah & James",
+    origin: "United Kingdom",
+    rating: 5,
   },
+  {
+    quote: "The best rice and curry we had in Sri Lanka, and the cooking class was the highlight of our trip.",
+    author: "Lena M.",
+    origin: "Germany",
+    rating: 5,
+  },
+  {
+    quote: "Peaceful, green and beautifully looked after. A perfect break between the beach and the hills.",
+    author: "Ruwan P.",
+    origin: "Colombo, Sri Lanka",
+    rating: 5,
+  },
+];
+
+export const menu: { category: string; items: MenuItem[] }[] = [
+  {
+    category: "Breakfast",
+    items: [
+      { name: "Sri Lankan breakfast", description: "Hoppers, string hoppers, pol sambol and dhal curry." },
+      { name: "Garden fruit platter", description: "Papaya, pineapple, rambutan and passion fruit from the estate." },
+      { name: "Kiribath", description: "Milk rice with lunu miris and jaggery." },
+    ],
+  },
+  {
+    category: "Lunch & Dinner",
+    items: [
+      { name: "Rice & curry", description: "Red rice with seven curries cooked in clay pots." },
+      { name: "Southern fish ambul thiyal", description: "Sour fish curry with goraka, a Galle District classic." },
+      { name: "Lamprais", description: "Rice, meat curry and sambols baked in a banana leaf." },
+    ],
+  },
+  {
+    category: "Desserts & Tea",
+    items: [
+      { name: "Watalappan", description: "Jaggery and coconut custard with cardamom." },
+      { name: "Curd & treacle", description: "Buffalo curd with kithul treacle." },
+      { name: "Estate tea selection", description: "Low-grown black teas, green tea and cinnamon tea." },
+    ],
+  },
+];
+
+export const treatments: Treatment[] = [
+  { name: "Abhyanga Massage", description: "Full-body Ayurvedic oil massage with warm herbal oils.", duration: "60 min", price: "$45" },
+  { name: "Shirodhara", description: "A steady stream of warm oil over the forehead to calm the mind.", duration: "45 min", price: "$50" },
+  { name: "Herbal Steam Bath", description: "Detoxifying steam infused with local medicinal herbs.", duration: "30 min", price: "$25" },
+  { name: "Tea Leaf Body Scrub", description: "Exfoliating scrub of green tea, cinnamon and coconut.", duration: "45 min", price: "$35" },
+];
+
+export const destinations: Destination[] = [
+  { name: "Sinharaja Rainforest", description: "UNESCO World Heritage rainforest with endemic wildlife.", distance: "approx. 1 hr 30 min" },
+  { name: "Madu River", description: "Mangrove boat safaris and cinnamon islands.", distance: "approx. 1 hr" },
+  { name: "Bentota & Ahungalla beaches", description: "Golden beaches on the south-west coast.", distance: "approx. 1 hr" },
+  { name: "Galle Fort", description: "Historic Dutch fort, cafés and boutiques.", distance: "approx. 1 hr 15 min" },
+  { name: "Kanneliya Forest Reserve", description: "Waterfalls and rainforest trails.", distance: "approx. 1 hr 15 min" },
+];
+
+export const travelTimes = [
+  { from: "Bandaranaike International Airport", time: "approx. 3 hours" },
+  { from: "Colombo", time: "approx. 2 hr 30 min" },
+  { from: "Galle", time: "approx. 1 hr 15 min" },
+  { from: "Bentota", time: "approx. 1 hour" },
+];
+
+export const faqs: Faq[] = [
+  { question: "What are the check-in and check-out times?", answer: "Check-in is from 2:00 PM and check-out is until 11:00 AM. Early check-in and late check-out are available on request." },
+  { question: "Do you offer airport transfers?", answer: "Yes. We can arrange a private air-conditioned car from the airport or anywhere in Sri Lanka." },
+  { question: "Is breakfast included?", answer: "Breakfast is included with all direct bookings." },
+  { question: "Are children welcome?", answer: "Absolutely. Our Family Bungalow is designed for families, and cots and extra beds are available." },
+  { question: "Is there Wi-Fi?", answer: "Free Wi-Fi is available in all rooms and public areas." },
+];
+
+export const facilities = [
+  { title: "Infinity Pool", text: "Overlooking the tea garden" },
+  { title: "Ayurveda Spa", text: "Traditional treatments" },
+  { title: "Garden Restaurant", text: "Sri Lankan & international" },
+  { title: "Tea Tastings", text: "Estate teas every afternoon" },
+  { title: "Airport Transfers", text: "Private car on request" },
+  { title: "Free Wi-Fi", text: "Throughout the property" },
+];
+
+export const stats = [
+  { value: "5", label: "acres of tea & cinnamon" },
+  { value: "12", label: "rooms, suites & villas" },
+  { value: "1 hr", label: "to the south coast beaches" },
+  { value: "4.9", label: "average guest rating" },
 ];
