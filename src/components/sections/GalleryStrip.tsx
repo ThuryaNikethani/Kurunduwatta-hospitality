@@ -11,7 +11,7 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 const photos = [
   "Sunrise over the tea",
   "Infinity pool",
-  "Cinnamon peeling",
+  "Tea pluckers at work",
   "Villa veranda",
   "Rice & curry lunch",
   "Misty hills",
