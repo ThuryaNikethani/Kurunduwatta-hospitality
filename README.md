@@ -28,9 +28,10 @@ npm run dev                  # http://localhost:3000
 | `/location` | Location | Map, travel times, nearby destinations |
 | `/about` | Our Story | Heritage, philosophy, team |
 | `/contact` | Contact | Contact details, enquiry form |
-| `/booking` | Booking | Search → choose stay → extras → details → confirmation |
+| `/booking` | Booking | Working 5-step flow: dates → choose stay → extras → details → confirmation |
 | `/privacy`, `/terms` | Legal | Policies |
-| `/api/availability` | API | Room availability from booking engine |
+| `/api/availability` | API | Room availability for dates & party size |
+| `/api/bookings` | API | Creates a booking request, returns a reference |
 
 ## Technology map
 
@@ -72,10 +73,30 @@ src/
 - [ ] Real copy for every page
 - [ ] Photography & video → Cloudinary
 - [ ] Choose and connect headless CMS
-- [ ] Choose and connect booking engine
+- [x] Booking flow (example data)
+- [ ] Choose and connect booking engine & payment gateway
 - [ ] Exact map location and Mapbox token
 - [ ] Contact form delivery (email / CRM)
 - [ ] Analytics ID and conversion events
+
+## Booking flow
+
+`/booking` is a working 5-step booking flow running on example data:
+
+| Step | What happens | Code |
+| --- | --- | --- |
+| 1. Dates & guests | Dates, adults, children, validated (no past dates, max 30 nights) | `components/booking/StepDates.tsx` |
+| 2. Choose your stay | Calls `GET /api/availability`; rooms that don't fit the party are disabled | `components/booking/StepStay.tsx` |
+| 3. Add extras | Airport transfer, half board, celebration, early check-in + experiences | `components/booking/StepExtras.tsx` |
+| 4. Your details | Guest details, arrival time, requests, payment choice, terms | `components/booking/StepDetails.tsx` |
+| 5. Confirmation | Calls `POST /api/bookings`, shows booking reference and next steps | `components/booking/StepConfirmation.tsx` |
+
+- A live price summary (room, offer discount, extras, 10% service charge, total) sits beside every step — `components/booking/BookingSummary.tsx`.
+- Prices are calculated in one place, `src/lib/pricing.ts`, and recalculated on the server when booking.
+- Links can pre-fill the flow: `/booking?checkIn=2026-12-01&checkOut=2026-12-05&guests=2&stay=tea-garden-villa&offer=stay-longer`
+- Analytics events: `booking_step`, `booking_complete`.
+
+**To connect later** (marked in `src/lib/booking.ts`): live availability & rates from the booking engine, creating the reservation, deposit payment (e.g. PayHere / Stripe), and confirmation emails.
 
 ## Brand & theme
 
