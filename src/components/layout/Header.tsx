@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -9,25 +10,25 @@ export default function Header() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 text-sand mix-blend-difference">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-6 md:px-8">
-        <Link href="/" className="font-display text-2xl tracking-wide">
-          {site.name}
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-forest/10 bg-cream/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 md:px-8">
+        <Link href="/" onClick={() => setOpen(false)}>
+          <Image src="/images/logo.png" alt={site.name} width={160} height={84} priority className="h-12 w-auto md:h-14" />
         </Link>
 
-        <nav className="hidden gap-8 text-xs uppercase tracking-[0.2em] lg:flex">
+        <nav className="hidden gap-7 text-xs uppercase tracking-[0.18em] text-forest lg:flex">
           {navigation.map((item) => (
-            <Link key={item.href} href={item.href} className="hover:text-gold">
+            <Link key={item.href} href={item.href} className="transition-colors hover:text-amber-deep">
               {item.label}
             </Link>
           ))}
         </nav>
 
         <div className="flex items-center gap-4">
-          <Link href="/booking" className="hidden border border-current px-5 py-2 text-xs uppercase tracking-[0.2em] md:inline-block">
+          <Link href="/booking" className="hidden bg-forest px-5 py-2.5 text-xs uppercase tracking-[0.2em] text-cream transition-colors hover:bg-moss md:inline-block">
             Book Now
           </Link>
-          <button onClick={() => setOpen(!open)} className="text-xs uppercase tracking-[0.2em] lg:hidden" aria-expanded={open}>
+          <button onClick={() => setOpen(!open)} className="text-xs uppercase tracking-[0.2em] text-forest lg:hidden" aria-expanded={open}>
             {open ? "Close" : "Menu"}
           </button>
         </div>
@@ -36,13 +37,13 @@ export default function Header() {
       <AnimatePresence>
         {open && (
           <motion.nav
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 -z-10 flex flex-col items-center justify-center gap-6 bg-ink font-display text-3xl lg:hidden"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="flex h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-5 bg-cream font-display text-3xl text-forest lg:hidden"
           >
             {[...navigation, { label: "Book Now", href: "/booking" }].map((item) => (
-              <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
+              <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="hover:text-amber-deep">
                 {item.label}
               </Link>
             ))}
