@@ -19,7 +19,7 @@ export default async function StayPage() {
       <PageHero
         eyebrow="Stay"
         title="Villas, suites & rooms"
-        intro="Every room looks out over tea, cinnamon or the hills. All stays include daily breakfast, Wi-Fi and an afternoon tea tasting."
+        intro="Every room looks out over the tea garden or the hills. All stays include daily breakfast, Wi-Fi and an afternoon tea tasting."
       />
       {/* Filters (villa / suite / room, guests) - to be added */}
       <Container className="grid gap-x-10 gap-y-16 py-24 md:grid-cols-2 lg:grid-cols-3">
