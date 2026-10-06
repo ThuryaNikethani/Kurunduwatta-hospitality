@@ -4,6 +4,7 @@
 import {
   destinations,
   experiences,
+  extras,
   facilities,
   faqs,
   menu,
@@ -53,6 +54,10 @@ export async function getDestinations() {
 
 export async function getTravelTimes() {
   return travelTimes;
+}
+
+export async function getExtras() {
+  return extras;
 }
 
 export async function getFaqs() {
