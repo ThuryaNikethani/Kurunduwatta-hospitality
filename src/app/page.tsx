@@ -1,6 +1,7 @@
 import Hero from "@/components/sections/Hero";
 import Intro from "@/components/sections/Intro";
 import StaysPreview from "@/components/sections/StaysPreview";
+import Facilities from "@/components/sections/Facilities";
 import ExperiencesPreview from "@/components/sections/ExperiencesPreview";
 import Highlights from "@/components/sections/Highlights";
 import GalleryStrip from "@/components/sections/GalleryStrip";
@@ -15,6 +16,7 @@ export default function HomePage() {
       <Hero />
       <Intro />
       <StaysPreview />
+      <Facilities />
       <ExperiencesPreview />
       <Highlights />
       <GalleryStrip />
