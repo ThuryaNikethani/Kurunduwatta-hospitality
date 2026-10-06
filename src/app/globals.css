@@ -1,14 +1,18 @@
 @import "tailwindcss";
 
-/* Brand tokens - placeholder palette, refine with the final brand identity */
+/* Brand tokens - green tea-garden theme built around the logo colours
+   (logo lime #B5D343 and logo amber #FFA91A) */
 @theme {
-  --color-ink: #14130f;
-  --color-sand: #f4efe6;
-  --color-stone: #e4ddd0;
-  --color-gold: #c8a96a;
-  --color-gold-light: #dcc28e;
-  --color-forest: #1f2e25;
-  --color-muted: #6f6a60;
+  --color-forest: #13281b; /* deep tea green - dark sections, body text */
+  --color-moss: #22432d; /* mid green - CTA bands, hovers */
+  --color-leaf: #b5d343; /* logo lime */
+  --color-leaf-deep: #5f7d14; /* lime darkened for text on light backgrounds */
+  --color-amber: #ffa91a; /* logo amber */
+  --color-amber-light: #ffc35c;
+  --color-amber-deep: #b0650a; /* amber darkened for text on light backgrounds */
+  --color-cream: #f7f6ee; /* page background */
+  --color-mist: #e7ebd8; /* soft green-grey panels */
+  --color-muted: #5b685c;
 
   --font-display: var(--font-cormorant), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
@@ -20,14 +24,14 @@
   }
 
   body {
-    background-color: var(--color-sand);
-    color: var(--color-ink);
+    background-color: var(--color-cream);
+    color: var(--color-forest);
     font-family: var(--font-sans);
   }
 
   ::selection {
-    background-color: var(--color-gold);
-    color: var(--color-ink);
+    background-color: var(--color-leaf);
+    color: var(--color-forest);
   }
 }
 
@@ -36,7 +40,20 @@
     font-size: 0.75rem;
     letter-spacing: 0.3em;
     text-transform: uppercase;
-    color: var(--color-gold);
+    color: var(--color-amber-deep);
+  }
+
+  /* Dark green sections: brighter logo colours for contrast */
+  .theme-dark .eyebrow {
+    color: var(--color-amber);
+  }
+
+  /* Leaf-vein pattern used behind placeholders and dark bands */
+  .leaf-pattern {
+    background-image:
+      radial-gradient(circle at 20% 20%, rgb(181 211 67 / 0.18), transparent 45%),
+      radial-gradient(circle at 80% 70%, rgb(255 169 26 / 0.14), transparent 50%),
+      linear-gradient(135deg, var(--color-moss), var(--color-forest));
   }
 }
 
