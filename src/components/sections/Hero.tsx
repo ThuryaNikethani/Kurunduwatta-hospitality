@@ -30,7 +30,7 @@ export default function Hero() {
           transition={{ delay: 0.4, duration: 1.2, ease }}
           className="max-w-4xl font-display text-5xl leading-[1.05] md:text-8xl"
         >
-          Wake up among <span className="italic text-leaf">tea</span> &amp; <span className="italic text-amber">cinnamon</span>
+          Wake up in the heart of a <span className="italic text-leaf">tea garden</span>
         </motion.h1>
         <motion.p
           initial={{ opacity: 0 }}
