@@ -1,0 +1,41 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { trackEvent } from "@/lib/analytics";
+
+// Quick availability search - sends guests to /booking with their dates.
+export default function BookingBar() {
+  const router = useRouter();
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const params = new URLSearchParams(data as unknown as Record<string, string>);
+    trackEvent("booking_search", Object.fromEntries(params));
+    router.push(`/booking?${params.toString()}`);
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="grid gap-px bg-sand/20 text-sm md:grid-cols-4">
+      <label className="flex flex-col gap-1 bg-ink/80 p-4 backdrop-blur">
+        <span className="eyebrow">Check in</span>
+        <input type="date" name="checkIn" required className="bg-transparent outline-none" />
+      </label>
+      <label className="flex flex-col gap-1 bg-ink/80 p-4 backdrop-blur">
+        <span className="eyebrow">Check out</span>
+        <input type="date" name="checkOut" required className="bg-transparent outline-none" />
+      </label>
+      <label className="flex flex-col gap-1 bg-ink/80 p-4 backdrop-blur">
+        <span className="eyebrow">Guests</span>
+        <select name="guests" defaultValue="2" className="bg-transparent outline-none">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <option key={n} value={n} className="text-ink">{n}</option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" className="bg-gold p-4 uppercase tracking-[0.2em] text-ink hover:bg-gold-light">
+        Check availability
+      </button>
+    </form>
+  );
+}
