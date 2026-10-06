@@ -8,6 +8,15 @@ import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
+const photos = [
+  "Sunrise over the tea",
+  "Infinity pool",
+  "Cinnamon peeling",
+  "Villa veranda",
+  "Rice & curry lunch",
+  "Misty hills",
+];
+
 // GSAP pinned horizontal-scroll gallery.
 export default function GalleryStrip() {
   const section = useRef<HTMLElement>(null);
@@ -33,15 +42,16 @@ export default function GalleryStrip() {
   );
 
   return (
-    <section ref={section} className="overflow-hidden bg-ink text-sand">
+    <section ref={section} className="theme-dark overflow-hidden bg-forest text-cream">
       <div className="flex h-svh items-center">
         <div ref={track} className="flex gap-6 px-4 md:px-8">
           <div className="flex w-[80vw] shrink-0 flex-col justify-center md:w-[30vw]">
             <p className="eyebrow mb-4">Gallery</p>
-            <h2 className="font-display text-5xl">Moments at Kurunduwatte</h2>
+            <h2 className="font-display text-5xl md:text-6xl">Moments at Kurunduwatta</h2>
+            <p className="mt-4 text-cream/60">Scroll to wander through the estate.</p>
           </div>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <MediaPlaceholder key={i} label={`Photo ${i + 1}`} className="aspect-[3/4] h-[60svh] shrink-0" />
+          {photos.map((label) => (
+            <MediaPlaceholder key={label} label={label} className="aspect-[3/4] h-[60svh] shrink-0" />
           ))}
         </div>
       </div>
