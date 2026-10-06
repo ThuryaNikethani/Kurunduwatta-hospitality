@@ -3,6 +3,7 @@
 import type {
   Destination,
   Experience,
+  Extra,
   Faq,
   MenuItem,
   Offer,
@@ -100,6 +101,7 @@ export const experiences: Experience[] = [
       "Join our tea maker at sunrise as the pluckers begin their day. Learn how the two leaves and a bud are picked, then follow the leaf to a nearby factory to see withering, rolling and drying. Finish with a guided tasting of low-grown Ceylon teas on the veranda.",
     duration: "3 hours",
     price: "From $25 per person",
+    priceFrom: 25,
     includes: ["Guided estate walk", "Tea factory visit", "Tasting of 5 teas", "Breakfast basket"],
     image: image("Tea plantation walk"),
   },
@@ -111,6 +113,7 @@ export const experiences: Experience[] = [
       "Learn how different Ceylon teas are graded and tasted, then create your own blend with estate tea, dried flowers and spices. Your blend is packed in a tin to take home.",
     duration: "2 hours",
     price: "From $15 per person",
+    priceFrom: 15,
     includes: ["Tea grading & tasting", "Personal blend", "Take-home tea tin"],
     image: image("Tea blending"),
   },
@@ -122,6 +125,7 @@ export const experiences: Experience[] = [
       "Trek with an experienced naturalist through Sinharaja, home to endemic birds, giant squirrels and waterfalls. A picnic lunch is served by a forest stream.",
     duration: "Full day",
     price: "From $65 per person",
+    priceFrom: 65,
     includes: ["Naturalist guide", "Return transport", "Park entry", "Picnic lunch"],
     image: image("Sinharaja rainforest"),
   },
@@ -133,6 +137,7 @@ export const experiences: Experience[] = [
       "Explore the mangrove channels of the Madu River by boat, spotting monitor lizards, kingfishers and water monitors, with a stop at one of the river's small islands.",
     duration: "Half day",
     price: "From $40 per person",
+    priceFrom: 40,
     includes: ["Boat ride", "Return transport", "Island visit"],
     image: image("Madu River"),
   },
@@ -144,6 +149,7 @@ export const experiences: Experience[] = [
       "Pick vegetables from the garden, grind spices on a stone and cook five curries in clay pots with our village cooks. Then sit down to enjoy the meal you made.",
     duration: "3 hours",
     price: "From $30 per person",
+    priceFrom: 30,
     includes: ["Garden picking", "Hands-on cooking", "Lunch", "Recipe cards"],
     image: image("Cooking class"),
   },
@@ -155,6 +161,7 @@ export const experiences: Experience[] = [
       "Wander cobbled streets, boutiques and cafés inside Galle Fort, walk the ramparts at sunset and stop at a beach on the way back.",
     duration: "Full day",
     price: "From $55 per person",
+    priceFrom: 55,
     includes: ["Private car & driver", "Guided fort walk", "Beach stop"],
     image: image("Galle Fort"),
   },
@@ -255,6 +262,13 @@ export const travelTimes = [
   { from: "Colombo", time: "approx. 2 hr 30 min" },
   { from: "Galle", time: "approx. 1 hr 15 min" },
   { from: "Bentota", time: "approx. 1 hour" },
+];
+
+export const extras: Extra[] = [
+  { id: "airport-transfer", name: "Airport transfer", description: "Private air-conditioned car from Bandaranaike International Airport (one way).", price: 90, unit: "stay" },
+  { id: "half-board", name: "Half board", description: "Add a three-course dinner every evening to your bed & breakfast stay.", price: 30, unit: "person-night" },
+  { id: "celebration", name: "Celebration setup", description: "Flowers, cake and a bottle of sparkling wine in your room on arrival.", price: 60, unit: "stay" },
+  { id: "early-check-in", name: "Early check-in", description: "Your room ready from 10:00 AM, subject to confirmation.", price: 40, unit: "stay" },
 ];
 
 export const faqs: Faq[] = [
