@@ -1,8 +1,8 @@
-# Kurunduwatte Villa — Pitigala
+# Kurunduwatta Villa — Tea Garden Hotel, Pitigala
 
-Website for Kurunduwatte Villa, a luxury villa & hotel in Pitigala, Sri Lanka.
+Website for Kurunduwatta Villa, a luxury tea garden villa & hotel in Pitigala, Sri Lanka.
 
-> **Status:** site outline. All pages and sections are in place with placeholder content. Real copy, photography, pricing and integrations will be added next.
+> **Status:** site outline with **example content**. All pages are filled with sample text, prices and details (in `src/data/placeholder.ts`) to show the design — replace them with real content, photos and integrations.
 
 ## Getting started
 
@@ -67,7 +67,8 @@ src/
 
 ## Next steps
 
-- [ ] Brand identity: logo, final colours and fonts
+- [x] Logo and colour theme
+- [ ] Final fonts and brand guidelines
 - [ ] Real copy for every page
 - [ ] Photography & video → Cloudinary
 - [ ] Choose and connect headless CMS
@@ -75,3 +76,18 @@ src/
 - [ ] Exact map location and Mapbox token
 - [ ] Contact form delivery (email / CRM)
 - [ ] Analytics ID and conversion events
+
+## Brand & theme
+
+Colours come from the logo (`public/images/logo.png`) and are defined as tokens in `src/app/globals.css`:
+
+| Token | Colour | Use |
+| --- | --- | --- |
+| `leaf` | `#B5D343` | Logo lime — accents, highlights |
+| `amber` | `#FFA91A` | Logo amber — buttons, eyebrows on dark |
+| `forest` | `#13281B` | Deep tea green — dark sections, text |
+| `moss` | `#22432D` | Mid green — gradients, hovers |
+| `cream` | `#F7F6EE` | Page background |
+| `mist` | `#E7EBD8` | Soft green panels |
+
+`leaf-deep` and `amber-deep` are darker versions of the logo colours for readable text on light backgrounds.
