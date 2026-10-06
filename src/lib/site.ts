@@ -14,6 +14,7 @@ export const site = {
     facebook: "#",
     tripadvisor: "#",
   },
+  googleReview: "#", // Google Business "write a review" link
 };
 
 export const navigation = [
