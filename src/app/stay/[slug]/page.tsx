@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStay, getStays } from "@/lib/cms";
+import { site } from "@/lib/site";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
+import StayCard from "@/components/sections/StayCard";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -19,43 +21,77 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function StayDetailPage({ params }: Props) {
-  const stay = await getStay((await params).slug);
+  const { slug } = await params;
+  const stay = await getStay(slug);
   if (!stay) notFound();
+  const others = (await getStays()).filter((s) => s.slug !== slug).slice(0, 3);
+
+  const details = [
+    ["Guests", `Up to ${stay.guests}`],
+    ["Size", stay.size],
+    ["Bed", stay.bed],
+    ["View", stay.view],
+    ["Check-in", site.checkIn],
+    ["Check-out", site.checkOut],
+  ];
 
   return (
     <>
       <PageHero eyebrow={stay.category} title={stay.name} intro={stay.summary} />
 
       {/* Image gallery / 360° tour - to be added */}
-      <Container className="py-16">
-        <MediaPlaceholder label={`${stay.name} gallery`} className="aspect-[16/9]" />
+      <Container className="grid gap-4 py-16 md:grid-cols-3">
+        <MediaPlaceholder label={`${stay.name} — bedroom`} className="aspect-[4/3] md:col-span-2 md:row-span-2 md:aspect-auto" />
+        <MediaPlaceholder label="Bathroom" />
+        <MediaPlaceholder label="View" />
       </Container>
 
       <Container className="grid gap-16 pb-24 md:grid-cols-3">
         <div className="md:col-span-2">
-          <h2 className="font-display text-3xl">About this {stay.category}</h2>
-          <p className="mt-4 text-lg text-muted">Full description to be added.</p>
+          <h2 className="font-display text-4xl">About this {stay.category}</h2>
+          <p className="mt-4 text-lg leading-relaxed text-muted">{stay.description}</p>
 
-          <h2 className="mt-12 font-display text-3xl">Amenities</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-2 text-muted">
+          <h2 className="mt-12 font-display text-4xl">Amenities</h2>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
             {stay.amenities.map((a) => (
-              <li key={a}>— {a}</li>
+              <li key={a} className="flex items-center gap-3 text-muted">
+                <span className="h-2 w-2 shrink-0 bg-leaf" />
+                {a}
+              </li>
             ))}
           </ul>
         </div>
 
-        <aside className="h-fit border border-ink/10 p-8">
-          <p className="eyebrow">Details</p>
-          <dl className="mt-4 space-y-2 text-sm">
-            <div className="flex justify-between"><dt>Guests</dt><dd>{stay.guests}</dd></div>
-            <div className="flex justify-between"><dt>Size</dt><dd>{stay.size}</dd></div>
-            <div className="flex justify-between"><dt>From</dt><dd>{stay.priceFrom ? `$${stay.priceFrom} / night` : "TBC"}</dd></div>
+        <aside className="h-fit border border-forest/10 bg-mist/50 p-8 md:sticky md:top-28">
+          <p className="eyebrow">From</p>
+          <p className="mt-2 font-display text-5xl">
+            ${stay.priceFrom}
+            <span className="text-base text-muted"> / night</span>
+          </p>
+          <dl className="mt-6 space-y-3 border-t border-forest/10 pt-6 text-sm">
+            {details.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4">
+                <dt className="text-muted">{label}</dt>
+                <dd className="text-right">{value}</dd>
+              </div>
+            ))}
           </dl>
           <div className="mt-8">
             <Button href={`/booking?stay=${stay.slug}`}>Book this {stay.category}</Button>
           </div>
         </aside>
       </Container>
+
+      <section className="bg-mist py-24">
+        <Container>
+          <h2 className="mb-12 font-display text-4xl">You may also like</h2>
+          <div className="grid gap-10 md:grid-cols-3">
+            {others.map((s) => (
+              <StayCard key={s.slug} stay={s} />
+            ))}
+          </div>
+        </Container>
+      </section>
     </>
   );
 }
