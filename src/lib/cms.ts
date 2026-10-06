@@ -1,7 +1,19 @@
 // Headless CMS client.
-// For now it returns local placeholder data. Later, replace each function body
+// For now it returns local example data. Later, replace each function body
 // with a fetch to the CMS API (Sanity / Contentful / Strapi) using CMS_API_URL.
-import { experiences, offers, stays, testimonials } from "@/data/placeholder";
+import {
+  destinations,
+  experiences,
+  facilities,
+  faqs,
+  menu,
+  offers,
+  stats,
+  stays,
+  testimonials,
+  travelTimes,
+  treatments,
+} from "@/data/placeholder";
 
 export async function getStays() {
   return stays;
@@ -25,4 +37,32 @@ export async function getOffers() {
 
 export async function getTestimonials() {
   return testimonials;
+}
+
+export async function getMenu() {
+  return menu;
+}
+
+export async function getTreatments() {
+  return treatments;
+}
+
+export async function getDestinations() {
+  return destinations;
+}
+
+export async function getTravelTimes() {
+  return travelTimes;
+}
+
+export async function getFaqs() {
+  return faqs;
+}
+
+export async function getFacilities() {
+  return facilities;
+}
+
+export async function getStats() {
+  return stats;
 }
