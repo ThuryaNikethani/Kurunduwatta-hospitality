@@ -30,19 +30,19 @@ export const stays: Stay[] = [
     image: image("Tea Garden Villa"),
   },
   {
-    slug: "cinnamon-suite",
-    name: "Cinnamon Suite",
+    slug: "tea-makers-suite",
+    name: "Tea Maker's Suite",
     category: "suite",
-    summary: "A spacious suite with a balcony over the cinnamon garden that gave the villa its name.",
+    summary: "A spacious suite with a balcony right above the tea rows.",
     description:
-      "Named after the kurundu (cinnamon) trees that have grown here for generations, this suite pairs warm timber, handloom fabrics and a deep soaking tub. A private balcony looks over the cinnamon garden — perfect for an afternoon cup of spiced Ceylon tea.",
+      "Named in honour of the tea makers who have worked this estate for generations, this suite pairs warm timber, handloom fabrics and a deep soaking tub. A private balcony looks straight over the tea rows — perfect for an afternoon cup of fresh Ceylon tea.",
     guests: 2,
     size: "65 m²",
     bed: "1 King bed",
-    view: "Cinnamon garden",
+    view: "Tea rows",
     priceFrom: 190,
     amenities: ["Private balcony", "Soaking tub", "Rain shower", "Air conditioning", "Tea & coffee station", "Free Wi-Fi", "Bathrobes & slippers"],
-    image: image("Cinnamon Suite"),
+    image: image("Tea Maker's Suite"),
   },
   {
     slug: "hillside-suite",
@@ -104,15 +104,15 @@ export const experiences: Experience[] = [
     image: image("Tea plantation walk"),
   },
   {
-    slug: "cinnamon-trail",
-    title: "Cinnamon Trail",
-    summary: "Discover how Ceylon cinnamon is peeled and rolled by hand.",
+    slug: "tea-blending-workshop",
+    title: "Tea Blending Workshop",
+    summary: "Blend your own Ceylon tea with our tea maker.",
     description:
-      "Kurunduwatta means 'cinnamon garden'. Meet local peelers who still use the traditional knives to strip and roll the delicate bark into quills, and take home a bundle of true Ceylon cinnamon.",
+      "Learn how different Ceylon teas are graded and tasted, then create your own blend with estate tea, dried flowers and spices. Your blend is packed in a tin to take home.",
     duration: "2 hours",
     price: "From $15 per person",
-    includes: ["Peeling demonstration", "Cinnamon tea", "Take-home cinnamon"],
-    image: image("Cinnamon peeling"),
+    includes: ["Tea grading & tasting", "Personal blend", "Take-home tea tin"],
+    image: image("Tea blending"),
   },
   {
     slug: "sinharaja-rainforest-trek",
@@ -128,9 +128,9 @@ export const experiences: Experience[] = [
   {
     slug: "madu-river-safari",
     title: "Madu River Boat Safari",
-    summary: "Glide through mangroves and visit a cinnamon island.",
+    summary: "Glide through mangroves and visit the river's small islands.",
     description:
-      "Explore the mangrove channels of the Madu River by boat, spotting monitor lizards, kingfishers and water monitors, with a stop at a small island where cinnamon is grown and peeled.",
+      "Explore the mangrove channels of the Madu River by boat, spotting monitor lizards, kingfishers and water monitors, with a stop at one of the river's small islands.",
     duration: "Half day",
     price: "From $40 per person",
     includes: ["Boat ride", "Return transport", "Island visit"],
@@ -230,7 +230,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
     items: [
       { name: "Watalappan", description: "Jaggery and coconut custard with cardamom." },
       { name: "Curd & treacle", description: "Buffalo curd with kithul treacle." },
-      { name: "Estate tea selection", description: "Low-grown black teas, green tea and cinnamon tea." },
+      { name: "Estate tea selection", description: "Low-grown black teas, green tea and herbal infusions." },
     ],
   },
 ];
@@ -239,12 +239,12 @@ export const treatments: Treatment[] = [
   { name: "Abhyanga Massage", description: "Full-body Ayurvedic oil massage with warm herbal oils.", duration: "60 min", price: "$45" },
   { name: "Shirodhara", description: "A steady stream of warm oil over the forehead to calm the mind.", duration: "45 min", price: "$50" },
   { name: "Herbal Steam Bath", description: "Detoxifying steam infused with local medicinal herbs.", duration: "30 min", price: "$25" },
-  { name: "Tea Leaf Body Scrub", description: "Exfoliating scrub of green tea, cinnamon and coconut.", duration: "45 min", price: "$35" },
+  { name: "Tea Leaf Body Scrub", description: "Exfoliating scrub of green tea, coconut and honey.", duration: "45 min", price: "$35" },
 ];
 
 export const destinations: Destination[] = [
   { name: "Sinharaja Rainforest", description: "UNESCO World Heritage rainforest with endemic wildlife.", distance: "approx. 1 hr 30 min" },
-  { name: "Madu River", description: "Mangrove boat safaris and cinnamon islands.", distance: "approx. 1 hr" },
+  { name: "Madu River", description: "Mangrove boat safaris and river islands.", distance: "approx. 1 hr" },
   { name: "Bentota & Ahungalla beaches", description: "Golden beaches on the south-west coast.", distance: "approx. 1 hr" },
   { name: "Galle Fort", description: "Historic Dutch fort, cafés and boutiques.", distance: "approx. 1 hr 15 min" },
   { name: "Kanneliya Forest Reserve", description: "Waterfalls and rainforest trails.", distance: "approx. 1 hr 15 min" },
@@ -275,7 +275,7 @@ export const facilities = [
 ];
 
 export const stats = [
-  { value: "5", label: "acres of tea & cinnamon" },
+  { value: "5", label: "acres of tea garden" },
   { value: "12", label: "rooms, suites & villas" },
   { value: "1 hr", label: "to the south coast beaches" },
   { value: "4.9", label: "average guest rating" },
