@@ -8,7 +8,7 @@ import BookingCTA from "@/components/sections/BookingCTA";
 
 export const metadata: Metadata = {
   title: "Experiences",
-  description: "Tea plantation walks, cinnamon peeling, rainforest treks and village life around Pitigala.",
+  description: "Tea plantation walks, tea blending, rainforest treks and village life around Pitigala.",
 };
 
 export default async function ExperiencesPage() {
