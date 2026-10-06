@@ -13,14 +13,14 @@ export default function AboutPage() {
     <>
       <PageHero
         eyebrow="Our Story"
-        title="A cinnamon garden, a family home"
-        intro="Kurunduwatta — 'the cinnamon garden' — has been in our family for generations. This is how a working estate became a place to stay."
+        title="A tea garden, a family home"
+        intro="Kurunduwatta has been in our family for generations. This is how a working tea garden became a place to stay."
       />
       <PlannedSections
         sections={[
           {
             title: "Heritage",
-            note: "For generations, cinnamon and tea were grown on these slopes and peeled, rolled and dried by hand. The original estate bungalow still stands at the heart of the property, restored with care.",
+            note: "For generations, tea has been grown on these slopes and plucked by hand, two leaves and a bud at a time. The original estate bungalow still stands at the heart of the property, restored with care.",
           },
           {
             title: "A home for guests",
