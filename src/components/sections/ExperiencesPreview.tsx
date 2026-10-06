@@ -14,7 +14,7 @@ export default async function ExperiencesPreview() {
         <SectionHeading
           eyebrow="Experiences"
           title="Discover Pitigala"
-          intro="Walk the tea rows at sunrise, learn the art of cinnamon peeling, or trek into the Sinharaja rainforest."
+          intro="Walk the tea rows at sunrise, blend your own Ceylon tea, or trek into the Sinharaja rainforest."
         />
         <div className="grid gap-10 md:grid-cols-3">
           {experiences.map((experience) => (
