@@ -6,12 +6,16 @@ import Button from "@/components/ui/Button";
 import ExperienceCard from "./ExperienceCard";
 
 export default async function ExperiencesPreview() {
-  const experiences = await getExperiences();
+  const experiences = (await getExperiences()).slice(0, 3);
 
   return (
-    <section className="bg-stone/40 py-32">
+    <section className="bg-mist py-32">
       <Container>
-        <SectionHeading eyebrow="Experiences" title="Discover Pitigala" intro="Tea country, rainforest and village life." />
+        <SectionHeading
+          eyebrow="Experiences"
+          title="Discover Pitigala"
+          intro="Walk the tea rows at sunrise, learn the art of cinnamon peeling, or trek into the Sinharaja rainforest."
+        />
         <div className="grid gap-10 md:grid-cols-3">
           {experiences.map((experience) => (
             <Reveal key={experience.slug}>
