@@ -9,9 +9,9 @@ import {
   faqs,
   menu,
   offers,
+  reviews,
   stats,
   stays,
-  testimonials,
   travelTimes,
   treatments,
 } from "@/data/placeholder";
@@ -36,8 +36,8 @@ export async function getOffers() {
   return offers;
 }
 
-export async function getTestimonials() {
-  return testimonials;
+export async function getReviews() {
+  return reviews;
 }
 
 export async function getMenu() {
