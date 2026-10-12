@@ -9,12 +9,12 @@ import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const photos = [
-  "Sunrise over the tea",
-  "Infinity pool",
-  "Tea pluckers at work",
-  "Villa veranda",
-  "Rice & curry lunch",
-  "Misty hills",
+  "The tea garden",
+  "Kurunduwatta Villa",
+  "Athukorala Tea Factory",
+  "Swimming pool",
+  "Garden cottages",
+  "Live BBQ night",
 ];
 
 // GSAP pinned horizontal-scroll gallery.
