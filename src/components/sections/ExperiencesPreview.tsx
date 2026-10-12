@@ -13,8 +13,8 @@ export default async function ExperiencesPreview() {
       <Container>
         <SectionHeading
           eyebrow="Experiences"
-          title="Discover Pitigala"
-          intro="Walk the tea rows at sunrise, blend your own Ceylon tea, or trek into the Sinharaja rainforest."
+          title="Things to do"
+          intro="Visit the Athukorala Tea Factory for free, enjoy High Tea, or try kayaking, boat rides, horse riding and ATV rides."
         />
         <div className="grid gap-10 md:grid-cols-3">
           {experiences.map((experience) => (
