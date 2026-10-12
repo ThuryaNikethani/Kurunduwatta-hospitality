@@ -109,7 +109,7 @@ src/
 
 - `/reviews` shows the overall rating, star breakdown, category scores (rooms, service, food, location, value) and all reviews, with trip-type filter and sorting. It also outputs schema.org rating data for Google.
 - `/reviews/write` lets guests either **write a public review** or **send private feedback** to the team. Links can pre-fill it, e.g. a post-stay email: `/reviews/write?type=feedback&ref=KV-WJ7GD8`.
-- After a public review, guests are invited to also review on TripAdvisor and Google (`site.socials.tripadvisor`, `site.googleReview`).
+- After a public review, guests are invited to also review on Google (`site.googleReview`).
 - **To connect later** (in `src/lib/reviews.ts`): save reviews as drafts in the CMS for approval, and email feedback to the manager.
 
 ## Brand & theme
