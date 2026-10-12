@@ -7,17 +7,17 @@ import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 const highlights = [
   {
     eyebrow: "Dining",
-    title: "From our garden to your table",
-    text: "Rice and curry cooked in clay pots, southern seafood from the Galle coast and fruit picked on the estate. Dine in the garden restaurant, on your veranda or by lantern light among the tea.",
+    title: "Sri Lankan & international cuisine",
+    text: "Buffets, live BBQ nights, High Tea and an à la carte menu — from traditional rice and curry and seafood curry pots to grills, pasta and Sri Lankan desserts.",
     href: "/dining",
-    image: "Garden restaurant",
+    image: "Restaurant",
   },
   {
     eyebrow: "Wellness",
-    title: "Ayurveda in the hills",
-    text: "Unwind with traditional Ayurvedic treatments using herbs grown nearby, morning yoga on the deck and a pool that looks out across the tea garden.",
+    title: "Pool, gym & sports",
+    text: "Swim in the pool, work out in the gym, or play tennis, badminton and billiards. The gym, billiards and tennis court are complimentary for Full Board guests.",
     href: "/wellness",
-    image: "Ayurveda spa",
+    image: "Swimming pool",
   },
 ];
 
