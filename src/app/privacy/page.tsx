@@ -9,7 +9,7 @@ export default function PrivacyPage() {
     <>
       <PageHero eyebrow="Legal" title="Privacy Policy" />
       <Container className="max-w-3xl py-24 text-muted">
-        <p>Privacy policy content — to be added.</p>
+        <p>Privacy policy content to be added.</p>
       </Container>
     </>
   );
