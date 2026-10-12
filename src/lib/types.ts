@@ -55,8 +55,8 @@ export type Review = {
   text: string;
   author: string;
   origin: string;
-  stayedOn: string; // YYYY-MM
-  tripType: TripType;
+  stayedOn: string; // YYYY-MM, or YYYY when only the year is known
+  tripType: TripType | null;
   staySlug: string | null;
   reply: string | null; // response from the villa
 };
