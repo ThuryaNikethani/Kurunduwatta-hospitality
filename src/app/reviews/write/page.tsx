@@ -25,7 +25,7 @@ export default async function WriteReviewPage({ searchParams }: Props) {
       <PageHero
         eyebrow="Your feedback"
         title="Tell us about your stay"
-        intro="Your words help future guests choose us — and help us keep improving."
+        intro="Your words help future guests choose us and help us keep improving."
       />
       <Container className="py-20">
         <ReviewForm initialKind={type === "feedback" ? "feedback" : "review"} bookingReference={ref ?? ""} stays={stays} />
