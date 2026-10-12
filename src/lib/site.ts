@@ -13,8 +13,7 @@ export const site = {
   checkIn: "2:00 PM",
   checkOut: "12:00 PM (noon)",
   socials: {
-    instagram: "#",
-    facebook: "#",
+    facebook: "https://www.facebook.com/kurunduwattavilla/",
   },
   googleReview: "https://www.google.com/maps?cid=7219094961078787339", // Google Maps listing (reviews)
 };
