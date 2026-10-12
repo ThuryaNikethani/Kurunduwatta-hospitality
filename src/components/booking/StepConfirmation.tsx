@@ -28,8 +28,8 @@ export default function StepConfirmation({
       <p className="eyebrow mt-8">Booking request received</p>
       <h2 className="mt-4 font-display text-5xl md:text-6xl">Thank you, {guest.firstName}!</h2>
       <p className="mt-6 text-lg text-muted">
-        We've received your request for the <strong className="text-forest">{stay.name}</strong> and will confirm
-        within 24 hours by email to <strong className="text-forest">{guest.email}</strong>.
+        We've received your request for the <strong className="text-forest">{stay.name}</strong> and emailed a copy
+        to <strong className="text-forest">{guest.email}</strong>. Our team will confirm availability by email.
       </p>
 
       <div className="mt-10 border border-forest/15 bg-mist/50 p-8 text-left">
