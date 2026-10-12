@@ -128,9 +128,14 @@ const palettes = {
     top: { base: "#2c5a1c", tip: "#1d4213", edge: "#15330e", midrib: "#6f9a45", vein: "#46732b" },
     back: { base: "#76985a", tip: "#67884d", edge: "#5b7a43", midrib: "#b2cb8b", vein: "#97b673" },
   },
+  // Young shoot ("two leaves and a bud"): bright lime / yellow-green
+  shoot: {
+    top: { base: "#9fd31f", tip: "#86c214", edge: "#73ad0e", midrib: "#c9ec6a", vein: "#aedc3a" },
+    back: { base: "#b4de45", tip: "#a2d332", edge: "#93c628", midrib: "#d6f08a", vein: "#c0e45e" },
+  },
   bud: {
-    top: { base: "#dbe8a8", tip: "#c4d97c", edge: "#b2cb68", midrib: "#f2f8dc", vein: "#e9f2c4" },
-    back: { base: "#e8f0c8", tip: "#d6e6a2", edge: "#c8db8e", midrib: "#f7fbea", vein: "#eff6d6" },
+    top: { base: "#a6d626", tip: "#90c818", edge: "#82bb14", midrib: "#c6ea66", vein: "#b0dc40" },
+    back: { base: "#b9e04e", tip: "#a8d63a", edge: "#9acb30", midrib: "#d3ee84", vein: "#c2e45c" },
   },
 } satisfies Record<string, { top: Palette; back: Palette }>;
 
@@ -333,27 +338,53 @@ function TeaLeaves() {
       makeLeafGeometry({ length: 2, width: 0.8, teeth: 24, dome: 0.3, quilt: 0.018, wave: 0.016, arch: 0.28, twist: -0.25 }),
       makeLeafGeometry({ length: 2, width: 0.92, teeth: 28, dome: 0.16, quilt: 0.012, wave: 0.01, arch: 0.12, twist: 0.3 }),
     ];
-    // The bud: narrow, rolled up tight, silvery-hairy
-    const bud = makeLeafGeometry({ length: 1, width: 0.3, teeth: 16, dome: 1.6, quilt: 0, wave: 0, arch: 0.15, twist: 0.4 });
+    // Young shoot leaves: narrower, pointed, smooth (not quilted), folded up along the midrib
+    const shootLeaf = makeLeafGeometry({ length: 2, width: 0.64, teeth: 30, dome: -0.4, quilt: 0, wave: 0.004, arch: 0.08, twist: 0.1 });
+    // The bud: slender, pointed, tightly rolled, standing upright
+    const bud = makeLeafGeometry({ length: 1.5, width: 0.2, teeth: 0, dome: -2.6, quilt: 0, wave: 0, arch: 0.04, twist: 0.15 });
     const petiole = new THREE.CylinderGeometry(0.018, 0.026, 0.2, 6);
-    const stem = new THREE.CylinderGeometry(0.022, 0.032, 1.4, 6);
+    // Thin, gently curving shoot stem
+    const stem = new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.07, -2.1, 0),
+        new THREE.Vector3(0.03, -1.0, 0),
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(-0.02, 0.85, 0),
+        new THREE.Vector3(0, 1.25, 0),
+      ]),
+      32,
+      0.03,
+      6,
+      false,
+    );
     const bump = paintBump();
     const materials = {
       flush: makeLeafMaterials(palettes.flush, bump),
       mature: makeLeafMaterials(palettes.mature, bump),
       deep: makeLeafMaterials(palettes.deep, bump),
+      shoot: makeLeafMaterials(palettes.shoot, bump),
       bud: makeLeafMaterials(palettes.bud, bump, true),
       stalk: new THREE.MeshStandardMaterial({ color: "#7f9440", roughness: 0.65 }),
+      shootStalk: new THREE.MeshStandardMaterial({ color: "#86b82c", roughness: 0.5 }),
     };
-    return { geometries, bud, petiole, stem, bump, materials };
+    // Young leaves are thin and bright - smooth surface, a soft glow as if light passes through
+    for (const m of [materials.shoot, materials.bud]) {
+      m.top.bumpScale = 0.8;
+      m.back.bumpScale = -0.8;
+      m.top.emissive = new THREE.Color("#4f8a00");
+      m.top.emissiveIntensity = 0.3;
+      m.back.emissive = new THREE.Color("#4f8a00");
+      m.back.emissiveIntensity = 0.25;
+    }
+    return { geometries, shootLeaf, bud, petiole, stem, bump, materials };
   }, []);
 
   // Free GPU memory when the hero unmounts
   useEffect(
     () => () => {
-      [...assets.geometries, assets.bud, assets.petiole, assets.stem].forEach((g) => g.dispose());
+      [...assets.geometries, assets.shootLeaf, assets.bud, assets.petiole, assets.stem].forEach((g) => g.dispose());
       assets.bump.dispose();
-      const { stalk, ...leaves } = assets.materials;
+      const { stalk, shootStalk, ...leaves } = assets.materials;
       Object.values(leaves).forEach(({ top, back }) => {
         top.map?.dispose();
         back.map?.dispose();
@@ -361,11 +392,12 @@ function TeaLeaves() {
         back.dispose();
       });
       stalk.dispose();
+      shootStalk.dispose();
     },
     [assets],
   );
 
-  const { geometries, bud, petiole, stem, materials } = assets;
+  const { geometries, shootLeaf, bud, petiole, stem, materials } = assets;
 
   const pick = (seed: number) => {
     const r = rand(seed, 20);
@@ -389,17 +421,28 @@ function TeaLeaves() {
       {Array.from({ length: 5 }).map((_, i) => {
         const seed = 100 + i;
         return (
-          <Falling key={`sprig-${seed}`} seed={seed} scale={0.34 + rand(seed, 12) * 0.16}>
-            <mesh geometry={stem} material={materials.stalk} position={[0, -0.25, 0]} />
-            <group position={[0, 0.9, 0]}>
-              <mesh geometry={bud} material={materials.bud.top} />
-              <mesh geometry={bud} material={materials.bud.back} />
+          <Falling key={`sprig-${seed}`} seed={seed} scale={0.3 + rand(seed, 12) * 0.14}>
+            <mesh geometry={stem} material={materials.shootStalk} />
+            {/* bud at the tip, standing straight up (pivot at its base) */}
+            <group position={[0, 1.2, 0]} rotation={[0.05, 0, 0.06]}>
+              <group position={[0, 0.75, 0]}>
+                <mesh geometry={bud} material={materials.bud.top} />
+                <mesh geometry={bud} material={materials.bud.back} />
+              </group>
             </group>
-            <group position={[0.42, 0.55, 0]} rotation={[0.25, 0.2, -0.8]} scale={0.55}>
-              <Leaf geometry={geometries[1]} materials={materials.flush} petiole={petiole} stalk={materials.stalk} />
+            {/* upper young leaf - angled up to one side, sitting right against the stem */}
+            <group position={[0, 0.45, 0]} rotation={[-0.2, 0.15, -0.5]} scale={0.85}>
+              <group position={[0, 1, 0]}>
+                <mesh geometry={shootLeaf} material={materials.shoot.top} />
+                <mesh geometry={shootLeaf} material={materials.shoot.back} />
+              </group>
             </group>
-            <group position={[-0.55, 0.05, 0]} rotation={[-0.25, -0.2, 0.9]} scale={0.75}>
-              <Leaf geometry={geometries[0]} materials={materials.flush} petiole={petiole} stalk={materials.stalk} />
+            {/* lower young leaf - angled up to the other side */}
+            <group position={[0, -0.55, 0]} rotation={[0.25, -0.15, 0.85]} scale={0.9}>
+              <group position={[0, 1, 0]}>
+                <mesh geometry={shootLeaf} material={materials.shoot.top} />
+                <mesh geometry={shootLeaf} material={materials.shoot.back} />
+              </group>
             </group>
           </Falling>
         );
