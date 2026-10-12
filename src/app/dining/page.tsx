@@ -8,7 +8,7 @@ import BookingCTA from "@/components/sections/BookingCTA";
 
 export const metadata: Metadata = {
   title: "Dining",
-  description: "Sri Lankan home cooking and southern flavours at Kurunduwatta Villa.",
+  description: "Sri Lankan and international cuisine at Kurunduwatta Villa & Cottages — buffets, BBQ, High Tea and à la carte.",
 };
 
 export default async function DiningPage() {
@@ -18,21 +18,21 @@ export default async function DiningPage() {
     <>
       <PageHero
         eyebrow="Dining"
-        title="From our garden to your table"
-        intro="Our cooks prepare the dishes they grew up with, using vegetables and fruit from the estate, spices from the village and fish from the southern coast."
+        title="Sri Lankan & international cuisine"
+        intro="Buffets, live BBQ nights, High Tea and an à la carte menu, served at Kurunduwatta Villa."
       />
       <PlannedSections
         sections={[
-          { title: "The Garden Restaurant", note: "An open-sided pavilion overlooking the tea, serving breakfast, lunch and dinner from 7:00 AM to 10:00 PM." },
-          { title: "Dinner Among the Tea", note: "A private candlelit dinner set up between the tea rows — perfect for birthdays, anniversaries and proposals." },
-          { title: "In-Villa Dining", note: "Enjoy breakfast on your veranda or a quiet dinner by your plunge pool." },
+          { title: "Buffets", note: "For groups under 10: three breakfast buffets (USD 12–15), three lunch buffets (USD 10–18) and three dinner buffets (USD 18–22) per person." },
+          { title: "Live BBQ Nights", note: "For groups of 10 or more: Classic Meat & Poultry (USD 22), Surf & Turf (USD 28) or the Grand Villa BBQ & Live Station (USD 35) per person." },
+          { title: "High Tea", note: "Ceylon Tea and tea-time treats in the tea garden — USD 10 per person." },
         ]}
       />
 
       <section className="bg-mist py-24">
         <Container>
-          <p className="eyebrow mb-4">Sample menu</p>
-          <h2 className="mb-16 font-display text-5xl">A taste of the south</h2>
+          <p className="eyebrow mb-4">Menu</p>
+          <h2 className="mb-16 font-display text-5xl">Our menu</h2>
           <div className="grid gap-12 md:grid-cols-3">
             {menu.map((section) => (
               <Reveal key={section.category}>
