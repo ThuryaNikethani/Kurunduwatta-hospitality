@@ -7,8 +7,14 @@ import { Sparkles } from "@react-three/drei";
 
 // Three.js / WebGL hero visual - realistic 3D Ceylon tea leaves (Camellia sinensis)
 // tumbling through the air, plus a few "two leaves and a bud" sprigs.
-// Leaves are procedural: serrated elliptic outline, folded along the midrib,
-// curled towards the tip, with painted veins and a waxy clearcoat.
+//
+// What makes it read as a tea leaf:
+// - broad elliptic blade (~2.5x longer than wide), short blunt-pointed tip, short petiole
+// - regular forward-pointing serrations along the margin
+// - 8 pairs of lateral veins curving forward and looping before the edge
+// - "quilted" (bullate) surface: puckered between sunken veins
+// - slightly domed blade with edges curling down, gently wavy margin
+// - glossy dark green on top, paler matte green underneath
 
 // ---------- deterministic randomness ----------
 
@@ -17,31 +23,68 @@ const rand = (seed: number, n: number) => {
   return x - Math.floor(x);
 };
 
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+// Lateral veins: where vein k sits along the leaf (t) at distance a (0 midrib .. 1 edge).
+// Shared by the geometry (sunken veins) and the texture (painted veins) so they line up.
+const PAIRS = 8;
+const veinT = (k: number, a: number) => (k + 0.6) / (PAIRS + 1.2) + 0.15 * a + 0.07 * a * a;
+
 // ---------- leaf geometry ----------
 
-type LeafShape = { length: number; width: number; serrations: number; fold: number; curl: number; twist: number };
+type LeafShape = {
+  length: number;
+  width: number;
+  teeth: number;
+  dome: number;
+  quilt: number;
+  wave: number;
+  arch: number;
+  twist: number;
+};
 
-function makeLeafGeometry({ length, width, serrations, fold, curl, twist }: LeafShape) {
-  const rows = 32;
-  const cols = 10;
+function makeLeafGeometry({ length, width, teeth, dome, quilt, wave, arch, twist }: LeafShape) {
+  const rows = 96;
+  const cols = 18;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
   for (let i = 0; i <= rows; i++) {
-    const t = i / rows; // 0 = base, 1 = tip
-    // Tea leaf outline: narrow wedge base, widest just below the middle, acute tip
-    const hw = (width / 2) * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.85)), 0.8);
-    const tooth = 1 - 0.07 * (t * serrations - Math.floor(t * serrations)); // saw-toothed margin
+    const t = i / rows; // 0 = base (petiole), 1 = tip
+    // Broad elliptic outline with a short acuminate (blunt-pointed) tip
+    let profile = Math.pow(Math.sin(Math.PI * t), 0.6);
+    profile *= 1 - 0.28 * smooth(0.74, 1, t);
+    const hw = (width / 2) * profile;
+
+    // Forward-pointing teeth: slow rise, sharp drop (tooth points to the tip)
+    const phase = t * teeth - Math.floor(t * teeth);
+    const toothed = t > 0.1 && t < 0.96 ? 1 : 0;
+    const margin = 1 - 0.055 * (1 - phase) * toothed;
+
     const y = (t - 0.5) * length;
     const angle = twist * (t - 0.5);
 
     for (let j = 0; j <= cols; j++) {
       const v = (j / cols) * 2 - 1; // -1 edge, 0 midrib, 1 edge
-      const edge = Math.pow(Math.abs(v), 3);
-      let x = v * hw * (1 - (1 - tooth) * edge * (t > 0.08 && t < 0.95 ? 1 : 0));
-      let z = fold * hw * v * v - curl * t * t * length * 0.35; // V-fold along midrib + tip curl
-      // slight twist along the length
+      const a = Math.abs(v);
+      let x = v * hw * (1 - (1 - margin) * Math.pow(a, 4));
+
+      // Domed blade: edges curl down; whole leaf arches along its length
+      let z = -dome * hw * v * v - arch * length * (t - 0.5) * (t - 0.5);
+      // Sunken midrib groove
+      z -= 0.01 * length * Math.exp(-(v * v) / 0.003) * profile;
+      // Quilted surface: raised between the lateral veins, sunken on them
+      const vp = ((t - 0.15 * a - 0.07 * a * a) * (PAIRS + 1.2)) - 0.6;
+      const between = Math.sin(Math.PI * (vp - Math.floor(vp)));
+      z += quilt * length * between * Math.sin(Math.PI * Math.min(a / 0.92, 1)) * smooth(0.04, 0.12, t) * (1 - smooth(0.9, 0.98, t));
+      // Gently wavy margin
+      z += wave * length * Math.sin(t * Math.PI * 7) * a * a * a;
+
+      // Slight twist along the length
       const xt = x * Math.cos(angle) - z * Math.sin(angle);
       z = x * Math.sin(angle) + z * Math.cos(angle);
       x = xt;
@@ -53,9 +96,9 @@ function makeLeafGeometry({ length, width, serrations, fold, curl, twist }: Leaf
 
   for (let i = 0; i < rows; i++) {
     for (let j = 0; j < cols; j++) {
-      const a = i * (cols + 1) + j;
-      const b = a + cols + 1;
-      indices.push(a, b, a + 1, b, b + 1, a + 1);
+      const p = i * (cols + 1) + j;
+      const q = p + cols + 1;
+      indices.push(p, q, p + 1, q, q + 1, p + 1);
     }
   }
 
@@ -67,106 +110,157 @@ function makeLeafGeometry({ length, width, serrations, fold, curl, twist }: Leaf
   return geometry;
 }
 
-// ---------- leaf textures (colour + vein bump) ----------
+// ---------- leaf textures ----------
 
-type Palette = { base: string; tip: string; vein: string; edge: string };
+type Palette = { base: string; tip: string; edge: string; midrib: string; vein: string };
 
-const palettes: Record<string, Palette> = {
-  young: { base: "#d3e27a", tip: "#9cc03f", vein: "#eef5c2", edge: "#86a832" },
-  mature: { base: "#6e9a32", tip: "#355f1c", vein: "#a9cc72", edge: "#2c5017" },
-  deep: { base: "#4a7a2a", tip: "#1f4416", vein: "#86ad58", edge: "#173512" },
-  withered: { base: "#e0a238", tip: "#a5611b", vein: "#f4cf86", edge: "#8a4d14" },
-  bud: { base: "#e2ecb0", tip: "#bcd46a", vein: "#f6faea", edge: "#a7c056" },
-};
+// Top (glossy) and underside (paler, matte, veins more visible) colours
+const palettes = {
+  flush: {
+    top: { base: "#b7d35a", tip: "#8fb43a", edge: "#7aa02c", midrib: "#dceba0", vein: "#cfe28c" },
+    back: { base: "#cfe29a", tip: "#b9d27a", edge: "#a9c46a", midrib: "#eef6cf", vein: "#e3efb7" },
+  },
+  mature: {
+    top: { base: "#3f7426", tip: "#2b5a1b", edge: "#204614", midrib: "#8db55a", vein: "#5f8f3a" },
+    back: { base: "#87a95e", tip: "#77984f", edge: "#6a8a45", midrib: "#c4d99a", vein: "#a9c47f" },
+  },
+  deep: {
+    top: { base: "#2c5a1c", tip: "#1d4213", edge: "#15330e", midrib: "#6f9a45", vein: "#46732b" },
+    back: { base: "#76985a", tip: "#67884d", edge: "#5b7a43", midrib: "#b2cb8b", vein: "#97b673" },
+  },
+  bud: {
+    top: { base: "#dbe8a8", tip: "#c4d97c", edge: "#b2cb68", midrib: "#f2f8dc", vein: "#e9f2c4" },
+    back: { base: "#e8f0c8", tip: "#d6e6a2", edge: "#c8db8e", midrib: "#f7fbea", vein: "#eff6d6" },
+  },
+} satisfies Record<string, { top: Palette; back: Palette }>;
 
 const W = 256;
-const H = 512;
+const H = 640;
+const px = (v: number) => W / 2 + (v * W) / 2; // leaf coordinate v (-1..1) -> canvas x
+const py = (t: number) => H * (1 - t); // leaf t (0 base .. 1 tip) -> canvas y (tip at top)
 
-// Draws midrib + alternating lateral veins that curve towards the tip.
-function drawVeins(ctx: CanvasRenderingContext2D, color: string, alpha: number, midWidth: number) {
-  ctx.strokeStyle = color;
+// Midrib plus looping (brochidodromous) lateral veins, matching the geometry.
+function drawVeins(ctx: CanvasRenderingContext2D, midrib: string, vein: string, strength: number) {
   ctx.lineCap = "round";
-  ctx.globalAlpha = alpha;
-  ctx.lineWidth = midWidth;
-  ctx.beginPath();
-  ctx.moveTo(W / 2, H);
-  ctx.lineTo(W / 2, 6);
-  ctx.stroke();
+  ctx.lineJoin = "round";
 
-  ctx.lineWidth = midWidth * 0.35;
-  for (let k = 0; k < 10; k++) {
-    const y = H * (0.9 - k * 0.085);
+  // Midrib: thick at the base, tapering to the tip
+  for (let s = 0; s < 40; s++) {
+    const t0 = s / 40;
+    const t1 = (s + 1) / 40;
+    ctx.strokeStyle = midrib;
+    ctx.globalAlpha = 0.9 * strength;
+    ctx.lineWidth = 9 * (1 - t0) + 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px(0), py(t0));
+    ctx.lineTo(px(0), py(t1));
+    ctx.stroke();
+  }
+
+  // Lateral veins curving forward, then looping up to join the next vein near the margin
+  ctx.strokeStyle = vein;
+  for (let k = 0; k < PAIRS; k++) {
     for (const side of [-1, 1]) {
-      const start = y + (side === 1 ? 12 : 0); // alternate veins
+      ctx.globalAlpha = 0.75 * strength;
+      ctx.lineWidth = 3.2 - k * 0.15;
       ctx.beginPath();
-      ctx.moveTo(W / 2, start);
-      ctx.quadraticCurveTo(W / 2 + side * W * 0.25, start - 20, W / 2 + side * W * 0.46, start - 70);
+      for (let s = 0; s <= 20; s++) {
+        const a = (s / 20) * 0.84;
+        const x = px(side * a);
+        const y = py(veinT(k, a));
+        if (s === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      // loop towards the next vein along the margin
+      const end = veinT(k, 0.84);
+      const next = k + 1 < PAIRS ? veinT(k + 1, 0.84) : Math.min(0.98, end + 0.08);
+      ctx.quadraticCurveTo(px(side * 0.93), py((end + next) / 2), px(side * 0.86), py(next));
       ctx.stroke();
+
+      // faint tertiary veinlets between the laterals
+      ctx.globalAlpha = 0.25 * strength;
+      ctx.lineWidth = 1;
+      for (let m = 0; m < 4; m++) {
+        const a0 = 0.15 + m * 0.18;
+        const tMid = (veinT(k, a0) + (k + 1 < PAIRS ? veinT(k + 1, a0) : veinT(k, a0) + 0.1)) / 2;
+        ctx.beginPath();
+        ctx.moveTo(px(side * a0), py(veinT(k, a0)));
+        ctx.lineTo(px(side * (a0 + 0.06)), py(tMid));
+        ctx.stroke();
+      }
     }
   }
   ctx.globalAlpha = 1;
 }
 
-function makeLeafTextures(p: Palette) {
-  const color = document.createElement("canvas");
-  color.width = W;
-  color.height = H;
-  const c = color.getContext("2d")!;
+function paintLeaf(p: Palette, gloss: boolean) {
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const c = canvas.getContext("2d")!;
 
-  // Lengthwise colour: lighter at the base, deeper at the tip (canvas top = leaf tip)
-  const length = c.createLinearGradient(0, H, 0, 0);
-  length.addColorStop(0, p.base);
-  length.addColorStop(1, p.tip);
-  c.fillStyle = length;
+  const along = c.createLinearGradient(0, H, 0, 0);
+  along.addColorStop(0, p.base);
+  along.addColorStop(1, p.tip);
+  c.fillStyle = along;
   c.fillRect(0, 0, W, H);
 
-  // Darker margins
   const across = c.createLinearGradient(0, 0, W, 0);
   across.addColorStop(0, p.edge);
-  across.addColorStop(0.2, "rgba(0,0,0,0)");
-  across.addColorStop(0.8, "rgba(0,0,0,0)");
+  across.addColorStop(0.18, "rgba(0,0,0,0)");
+  across.addColorStop(0.82, "rgba(0,0,0,0)");
   across.addColorStop(1, p.edge);
+  c.globalAlpha = 0.6;
   c.fillStyle = across;
-  c.globalAlpha = 0.55;
   c.fillRect(0, 0, W, H);
   c.globalAlpha = 1;
 
-  // Fine mottling so leaves don't look flat
-  for (let i = 0; i < 900; i++) {
-    c.fillStyle = Math.random() > 0.5 ? "rgba(255,255,230,0.05)" : "rgba(0,30,0,0.06)";
-    c.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 4, 2 + Math.random() * 4);
+  // Leathery mottling
+  for (let i = 0; i < 1400; i++) {
+    c.fillStyle = Math.random() > 0.5 ? "rgba(255,255,220,0.04)" : "rgba(0,25,0,0.05)";
+    const s = 1 + Math.random() * 3;
+    c.fillRect(Math.random() * W, Math.random() * H, s, s);
   }
-  drawVeins(c, p.vein, 0.55, 6);
+  drawVeins(c, p.midrib, p.vein, gloss ? 0.7 : 1);
 
-  // Bump map: veins slightly sunken into the leaf surface
-  const bump = document.createElement("canvas");
-  bump.width = W;
-  bump.height = H;
-  const b = bump.getContext("2d")!;
-  b.fillStyle = "#808080";
-  b.fillRect(0, 0, W, H);
-  drawVeins(b, "#303030", 1, 7);
-
-  const map = new THREE.CanvasTexture(color);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  const bumpMap = new THREE.CanvasTexture(bump);
-  return { map, bumpMap };
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
 }
 
-function makeLeafMaterial(p: Palette, sheen = 0) {
-  const { map, bumpMap } = makeLeafTextures(p);
-  return new THREE.MeshPhysicalMaterial({
-    map,
-    bumpMap,
-    bumpScale: 2,
-    roughness: 0.42,
-    clearcoat: 0.6, // waxy tea-leaf cuticle
-    clearcoatRoughness: 0.35,
-    sheen, // silvery down on young buds
-    sheenColor: new THREE.Color("#f4f8e8"),
-    side: THREE.DoubleSide,
+function paintBump() {
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const c = canvas.getContext("2d")!;
+  c.fillStyle = "#909090";
+  c.fillRect(0, 0, W, H);
+  drawVeins(c, "#202020", "#383838", 1);
+  return new THREE.CanvasTexture(canvas);
+}
+
+function makeLeafMaterials(pal: { top: Palette; back: Palette }, bump: THREE.Texture, hairy = false) {
+  const top = new THREE.MeshPhysicalMaterial({
+    map: paintLeaf(pal.top, true),
+    bumpMap: bump,
+    bumpScale: 3,
+    roughness: hairy ? 0.75 : 0.38,
+    clearcoat: hairy ? 0 : 0.85, // waxy, glossy tea-leaf cuticle
+    clearcoatRoughness: 0.28,
+    sheen: hairy ? 1 : 0, // silvery down on the bud
+    sheenRoughness: 0.4,
+    sheenColor: new THREE.Color("#f5f8ec"),
+    side: THREE.FrontSide,
   });
+  const back = new THREE.MeshStandardMaterial({
+    map: paintLeaf(pal.back, false),
+    bumpMap: bump,
+    bumpScale: -3, // veins stand out on the underside
+    roughness: 0.8,
+    side: THREE.BackSide,
+  });
+  return { top, back };
 }
 
 // ---------- falling motion ----------
@@ -181,8 +275,8 @@ function Falling({ seed, scale, children }: { seed: number; scale: number; child
       fall: 0.25 + rand(seed, 4) * 0.35,
       sway: rand(seed, 5) * Math.PI * 2,
       swayAmp: 0.4 + rand(seed, 6) * 0.6,
-      spinX: (rand(seed, 7) - 0.5) * 1.6,
-      spinY: (rand(seed, 8) - 0.5) * 1.2,
+      spinX: (rand(seed, 7) - 0.5) * 1.4,
+      spinY: (rand(seed, 8) - 0.5) * 1.1,
       flutter: 1.2 + rand(seed, 9) * 1.6,
     }),
     [seed],
@@ -199,9 +293,7 @@ function Falling({ seed, scale, children }: { seed: number; scale: number; child
     g.rotation.x += p.spinX * delta;
     g.rotation.y += p.spinY * delta;
     g.rotation.z = Math.sin(t * p.flutter + p.sway) * 0.6;
-    if (g.position.y < -6.5) {
-      g.position.y = 6.5;
-    }
+    if (g.position.y < -6.5) g.position.y = 6.5;
   });
 
   return (
@@ -211,50 +303,75 @@ function Falling({ seed, scale, children }: { seed: number; scale: number; child
   );
 }
 
+// A single leaf: glossy top + matte underside + short petiole
+function Leaf({
+  geometry,
+  materials,
+  petiole,
+  stalk,
+}: {
+  geometry: THREE.BufferGeometry;
+  materials: { top: THREE.Material; back: THREE.Material };
+  petiole: THREE.BufferGeometry;
+  stalk: THREE.Material;
+}) {
+  return (
+    <group>
+      <mesh geometry={geometry} material={materials.top} />
+      <mesh geometry={geometry} material={materials.back} />
+      <mesh geometry={petiole} material={stalk} position={[0, -1.09, -0.03]} />
+    </group>
+  );
+}
+
 // ---------- scene ----------
 
 function TeaLeaves() {
   const assets = useMemo(() => {
     const geometries = [
-      makeLeafGeometry({ length: 2, width: 0.85, serrations: 16, fold: 0.35, curl: 0.25, twist: 0.25 }),
-      makeLeafGeometry({ length: 2, width: 0.75, serrations: 14, fold: 0.5, curl: 0.45, twist: -0.4 }),
-      makeLeafGeometry({ length: 2, width: 0.9, serrations: 18, fold: 0.2, curl: 0.15, twist: 0.6 }),
+      makeLeafGeometry({ length: 2, width: 0.86, teeth: 26, dome: 0.22, quilt: 0.014, wave: 0.012, arch: 0.18, twist: 0.12 }),
+      makeLeafGeometry({ length: 2, width: 0.8, teeth: 24, dome: 0.3, quilt: 0.018, wave: 0.016, arch: 0.28, twist: -0.25 }),
+      makeLeafGeometry({ length: 2, width: 0.92, teeth: 28, dome: 0.16, quilt: 0.012, wave: 0.01, arch: 0.12, twist: 0.3 }),
     ];
-    const bud = makeLeafGeometry({ length: 1.1, width: 0.32, serrations: 10, fold: 1.6, curl: 0.2, twist: 0.3 });
-    const stem = new THREE.CylinderGeometry(0.025, 0.035, 1.3, 6);
+    // The bud: narrow, rolled up tight, silvery-hairy
+    const bud = makeLeafGeometry({ length: 1, width: 0.3, teeth: 16, dome: 1.6, quilt: 0, wave: 0, arch: 0.15, twist: 0.4 });
+    const petiole = new THREE.CylinderGeometry(0.018, 0.026, 0.2, 6);
+    const stem = new THREE.CylinderGeometry(0.022, 0.032, 1.4, 6);
+    const bump = paintBump();
     const materials = {
-      young: makeLeafMaterial(palettes.young),
-      mature: makeLeafMaterial(palettes.mature),
-      deep: makeLeafMaterial(palettes.deep),
-      withered: makeLeafMaterial(palettes.withered),
-      bud: makeLeafMaterial(palettes.bud, 0.8),
-      stem: new THREE.MeshStandardMaterial({ color: "#7d8f34", roughness: 0.6 }),
+      flush: makeLeafMaterials(palettes.flush, bump),
+      mature: makeLeafMaterials(palettes.mature, bump),
+      deep: makeLeafMaterials(palettes.deep, bump),
+      bud: makeLeafMaterials(palettes.bud, bump, true),
+      stalk: new THREE.MeshStandardMaterial({ color: "#7f9440", roughness: 0.65 }),
     };
-    return { geometries, bud, stem, materials };
+    return { geometries, bud, petiole, stem, bump, materials };
   }, []);
 
   // Free GPU memory when the hero unmounts
   useEffect(
     () => () => {
-      [...assets.geometries, assets.bud, assets.stem].forEach((g) => g.dispose());
-      Object.values(assets.materials).forEach((m) => {
-        const pm = m as THREE.MeshPhysicalMaterial;
-        pm.map?.dispose();
-        pm.bumpMap?.dispose();
-        m.dispose();
+      [...assets.geometries, assets.bud, assets.petiole, assets.stem].forEach((g) => g.dispose());
+      assets.bump.dispose();
+      const { stalk, ...leaves } = assets.materials;
+      Object.values(leaves).forEach(({ top, back }) => {
+        top.map?.dispose();
+        back.map?.dispose();
+        top.dispose();
+        back.dispose();
       });
+      stalk.dispose();
     },
     [assets],
   );
 
-  const { geometries, bud, stem, materials } = assets;
+  const { geometries, bud, petiole, stem, materials } = assets;
 
-  const pickMaterial = (seed: number) => {
+  const pick = (seed: number) => {
     const r = rand(seed, 20);
-    if (r < 0.3) return materials.young;
-    if (r < 0.65) return materials.mature;
-    if (r < 0.85) return materials.deep;
-    return materials.withered;
+    if (r < 0.25) return materials.flush;
+    if (r < 0.7) return materials.mature;
+    return materials.deep;
   };
 
   return (
@@ -262,21 +379,28 @@ function TeaLeaves() {
       {Array.from({ length: 36 }).map((_, i) => {
         const seed = i + 1;
         return (
-          <Falling key={`leaf-${seed}`} seed={seed} scale={0.22 + rand(seed, 12) * 0.32}>
-            <mesh geometry={geometries[i % geometries.length]} material={pickMaterial(seed)} />
+          <Falling key={`leaf-${seed}`} seed={seed} scale={0.22 + rand(seed, 12) * 0.3}>
+            <Leaf geometry={geometries[i % geometries.length]} materials={pick(seed)} petiole={petiole} stalk={materials.stalk} />
           </Falling>
         );
       })}
 
-      {/* "Two leaves and a bud" - the sprig tea pluckers pick */}
+      {/* "Two leaves and a bud" - the young shoot tea pluckers pick */}
       {Array.from({ length: 5 }).map((_, i) => {
         const seed = 100 + i;
         return (
-          <Falling key={`sprig-${seed}`} seed={seed} scale={0.32 + rand(seed, 12) * 0.18}>
-            <mesh geometry={stem} material={materials.stem} position={[0, -0.2, 0]} />
-            <mesh geometry={bud} material={materials.bud} position={[0, 0.85, 0.02]} />
-            <mesh geometry={geometries[0]} material={materials.young} position={[0.45, 0.45, 0]} rotation={[0.3, 0.2, -0.75]} scale={0.7} />
-            <mesh geometry={geometries[1]} material={materials.mature} position={[-0.5, 0.05, 0]} rotation={[-0.3, -0.2, 0.85]} scale={0.8} />
+          <Falling key={`sprig-${seed}`} seed={seed} scale={0.34 + rand(seed, 12) * 0.16}>
+            <mesh geometry={stem} material={materials.stalk} position={[0, -0.25, 0]} />
+            <group position={[0, 0.9, 0]}>
+              <mesh geometry={bud} material={materials.bud.top} />
+              <mesh geometry={bud} material={materials.bud.back} />
+            </group>
+            <group position={[0.42, 0.55, 0]} rotation={[0.25, 0.2, -0.8]} scale={0.55}>
+              <Leaf geometry={geometries[1]} materials={materials.flush} petiole={petiole} stalk={materials.stalk} />
+            </group>
+            <group position={[-0.55, 0.05, 0]} rotation={[-0.25, -0.2, 0.9]} scale={0.75}>
+              <Leaf geometry={geometries[0]} materials={materials.flush} petiole={petiole} stalk={materials.stalk} />
+            </group>
           </Falling>
         );
       })}
@@ -287,9 +411,9 @@ function TeaLeaves() {
 export default function HeroScene() {
   return (
     <Canvas camera={{ position: [0, 0, 7], fov: 50 }} dpr={[1, 2]} gl={{ antialias: true }}>
-      <hemisphereLight args={["#f3f7e0", "#1c3a20", 0.9]} />
-      <directionalLight position={[4, 6, 5]} intensity={2} color="#fff1d0" />
-      <directionalLight position={[-5, -2, 3]} intensity={0.5} color="#b5d343" />
+      <hemisphereLight args={["#f3f7e0", "#1c3a20", 1.15]} />
+      <directionalLight position={[4, 6, 5]} intensity={2.7} color="#fff1d0" />
+      <directionalLight position={[-5, -2, 3]} intensity={0.6} color="#b5d343" />
       <TeaLeaves />
       <Sparkles count={60} scale={12} size={2.5} speed={0.25} color="#ffa91a" />
     </Canvas>
