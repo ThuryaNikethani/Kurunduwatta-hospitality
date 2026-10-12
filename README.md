@@ -2,7 +2,7 @@
 
 Website for Kurunduwatta Villa & Cottages, a Tea Garden Hotel in Pitigala, Sri Lanka, operated by Athukorala Group (Pvt) Ltd.
 
-> **Status:** real property details from the Kurunduwatta Villa & Cottages information report (rooms, rates, dining, activities, packages, policies, contacts) are in `src/data/placeholder.ts` and `src/lib/site.ts`. Still sample: guest reviews, travel times, nearby destinations, photos and the exact map pin.
+> **Status:** real property details from the Kurunduwatta Villa & Cottages information report (rooms, rates, dining, activities, packages, policies, contacts) are in `src/data/placeholder.ts` and `src/lib/site.ts`. Still sample: spa treatment menu, travel times, nearby destinations and photos.
 
 ## Getting started
 
@@ -74,7 +74,8 @@ src/
 - [x] Logo and colour theme
 - [ ] Final fonts and brand guidelines
 - [x] Real property details, rates, menus, activities and policies
-- [ ] Real guest reviews, travel times and nearby destinations
+- [x] Real Google reviews (5)
+- [ ] Real travel times and nearby destinations
 - [ ] Photography & video → Cloudinary
 - [ ] Choose and connect headless CMS
 - [x] Booking flow (example data)
