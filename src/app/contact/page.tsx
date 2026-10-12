@@ -19,7 +19,7 @@ export default async function ContactPage() {
       <PageHero
         eyebrow="Contact"
         title="Get in touch"
-        intro="Questions, special requests or planning a celebration? Our team usually replies within a few hours."
+        intro="For bookings and enquiries, call or WhatsApp us, or send an email to our booking team."
       />
       <Container className="grid gap-16 py-24 md:grid-cols-2">
         <div>
@@ -31,10 +31,12 @@ export default async function ContactPage() {
             <li>
               <p className="eyebrow">Email</p>
               <a href={`mailto:${site.email}`} className="mt-1 block hover:text-leaf-deep">{site.email}</a>
+              <a href={`mailto:${site.bookingEmail}`} className="mt-1 block hover:text-leaf-deep">{site.bookingEmail}</a>
             </li>
             <li>
               <p className="eyebrow">Phone</p>
               <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="mt-1 block hover:text-leaf-deep">{site.phone}</a>
+              <a href={`tel:${site.phone2.replace(/\s/g, "")}`} className="mt-1 block hover:text-leaf-deep">{site.phone2}</a>
             </li>
           </ul>
           <a
