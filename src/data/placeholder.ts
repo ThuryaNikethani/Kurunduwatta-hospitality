@@ -368,6 +368,20 @@ export const reviews: Review[] = [
   },
 ];
 
+// Overall rating on Google Maps (Google review summary).
+// Star counts read from the summary bars: 12 × 5★, 1 × 4★, 2 × 3★ = 4.7 from 15 reviews.
+export const googleRating = {
+  average: 4.7,
+  count: 15,
+  distribution: [
+    { stars: 5, count: 12 },
+    { stars: 4, count: 1 },
+    { stars: 3, count: 2 },
+    { stars: 2, count: 0 },
+    { stars: 1, count: 0 },
+  ],
+};
+
 // Ordered so the Sri Lankan dishes and set menus appear first.
 export const menu: { category: string; items: MenuItem[] }[] = [
   {
