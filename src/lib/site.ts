@@ -1,14 +1,16 @@
-// Example details - replace with the confirmed ones.
+// Property details from the Kurunduwatta Villa & Cottages information report.
 export const site = {
-  name: "Kurunduwatta Villa",
-  tagline: "A tea garden hotel among the green hills of Pitigala",
-  location: "Pitigala, Galle District, Sri Lanka",
-  coordinates: { lat: 6.35, lng: 80.22 }, // approximate - confirm exact location
-  email: "stay@kurunduwattavilla.com",
-  phone: "+94 77 123 4567",
-  whatsapp: "94771234567",
+  name: "Kurunduwatta Villa & Cottages",
+  tagline: "A unique Tea Garden Hotel in Pitigala, Sri Lanka",
+  location: "Kurunduwatta No. 01, Pitigala, Sri Lanka",
+  coordinates: { lat: 6.35, lng: 80.22 }, // approximate - add the exact Google Maps pin
+  email: "info@kurunduwattavilla.com",
+  bookingEmail: "booking@kurunduwattavilla.com",
+  phone: "+94 77 230 4946",
+  phone2: "+94 77 724 0515",
+  whatsapp: "94772304946",
   checkIn: "2:00 PM",
-  checkOut: "11:00 AM",
+  checkOut: "12:00 PM (noon)",
   socials: {
     instagram: "#",
     facebook: "#",
