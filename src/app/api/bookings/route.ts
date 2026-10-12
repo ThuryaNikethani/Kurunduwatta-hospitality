@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { BookingError, createBooking, type BookingRequest } from "@/lib/booking";
+import { getExperiences, getExtras, getOffers, getStay } from "@/lib/cms";
+import { inbox, sendEmail } from "@/lib/email";
+import { bookingToGuest, bookingToHotel, type BookingEmailData } from "@/lib/email-templates";
+import { site } from "@/lib/site";
 
-// POST /api/bookings - creates a reservation request and returns a reference.
+// POST /api/bookings - creates a reservation request, emails the villa team
+// and sends the guest a copy, then returns a reference.
 export async function POST(request: Request) {
   let body: BookingRequest;
   try {
@@ -12,6 +17,43 @@ export async function POST(request: Request) {
 
   try {
     const confirmation = await createBooking(body);
+    const [stay, extras, experiences, offers] = await Promise.all([
+      getStay(body.staySlug),
+      getExtras(),
+      getExperiences(),
+      getOffers(),
+    ]);
+
+    const data: BookingEmailData = {
+      reference: confirmation.reference,
+      stayName: stay?.name ?? body.staySlug,
+      checkIn: body.checkIn,
+      checkOut: body.checkOut,
+      adults: body.adults,
+      children: body.children,
+      extras: extras.filter((e) => body.extraIds.includes(e.id)).map((e) => e.name),
+      experiences: experiences.filter((e) => body.experienceSlugs.includes(e.slug)).map((e) => e.title),
+      offer: offers.find((o) => o.slug === body.offer)?.title ?? null,
+      quote: confirmation.quote,
+      guest: body.guest,
+    };
+
+    // The villa must receive the request - if that email fails, tell the guest.
+    try {
+      await sendEmail({ to: inbox.bookings(), ...bookingToHotel(data) });
+    } catch (error) {
+      console.error("Booking email to villa failed", error);
+      return NextResponse.json(
+        { error: `We couldn't send your request. Please call or WhatsApp us on ${site.phone}.` },
+        { status: 502 },
+      );
+    }
+
+    // The guest's copy is a courtesy - don't fail the booking if it bounces.
+    await sendEmail({ to: body.guest.email, ...bookingToGuest(data) }).catch((error) =>
+      console.error("Booking copy to guest failed", error),
+    );
+
     return NextResponse.json(confirmation, { status: 201 });
   } catch (error) {
     if (error instanceof BookingError) {
