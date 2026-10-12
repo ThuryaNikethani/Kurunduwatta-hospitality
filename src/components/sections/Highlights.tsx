@@ -14,10 +14,10 @@ const highlights = [
   },
   {
     eyebrow: "Wellness",
-    title: "Pool, gym & sports",
-    text: "Swim in the pool, work out in the gym, or play tennis, badminton and billiards. The gym, billiards and tennis court are complimentary for Full Board guests.",
+    title: "Spa, Ayurveda & fitness",
+    text: "Unwind with traditional Ayurvedic spa treatments, swim in the pool, work out in the gym, or play tennis, badminton and billiards.",
     href: "/wellness",
-    image: "Swimming pool",
+    image: "Ayurveda spa",
   },
 ];
 
