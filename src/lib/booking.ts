@@ -106,8 +106,8 @@ export async function createBooking(request: BookingRequest): Promise<BookingCon
     offer: request.offer,
   });
 
-  // Later: create the reservation in the booking engine, take the deposit
-  // through the payment gateway, and email confirmations to guest and hotel.
+  // Emails to the villa and guest are sent by /api/bookings. Later: create the
+  // reservation in the booking engine and take the deposit through a payment gateway.
   const reference = `KV-${Date.now().toString(36).toUpperCase().slice(-6)}`;
 
   return { reference, status: "pending", quote };
