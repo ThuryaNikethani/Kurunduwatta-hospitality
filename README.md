@@ -49,7 +49,7 @@ npm run dev                  # http://localhost:3000
 | Tailwind CSS (+ SCSS available) | Styling, brand tokens, responsive layout | `src/app/globals.css` |
 | Headless CMS | Rooms, experiences, offers, testimonials | `src/lib/cms.ts` (placeholder data in `src/data`) |
 | Cloudinary | Optimized images & video | `src/lib/cloudinary.ts` |
-| Mapbox | Location map | `components/sections/LocationMap.tsx` |
+| Google Maps (embed) | Interactive location map + directions | `components/sections/LocationMap.tsx` |
 | Booking API | Availability & reservations | `src/lib/booking.ts`, `app/api/availability` |
 | Google Analytics 4 | Visits, booking events, conversions | `components/providers/Analytics.tsx`, `src/lib/analytics.ts` |
 
@@ -80,7 +80,7 @@ src/
 - [ ] Choose and connect headless CMS
 - [x] Booking flow (example data)
 - [ ] Choose and connect booking engine & payment gateway
-- [ ] Exact map location and Mapbox token
+- [x] Exact map location (Google Maps)
 - [x] Reviews & feedback pages (example data)
 - [ ] Review moderation in CMS + feedback emails
 - [ ] Contact form delivery (email / CRM)
