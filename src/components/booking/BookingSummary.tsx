@@ -48,9 +48,9 @@ export default function BookingSummary({
       )}
 
       <ul className="mt-8 space-y-2 border-t border-cream/10 pt-6 text-xs text-cream/60">
-        <li>✓ Breakfast included</li>
-        <li>✓ Free cancellation up to 7 days before arrival</li>
-        <li>✓ Best rate when booking direct</li>
+        <li>✓ Bed &amp; Breakfast rates</li>
+        <li>✓ 50% advance confirms your booking</li>
+        <li>✓ Free Tea Factory visit &amp; tea tasting</li>
       </ul>
     </aside>
   );
