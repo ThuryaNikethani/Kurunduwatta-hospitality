@@ -10,7 +10,7 @@ export default function StayCard({ stay }: { stay: Stay }) {
           <MediaPlaceholder label={stay.image.alt} className="aspect-[3/4]" />
         </div>
       </div>
-      <p className="eyebrow mt-5">{stay.category} · up to {stay.guests} guests</p>
+      <p className="eyebrow mt-5">{stay.category} · up to {stay.guests} guest{stay.guests === 1 ? "" : "s"}</p>
       <h3 className="mt-2 font-display text-3xl transition-colors group-hover:text-leaf-deep">{stay.name}</h3>
       <p className="mt-2 text-sm text-muted">{stay.summary}</p>
       <p className="mt-4 text-sm">
