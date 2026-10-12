@@ -7,7 +7,7 @@ import Reveal from "@/components/motion/Reveal";
 
 export const metadata: Metadata = {
   title: "Offers",
-  description: "Special offers and packages at Kurunduwatta Villa.",
+  description: "Packages and offers at Kurunduwatta Villa & Cottages.",
 };
 
 export default async function OffersPage() {
@@ -18,7 +18,7 @@ export default async function OffersPage() {
       <PageHero
         eyebrow="Offers"
         title="Special offers"
-        intro="Book directly with us for the best available rates, flexible cancellation and exclusive extras."
+        intro="Packages for long stays, honeymoons and tea lovers. Final prices depend on room category, meal plan and package inclusions."
       />
       <Container className="grid gap-8 py-24 md:grid-cols-2 lg:grid-cols-3">
         {offers.map((offer) => (
@@ -34,7 +34,7 @@ export default async function OffersPage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-6 text-xs uppercase tracking-[0.2em] text-muted">Valid until {offer.validUntil}</p>
+            <p className="mt-6 text-xs uppercase tracking-[0.2em] text-muted">{offer.validUntil}</p>
             <div className="mt-6">
               <Button href={`/booking?offer=${offer.slug}`} variant="dark">Book this offer</Button>
             </div>
