@@ -110,6 +110,96 @@ function makeLeafGeometry({ length, width, teeth, dome, quilt, wave, arch, twist
   return geometry;
 }
 
+// The bud: an immature leaf rolled up lengthwise into a slim spindle.
+// The blade is wrapped ~1.2 turns around its own axis (spiralling slightly inward),
+// so the overlapping leaf edge winds around the bud and it ends in a sharp tip.
+function makeBudGeometry({ length, width, turns, bend }: { length: number; width: number; turns: number; bend: number }) {
+  const rows = 64;
+  const cols = 48;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const sweep = turns * Math.PI * 2;
+
+  for (let i = 0; i <= rows; i++) {
+    const t = i / rows; // 0 = base, 1 = tip
+    // Unrolled blade half-width: joins the stem at the base, fullest low down, long sharp tip
+    const hw =
+      (width / 2) *
+      (0.5 * (1 - t) + Math.pow(Math.sin(Math.PI * Math.pow(t, 0.75)), 0.65) * (1 - 0.45 * smooth(0.55, 1, t)));
+    const r0 = (2 * hw) / (sweep * 0.875); // radius so the blade's width wraps `turns` times
+    const y = (t - 0.5) * length;
+    const lean = bend * t * t; // bud curves gently to one side
+
+    for (let j = 0; j <= cols; j++) {
+      const s = j / cols; // across the blade: outer edge -> inner edge
+      const theta = s * sweep + t * 1.6; // the rolled edge spirals up the bud
+      // inner layers sit inside the outer ones; the free outer edge lifts slightly so the roll is visible
+      const r = r0 * (1 - 0.3 * s) * (1 + 0.2 * Math.exp(-s / 0.035) * (1 - t));
+      positions.push(r * Math.cos(theta) + lean, y, r * Math.sin(theta));
+      uvs.push(s, t);
+    }
+  }
+
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < cols; j++) {
+      const p = i * (cols + 1) + j;
+      const q = p + cols + 1;
+      indices.push(p, q, p + 1, q, q + 1, p + 1);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// Bud surface: fresh pale lime, a darker overlapping edge, and fine silvery down (no veins yet)
+function makeBudMaterials(p: Palette) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 512;
+  const c = canvas.getContext("2d")!;
+  const along = c.createLinearGradient(0, 512, 0, 0);
+  along.addColorStop(0, p.base);
+  along.addColorStop(1, p.tip);
+  c.fillStyle = along;
+  c.fillRect(0, 0, 128, 512);
+  // the outer edge of the rolled blade (u = 0) reads as a thin darker line winding around the bud
+  const edge = c.createLinearGradient(0, 0, 26, 0);
+  edge.addColorStop(0, "rgba(240,250,200,0.9)"); // thin pale rim of the leaf edge
+  edge.addColorStop(0.15, p.edge);
+  edge.addColorStop(1, "rgba(0,0,0,0)");
+  c.fillStyle = edge;
+  c.fillRect(0, 0, 26, 512);
+  // fine downy hairs
+  c.strokeStyle = "rgba(250,252,240,0.14)";
+  c.lineWidth = 0.6;
+  for (let i = 0; i < 500; i++) {
+    const x = Math.random() * 128;
+    const y = Math.random() * 512;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + (Math.random() - 0.5) * 2, y - 3 - Math.random() * 4);
+    c.stroke();
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const shared = {
+    sheen: 1, // silvery down
+    sheenRoughness: 0.45,
+    sheenColor: new THREE.Color("#f4f8e6"),
+    emissive: new THREE.Color("#4f8a00"),
+  };
+  const top = new THREE.MeshPhysicalMaterial({ ...shared, map, roughness: 0.55, emissiveIntensity: 0.28, side: THREE.FrontSide });
+  const back = new THREE.MeshPhysicalMaterial({ ...shared, map: map.clone(), roughness: 0.6, emissiveIntensity: 0.2, side: THREE.BackSide });
+  return { top, back };
+}
+
 // ---------- leaf textures ----------
 
 type Palette = { base: string; tip: string; edge: string; midrib: string; vein: string };
@@ -340,8 +430,8 @@ function TeaLeaves() {
     ];
     // Young shoot leaves: narrower, pointed, smooth (not quilted), folded up along the midrib
     const shootLeaf = makeLeafGeometry({ length: 2, width: 0.64, teeth: 30, dome: -0.4, quilt: 0, wave: 0.004, arch: 0.08, twist: 0.1 });
-    // The bud: slender, pointed, tightly rolled, standing upright
-    const bud = makeLeafGeometry({ length: 1.5, width: 0.2, teeth: 0, dome: -2.6, quilt: 0, wave: 0, arch: 0.04, twist: 0.15 });
+    // The bud: an immature leaf rolled into a slim, pointed spindle, standing upright
+    const bud = makeBudGeometry({ length: 1.5, width: 0.46, turns: 1.2, bend: 0.06 });
     const petiole = new THREE.CylinderGeometry(0.018, 0.026, 0.2, 6);
     // Thin, gently curving shoot stem
     const stem = new THREE.TubeGeometry(
@@ -363,19 +453,18 @@ function TeaLeaves() {
       mature: makeLeafMaterials(palettes.mature, bump),
       deep: makeLeafMaterials(palettes.deep, bump),
       shoot: makeLeafMaterials(palettes.shoot, bump),
-      bud: makeLeafMaterials(palettes.bud, bump, true),
+      bud: makeBudMaterials(palettes.bud.top),
       stalk: new THREE.MeshStandardMaterial({ color: "#7f9440", roughness: 0.65 }),
       shootStalk: new THREE.MeshStandardMaterial({ color: "#86b82c", roughness: 0.5 }),
     };
     // Young leaves are thin and bright - smooth surface, a soft glow as if light passes through
-    for (const m of [materials.shoot, materials.bud]) {
-      m.top.bumpScale = 0.8;
-      m.back.bumpScale = -0.8;
-      m.top.emissive = new THREE.Color("#4f8a00");
-      m.top.emissiveIntensity = 0.3;
-      m.back.emissive = new THREE.Color("#4f8a00");
-      m.back.emissiveIntensity = 0.25;
-    }
+    const m = materials.shoot;
+    m.top.bumpScale = 0.8;
+    m.back.bumpScale = -0.8;
+    m.top.emissive = new THREE.Color("#4f8a00");
+    m.top.emissiveIntensity = 0.3;
+    m.back.emissive = new THREE.Color("#4f8a00");
+    m.back.emissiveIntensity = 0.25;
     return { geometries, shootLeaf, bud, petiole, stem, bump, materials };
   }, []);
 
