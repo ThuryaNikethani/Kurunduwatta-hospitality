@@ -3,13 +3,12 @@ import { site } from "@/lib/site";
 import { getFaqs } from "@/lib/cms";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
+import ContactForm from "@/components/contact/ContactForm";
 
 export const metadata: Metadata = {
   title: "Contact",
   description: `Get in touch with ${site.name}.`,
 };
-
-const fieldClass = "mt-2 w-full border-b border-forest/20 bg-transparent py-2 outline-none focus:border-leaf-deep";
 
 export default async function ContactPage() {
   const faqs = await getFaqs();
@@ -47,34 +46,7 @@ export default async function ContactPage() {
           </a>
         </div>
 
-        {/* Form submission (email / CRM) - to be wired up */}
-        <form className="space-y-6">
-          <label className="block">
-            <span className="eyebrow">Name</span>
-            <input name="name" className={fieldClass} />
-          </label>
-          <label className="block">
-            <span className="eyebrow">Email</span>
-            <input name="email" type="email" className={fieldClass} />
-          </label>
-          <div className="grid grid-cols-2 gap-6">
-            <label className="block">
-              <span className="eyebrow">Arrival</span>
-              <input name="arrival" type="date" className={fieldClass} />
-            </label>
-            <label className="block">
-              <span className="eyebrow">Guests</span>
-              <input name="guests" type="number" min={1} defaultValue={2} className={fieldClass} />
-            </label>
-          </div>
-          <label className="block">
-            <span className="eyebrow">Message</span>
-            <textarea name="message" rows={4} className={fieldClass} />
-          </label>
-          <button type="button" className="bg-forest px-8 py-3 text-sm uppercase tracking-[0.2em] text-cream transition-colors hover:bg-moss">
-            Send enquiry
-          </button>
-        </form>
+        <ContactForm />
       </Container>
 
       <section className="bg-mist py-24">
