@@ -26,8 +26,8 @@ export default function BookingSummary({
       <p className="mt-3 font-display text-3xl">{stay ? stay.name : "Choose your room"}</p>
 
       <dl className="mt-6 space-y-3 border-t border-cream/10 pt-6 text-sm">
-        <Row label="Check-in" value={checkIn ? formatDate(checkIn) : "—"} />
-        <Row label="Check-out" value={checkOut ? formatDate(checkOut) : "—"} />
+        <Row label="Check-in" value={checkIn ? formatDate(checkIn) : "Not selected"} />
+        <Row label="Check-out" value={checkOut ? formatDate(checkOut) : "Not selected"} />
         <Row label="Guests" value={guests} />
         {quote && <Row label="Nights" value={String(quote.nights)} />}
       </dl>
