@@ -13,7 +13,7 @@ type Kind = ReviewSubmission["kind"];
 
 const kinds: { value: Kind; title: string; text: string }[] = [
   { value: "review", title: "Write a public review", text: "Share your experience with future guests. Published after a quick check." },
-  { value: "feedback", title: "Send private feedback", text: "A message only for our team — tell us what we can do better." },
+  { value: "feedback", title: "Send private feedback", text: "A message only for our team. Tell us what we can do better." },
 ];
 
 // Public review / private feedback form.
