@@ -6,21 +6,21 @@ import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 
 export const metadata: Metadata = {
   title: "Gallery",
-  description: "Photos and videos of Kurunduwatta Villa, Pitigala.",
+  description: "Photos of Kurunduwatta Villa & Cottages, Pitigala.",
 };
 
 const categories = ["All", "Villas", "Dining", "Wellness", "Surroundings"];
 
 const photos = [
-  { label: "Sunrise over the tea garden", tall: true },
-  { label: "Tea Garden Villa veranda" },
-  { label: "Infinity pool" },
-  { label: "Rice & curry lunch", tall: true },
-  { label: "Tea Maker's Suite" },
-  { label: "Ayurveda treatment room" },
-  { label: "Tea pluckers at work", tall: true },
-  { label: "Lantern-lit dinner" },
-  { label: "Misty hills of Pitigala" },
+  { label: "The tea garden", tall: true },
+  { label: "Kurunduwatta Villa" },
+  { label: "Swimming pool" },
+  { label: "Athukorala Tea Factory", tall: true },
+  { label: "Garden cottages" },
+  { label: "Tea tasting" },
+  { label: "Sri Lankan rice & curry", tall: true },
+  { label: "Kayaking & boat rides" },
+  { label: "Live BBQ night" },
 ];
 
 export default function GalleryPage() {
