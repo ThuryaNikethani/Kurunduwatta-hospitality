@@ -74,7 +74,7 @@ function bookingRows(b: BookingEmailData): Row[] {
 export function bookingToHotel(b: BookingEmailData): Omit<EmailMessage, "to"> {
   const g = b.guest;
   return {
-    subject: `New booking request ${b.reference} — ${b.stayName}, ${b.checkIn}`,
+    subject: `New booking request ${b.reference}: ${b.stayName}, ${b.checkIn}`,
     replyTo: g.email,
     ...compose("New booking request", "A guest has sent a booking request through the website. Please confirm availability and send payment details.", [
       ...bookingRows(b),
@@ -90,7 +90,7 @@ export function bookingToHotel(b: BookingEmailData): Omit<EmailMessage, "to"> {
 
 export function bookingToGuest(b: BookingEmailData): Omit<EmailMessage, "to"> {
   return {
-    subject: `We received your booking request ${b.reference} — ${site.name}`,
+    subject: `We received your booking request ${b.reference} | ${site.name}`,
     replyTo: site.bookingEmail,
     ...compose(
       `Thank you, ${b.guest.firstName}!`,
@@ -129,7 +129,7 @@ export function enquiryToHotel(e: EnquiryEmailData): Omit<EmailMessage, "to"> {
 
 export function enquiryToGuest(e: EnquiryEmailData): Omit<EmailMessage, "to"> {
   return {
-    subject: `We received your enquiry — ${site.name}`,
+    subject: `We received your enquiry | ${site.name}`,
     replyTo: site.bookingEmail,
     ...compose(
       `Thank you, ${e.name}!`,
@@ -159,7 +159,7 @@ export type ReviewEmailData = {
 export function reviewToHotel(r: ReviewEmailData): Omit<EmailMessage, "to"> {
   const isReview = r.kind === "review";
   return {
-    subject: isReview ? `New review to approve — ${r.rating}★ from ${r.name}` : `Private feedback — ${r.rating}★ from ${r.name}`,
+    subject: isReview ? `New review to approve: ${r.rating}★ from ${r.name}` : `Private feedback: ${r.rating}★ from ${r.name}`,
     replyTo: r.email,
     ...compose(
       isReview ? "New public review (waiting for approval)" : "New private feedback",
