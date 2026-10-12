@@ -8,7 +8,7 @@ export type Media = {
 export type Stay = {
   slug: string;
   name: string;
-  category: "villa" | "suite" | "room";
+  category: "villa" | "suite" | "room" | "cottage";
   summary: string;
   description: string;
   guests: number;
