@@ -40,7 +40,6 @@ export default function Footer() {
           <div className="flex gap-4 text-sm">
             <a href={site.socials.instagram} className="hover:text-leaf">Instagram</a>
             <a href={site.socials.facebook} className="hover:text-leaf">Facebook</a>
-            <a href={site.socials.tripadvisor} className="hover:text-leaf">Tripadvisor</a>
           </div>
         </div>
       </Container>
