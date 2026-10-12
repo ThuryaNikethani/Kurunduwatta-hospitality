@@ -35,7 +35,7 @@ export const stays: Stay[] = [
     slug: "full-villa",
     name: "Full Villa",
     category: "villa",
-    summary: "The whole of Kurunduwatta Villa — 4 rooms for up to 8 guests, surrounded by the tea garden.",
+    summary: "The whole of Kurunduwatta Villa: 4 rooms for up to 8 guests, surrounded by the tea garden.",
     description: `Book the entire Kurunduwatta Villa for your family or group: four rooms within a living tea estate, with a free visit to the Athukorala Tea Factory included for every guest. ${mealPlanRates(600, 700, 800, 900)} Extra person charges: RO USD 25 · BB USD 50 · HB USD 75 · FB USD 100 per extra person.`,
     guests: 8,
     size: "4 rooms",
@@ -61,7 +61,7 @@ export const stays: Stay[] = [
   },
   {
     slug: "cottage-01-02-double",
-    name: "Cottage 01 & 02 — Double",
+    name: "Cottage 01 & 02 Double",
     category: "cottage",
     summary: "A garden cottage for two guests.",
     description: `Cottages 01 and 02 at Kurunduwatta Cottages, booked as a double room. ${mealPlanRates(175, 200, 225, 250)}`,
@@ -103,7 +103,7 @@ export const stays: Stay[] = [
   },
   {
     slug: "cottage-01-02-triple",
-    name: "Cottage 01 & 02 — Triple",
+    name: "Cottage 01 & 02 Triple",
     category: "cottage",
     summary: "A garden cottage for three guests.",
     description: `Cottages 01 and 02 at Kurunduwatta Cottages, booked as a triple room. ${mealPlanRates(185, 210, 235, 260)}`,
@@ -117,7 +117,7 @@ export const stays: Stay[] = [
   },
   {
     slug: "cottage-01-02-family",
-    name: "Cottage 01 & 02 — Family Room",
+    name: "Cottage 01 & 02 Family Room",
     category: "cottage",
     summary: "A garden cottage for families of up to four.",
     description: `Cottages 01 and 02 at Kurunduwatta Cottages, booked as a family room for 4 persons. ${mealPlanRates(225, 250, 275, 300)}`,
@@ -131,7 +131,7 @@ export const stays: Stay[] = [
   },
   {
     slug: "cottage-03-04-double",
-    name: "Cottage 03 & 04 — Double",
+    name: "Cottage 03 & 04 Double",
     category: "cottage",
     summary: "A garden cottage for two guests.",
     description: `Cottages 03 and 04 at Kurunduwatta Cottages, booked as a double room. ${mealPlanRates(150, 175, 200, 225)}`,
@@ -145,7 +145,7 @@ export const stays: Stay[] = [
   },
   {
     slug: "cottage-03-04-triple",
-    name: "Cottage 03 & 04 — Triple",
+    name: "Cottage 03 & 04 Triple",
     category: "cottage",
     summary: "A garden cottage for three guests.",
     description: `Cottages 03 and 04 at Kurunduwatta Cottages, booked as a triple room. ${mealPlanRates(160, 185, 210, 235)}`,
@@ -159,7 +159,7 @@ export const stays: Stay[] = [
   },
   {
     slug: "cottage-03-04-family",
-    name: "Cottage 03 & 04 — Family Room",
+    name: "Cottage 03 & 04 Family Room",
     category: "cottage",
     summary: "A garden cottage for families of up to four.",
     description: `Cottages 03 and 04 at Kurunduwatta Cottages, booked as a family room for 4 persons. ${mealPlanRates(200, 225, 250, 275)}`,
@@ -177,7 +177,7 @@ export const experiences: Experience[] = [
   {
     slug: "tea-factory-visit",
     title: "Athukorala Tea Factory Visit",
-    summary: "See the complete journey of Ceylon Tea — free for all villa guests.",
+    summary: "See the complete journey of Ceylon Tea, free for all villa guests.",
     description:
       "Visit the Athukorala Tea Factory and experience the complete tea production process, from the tea-growing environment to the manufacturing of Ceylon Tea. Enjoy tea tasting and purchase your preferred tea products directly from the factory.",
     duration: "Complimentary",
@@ -205,7 +205,7 @@ export const experiences: Experience[] = [
     duration: "30 minutes",
     price: "From $5 per person",
     priceFrom: 5,
-    includes: ["Single kayak – 30 min: USD 5.00", "Double kayak – 30 min: USD 7.50"],
+    includes: ["Single kayak, 30 min: USD 5.00", "Double kayak, 30 min: USD 7.50"],
     image: image("Kayaking"),
   },
   {
@@ -216,7 +216,7 @@ export const experiences: Experience[] = [
     duration: "15 or 30 minutes",
     price: "From $3.75 per ride",
     priceFrom: 3.75,
-    includes: ["Swan boat – 15 / 30 min", "Solar party boat – 15 / 30 min"],
+    includes: ["Swan boat, 15 or 30 min", "Solar party boat, 15 or 30 min"],
     image: image("Boat rides"),
   },
   {
@@ -238,7 +238,7 @@ export const experiences: Experience[] = [
     duration: "15 or 30 minutes",
     price: "From $10 per bike",
     priceFrom: 10,
-    includes: ["ATV Bike 01 – 15 / 30 min: USD 12 / 20", "ATV Bikes 02–04 – 15 / 30 min: USD 10 / 15"],
+    includes: ["ATV Bike 01, 15 or 30 min: USD 12 / 20", "ATV Bikes 02, 03 & 04, 15 or 30 min: USD 10 / 15"],
     image: image("ATV ride"),
   },
 ];
@@ -247,7 +247,7 @@ export const experiences: Experience[] = [
 export const offers: Offer[] = [
   {
     slug: "long-stay-tea-garden-retreat",
-    title: "Long Stay – Tea Garden Retreat",
+    title: "Long Stay: Tea Garden Retreat",
     summary: "Package rates for a 5 or 7 night stay in the tea garden.",
     saving: "5 nights from $900",
     includes: [
@@ -259,7 +259,7 @@ export const offers: Offer[] = [
   },
   {
     slug: "honeymoon-romantic-escape",
-    title: "Honeymoon – Romantic Tea Garden Escape",
+    title: "Honeymoon: Romantic Tea Garden Escape",
     summary: "A romantic stay for couples. Private dining and recreational activities are charged separately.",
     saving: "$325 per couple / night",
     includes: ["Accommodation", "Romantic room decoration", "Welcome drinks", "Complimentary Tea Factory visit & tea tasting"],
@@ -267,7 +267,7 @@ export const offers: Offer[] = [
   },
   {
     slug: "tea-garden-holiday",
-    title: "Seasonal – Tea Garden Holiday",
+    title: "Seasonal: Tea Garden Holiday",
     summary: "A seasonal stay with your selected meal plan. BBQ dinner and recreational activities are charged separately.",
     saving: "$275 per room / night",
     includes: ["Accommodation", "Selected meal plan", "Complimentary Tea Factory visit & tea tasting"],
@@ -276,7 +276,7 @@ export const offers: Offer[] = [
   {
     slug: "ceylon-tea-experience",
     title: "Ceylon Tea Experience",
-    summary: "The complete tea journey — including making your own tea at the handmade tea factory.",
+    summary: "The complete tea journey, including making your own tea at the handmade tea factory.",
     saving: "$300 per room / night",
     includes: [
       "Accommodation",
@@ -397,9 +397,9 @@ export const menu: { category: string; items: MenuItem[] }[] = [
   {
     category: "Buffets (groups under 10)",
     items: [
-      { name: "Breakfast Buffet", description: "3 options — USD 12.00 / 14.00 / 15.00 per person" },
-      { name: "Lunch Buffet", description: "3 options — USD 10.00 / 15.00 / 18.00 per person" },
-      { name: "Dinner Buffet", description: "3 options — USD 18.00 / 20.00 / 22.00 per person" },
+      { name: "Breakfast Buffet", description: "3 options: USD 12.00 / 14.00 / 15.00 per person" },
+      { name: "Lunch Buffet", description: "3 options: USD 10.00 / 15.00 / 18.00 per person" },
+      { name: "Dinner Buffet", description: "3 options: USD 18.00 / 20.00 / 22.00 per person" },
       { name: "High Tea", description: "USD 10.00 per person" },
     ],
   },
@@ -414,12 +414,12 @@ export const menu: { category: string; items: MenuItem[] }[] = [
   {
     category: "Set Menus (groups of 10+)",
     items: [
-      { name: "Sri Lankan Breakfast", description: "Traditional or Village / Farm Style — USD 10.00 per person" },
+      { name: "Sri Lankan Breakfast", description: "Traditional or Village / Farm Style: USD 10.00 per person" },
       { name: "International Breakfast", description: "Continental USD 15.00 · Full English / Western USD 18.00 per person" },
-      { name: "Sri Lankan Lunch", description: "Classic or Village / Farm Style — USD 15.00 per person" },
+      { name: "Sri Lankan Lunch", description: "Classic or Village / Farm Style: USD 15.00 per person" },
       { name: "International Lunch", description: "Continental / Western USD 15.00 · Pasta or Rice Bowl USD 18.00 per person" },
-      { name: "Sri Lankan Dinner", description: "Classic or Village / Farm Style — USD 12.00 per person" },
-      { name: "International Dinner", description: "Western Grilled or Pasta Dinner — USD 15.00 per person" },
+      { name: "Sri Lankan Dinner", description: "Classic or Village / Farm Style: USD 12.00 per person" },
+      { name: "International Dinner", description: "Western Grilled or Pasta Dinner: USD 15.00 per person" },
     ],
   },
   {
@@ -529,14 +529,14 @@ export const extras: Extra[] = [
 
 export const faqs: Faq[] = [
   { question: "What are the check-in and check-out times?", answer: "Check-in is from 2:00 PM and check-out is at 12:00 PM (noon). Early check-in and late check-out are subject to availability, should be requested in advance, and additional charges may apply." },
-  { question: "Which meal plans are available?", answer: "Room Only (RO), Bed & Breakfast (BB), Half Board (HB) and Full Board (FB). Prices on the website are Bed & Breakfast rates — mention your preferred meal plan in your booking request." },
+  { question: "Which meal plans are available?", answer: "Room Only (RO), Bed & Breakfast (BB), Half Board (HB) and Full Board (FB). Prices on the website are Bed & Breakfast rates. Mention your preferred meal plan in your booking request." },
   { question: "How do I confirm my booking?", answer: "A 50% advance payment of the total booking amount is required to confirm the reservation. The remaining balance is settled on arrival." },
   { question: "Can I cancel my booking?", answer: "Once a booking is confirmed, it cannot be cancelled. Any advance payment or deposit is subject to the property's booking terms." },
   { question: "Which payment methods do you accept?", answer: "Bank transfer, cash and card. Specific online payment options can be confirmed with Reception." },
   { question: "Is the Tea Factory visit really free?", answer: "Yes. All villa guests can visit the Athukorala Tea Factory free of charge, including tea tasting and the opportunity to purchase tea." },
   { question: "Are children welcome?", answer: "Children of all ages are welcome and may stay with their parents or guardians. No special facilities are provided for children, and additional person charges for the room or meal plan apply." },
   { question: "Are pets allowed?", answer: "Sorry, pets are not allowed on the property." },
-  { question: "Can I smoke or bring alcohol?", answer: "Smoking is permitted in designated outdoor areas only — please don't smoke inside guest rooms. Guests may bring their own alcohol, subject to property rules. After 11:00 PM no services are provided for parties or alcohol-related activities." },
+  { question: "Can I smoke or bring alcohol?", answer: "Smoking is permitted in designated outdoor areas only. Please don't smoke inside guest rooms. Guests may bring their own alcohol, subject to property rules. After 11:00 PM no services are provided for parties or alcohol-related activities." },
 ];
 
 export const facilities = [
