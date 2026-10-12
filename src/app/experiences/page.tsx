@@ -8,7 +8,7 @@ import BookingCTA from "@/components/sections/BookingCTA";
 
 export const metadata: Metadata = {
   title: "Experiences",
-  description: "Tea plantation walks, tea blending, rainforest treks and village life around Pitigala.",
+  description: "Free Athukorala Tea Factory visits, High Tea, kayaking, boat rides, horse riding and ATV rides at Kurunduwatta Villa & Cottages.",
 };
 
 export default async function ExperiencesPage() {
@@ -18,8 +18,8 @@ export default async function ExperiencesPage() {
     <>
       <PageHero
         eyebrow="Experiences"
-        title="Discover Pitigala"
-        intro="From the tea rows on our doorstep to the rainforests and beaches of the south — our team will help you plan every day of your stay."
+        title="Things to do"
+        intro="From the tea factory visit to kayaking, boat rides, horse riding and ATV rides — all activities are coordinated through Reception."
       />
       <Container className="grid gap-x-10 gap-y-16 py-24 md:grid-cols-2 lg:grid-cols-3">
         {experiences.map((experience) => (
