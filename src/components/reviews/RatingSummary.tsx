@@ -8,7 +8,7 @@ export default function RatingSummary({ summary }: { summary: ReviewSummary }) {
       <div>
         <p className="font-display text-8xl leading-none">{summary.average.toFixed(1)}</p>
         <Stars rating={summary.average} className="mt-3 text-2xl" />
-        <p className="mt-2 text-sm text-muted">Based on {summary.count} guest reviews</p>
+        <p className="mt-2 text-sm text-muted">Based on {summary.count} Google reviews</p>
       </div>
 
       <ul className="space-y-2">
