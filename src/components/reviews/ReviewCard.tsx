@@ -2,8 +2,9 @@ import type { Review } from "@/lib/types";
 import { site } from "@/lib/site";
 import Stars from "./Stars";
 
-// "2026-08" -> "Aug 2026"
+// "2026-08" -> "Aug 2026"; "2020" (year only) stays "2020"
 function formatMonth(yearMonth: string) {
+  if (/^\d{4}$/.test(yearMonth)) return yearMonth;
   const date = new Date(`${yearMonth}-01T00:00:00Z`);
   return Number.isNaN(date.getTime())
     ? yearMonth
@@ -21,7 +22,7 @@ export default function ReviewCard({ review, stayName }: { review: Review; stayN
       <p className="mt-3 leading-relaxed text-muted">{review.text}</p>
       <p className="mt-6 text-sm">
         <span className="font-medium">{review.author}</span>
-        <span className="text-muted"> · {review.origin} · {review.tripType}{stayName ? ` · ${stayName}` : ""}</span>
+        <span className="text-muted"> · {review.origin}{review.tripType ? ` · ${review.tripType}` : ""}{stayName ? ` · ${stayName}` : ""}</span>
       </p>
       {review.reply && (
         <div className="mt-6 border-l-2 border-leaf-deep bg-mist/60 px-5 py-4 text-sm">
