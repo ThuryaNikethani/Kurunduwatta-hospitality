@@ -52,8 +52,7 @@ export default async function ReviewsPage() {
         <Container className="flex flex-col items-center text-center">
           <p className="eyebrow">Also find us on</p>
           <div className="mt-6 flex flex-wrap justify-center gap-4">
-            <Button href={site.socials.tripadvisor} variant="dark">TripAdvisor</Button>
-            <Button href={site.googleReview} variant="outline">Google Reviews</Button>
+            <Button href={site.googleReview} variant="dark">Google Reviews</Button>
           </div>
         </Container>
       </section>
