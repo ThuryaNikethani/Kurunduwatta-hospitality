@@ -33,7 +33,7 @@ export default function StepDates({
       }}
     >
       <h2 className="font-display text-4xl md:text-5xl">When would you like to stay?</h2>
-      <p className="mt-3 text-muted">Check-in from 2:00 PM · Check-out until 11:00 AM</p>
+      <p className="mt-3 text-muted">Check-in from 2:00 PM · Check-out at 12:00 PM (noon)</p>
 
       <div className="mt-10 grid gap-8 sm:grid-cols-2">
         <Field label="Check-in">
