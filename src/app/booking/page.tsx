@@ -18,7 +18,7 @@ const param = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 // Booking flow:
 // 1. Dates & guests -> 2. Choose stay (/api/availability) -> 3. Extras
 // 4. Guest details & payment -> 5. Confirmation (/api/bookings)
-// Links can pre-fill it, e.g. /booking?checkIn=2026-12-01&checkOut=2026-12-04&guests=2&stay=tea-garden-villa&offer=stay-longer
+// Links can pre-fill it, e.g. /booking?checkIn=2026-12-01&checkOut=2026-12-04&guests=2&stay=villa-double-suite&offer=honeymoon-romantic-escape
 export default async function BookingPage({ searchParams }: Props) {
   const query = await searchParams;
   const [stays, extras, experiences, offers] = await Promise.all([getStays(), getExtras(), getExperiences(), getOffers()]);
@@ -40,7 +40,7 @@ export default async function BookingPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHero eyebrow="Reserve" title="Book your stay" intro="Book directly with us for the best rate, breakfast included and free cancellation up to 7 days before arrival." />
+      <PageHero eyebrow="Reserve" title="Book your stay" intro="A 50% advance payment confirms your reservation; the balance is settled on arrival. Confirmed bookings cannot be cancelled." />
       <Container className="py-20">
         {offer && (
           <p className="mb-12 border-l-2 border-leaf-deep bg-leaf/15 px-5 py-4">
