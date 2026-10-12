@@ -19,7 +19,7 @@ export default async function ExperiencesPage() {
       <PageHero
         eyebrow="Experiences"
         title="Things to do"
-        intro="From the tea factory visit to kayaking, boat rides, horse riding and ATV rides — all activities are coordinated through Reception."
+        intro="From the tea factory visit to kayaking, boat rides, horse riding and ATV rides. All activities are coordinated through Reception."
       />
       <Container className="grid gap-x-10 gap-y-16 py-24 md:grid-cols-2 lg:grid-cols-3">
         {experiences.map((experience) => (
