@@ -7,7 +7,7 @@ export const MAX_NIGHTS = 30;
 
 // Example offer rules, keyed by offer slug
 const offerRules: Record<string, { minNights: number; roomDiscount: number; label: string }> = {
-  "stay-longer": { minNights: 4, roomDiscount: 0.2, label: "Stay Longer — 20% off" },
+  "stay-longer": { minNights: 4, roomDiscount: 0.2, label: "Stay Longer: 20% off" },
 };
 
 export type QuoteInput = {
