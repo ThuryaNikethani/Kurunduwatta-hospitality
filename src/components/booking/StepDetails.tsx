@@ -54,7 +54,7 @@ export default function StepDetails({
         <Field label="Estimated arrival time">
           <select value={guest.arrivalTime} onChange={set("arrivalTime")} className={inputClass}>
             <option value="">Not sure yet</option>
-            {["Before 12:00 PM", "12:00 – 2:00 PM", "2:00 – 5:00 PM", "5:00 – 8:00 PM", "After 8:00 PM"].map((t) => (
+            {["Before 12:00 PM", "12:00 to 2:00 PM", "2:00 to 5:00 PM", "5:00 to 8:00 PM", "After 8:00 PM"].map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
@@ -74,7 +74,7 @@ export default function StepDetails({
         <legend className="font-display text-3xl">Payment</legend>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {[
-            { value: "pay-at-hotel", title: "Bank transfer", text: "Pay the 50% advance by bank transfer — we'll send the bank details. Balance on arrival." },
+            { value: "pay-at-hotel", title: "Bank transfer", text: "Pay the 50% advance by bank transfer. We'll send the bank details. Balance on arrival." },
             { value: "deposit", title: "Card payment", text: "Pay the 50% advance by card. Online card payment to be connected." },
           ].map((option) => (
             <label
