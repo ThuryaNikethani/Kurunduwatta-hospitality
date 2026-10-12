@@ -34,7 +34,8 @@ npm run dev                  # http://localhost:3000
 | `/privacy`, `/terms` | Legal | Policies |
 | `/api/availability` | API | Room availability for dates & party size |
 | `/api/bookings` | API | Creates a booking request, returns a reference |
-| `/api/reviews` | API | Receives reviews & feedback (validated, spam honeypot) |
+| `/api/reviews` | API | Emails reviews & feedback to the team (validated, spam honeypot) |
+| `/api/contact` | API | Emails contact enquiries to the team + copy to guest |
 
 ## Technology map
 
@@ -83,7 +84,7 @@ src/
 - [x] Exact map location (Google Maps)
 - [x] Reviews & feedback pages (example data)
 - [ ] Review moderation in CMS + feedback emails
-- [ ] Contact form delivery (email / CRM)
+- [x] Email delivery for bookings, enquiries and feedback (needs Resend key or SMTP details)
 - [ ] Analytics ID and conversion events
 
 ## Booking flow
@@ -111,6 +112,23 @@ src/
 - `/reviews/write` lets guests either **write a public review** or **send private feedback** to the team. Links can pre-fill it, e.g. a post-stay email: `/reviews/write?type=feedback&ref=KV-WJ7GD8`.
 - After a public review, guests are invited to also review on Google (`site.googleReview`).
 - **To connect later** (in `src/lib/reviews.ts`): save reviews as drafts in the CMS for approval, and email feedback to the manager.
+
+## Emails (bookings, enquiries, feedback)
+
+| Form | Sent to | Guest gets a copy |
+| --- | --- | --- |
+| Booking request (`/api/bookings`) | `BOOKING_EMAIL_TO` (booking@kurunduwattavilla.com) | Yes |
+| Contact enquiry (`/api/contact`) | `ENQUIRY_EMAIL_TO` (booking@kurunduwattavilla.com) | Yes |
+| Private feedback & new reviews (`/api/reviews`) | `FEEDBACK_EMAIL_TO` (info@kurunduwattavilla.com) | No |
+
+Emails to the villa have **reply-to** set to the guest, so the team can just press Reply. If the villa email can't be sent, the guest is told to call / WhatsApp instead.
+
+**Setup** — copy `.env.example` to `.env.local` and fill in **one** option (code: `src/lib/email.ts`):
+
+1. **Resend** (free up to 3,000 emails/month): create an account at resend.com, verify the domain `kurunduwattavilla.com` (add the DNS records it shows), then set `RESEND_API_KEY`.
+2. **Own mailbox (SMTP)**: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` from the email provider (e.g. Google Workspace needs an App Password).
+
+`EMAIL_FROM` must be an address on the verified domain / the SMTP account. With nothing set, emails are printed to the server log instead of sent.
 
 ## Brand & theme
 
