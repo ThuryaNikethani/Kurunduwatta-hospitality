@@ -1,7 +1,7 @@
 // Guest reviews & feedback.
 // Public reviews are moderated before they appear on the site; private
-// feedback goes only to the villa team. Submissions currently aren't stored -
-// see the "Later" note in submitReview.
+// feedback goes only to the villa team. Both are emailed to the team by
+// /api/reviews (see lib/email.ts).
 import { reviewCategories, tripTypes, type Review, type ReviewCategory, type TripType } from "./types";
 
 export const categoryLabels: Record<ReviewCategory, string> = {
@@ -89,7 +89,7 @@ export async function submitReview(submission: ReviewSubmission) {
   const error = validateReview(submission);
   if (error) throw new ReviewError(error);
 
-  // Later: save reviews to the CMS as drafts for moderation, and email private
-  // feedback (and new reviews) to the villa team.
+  // Emailing the team happens in /api/reviews. Later: also save reviews to the
+  // CMS as drafts so approved ones appear on the site automatically.
   return { status: submission.kind === "review" ? ("pending-moderation" as const) : ("received" as const) };
 }
