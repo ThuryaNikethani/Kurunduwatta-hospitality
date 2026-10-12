@@ -459,9 +459,14 @@ export const menu: { category: string; items: MenuItem[] }[] = [
   },
 ];
 
-// Shown on the Wellness page as facility rates.
+// Shown on the Wellness page: spa treatments, then facility rates.
+// Spa treatments and prices are SAMPLE - not in the property report. Confirm the real spa menu.
 // Gym, billiards and tennis are complimentary for Full Board guests.
 export const treatments: Treatment[] = [
+  { name: "Abhyanga Massage", description: "Full-body Ayurvedic oil massage with warm herbal oils.", duration: "60 min", price: "$45" },
+  { name: "Shirodhara", description: "A steady stream of warm oil over the forehead to calm the mind.", duration: "45 min", price: "$50" },
+  { name: "Herbal Steam Bath", description: "Detoxifying steam infused with local medicinal herbs.", duration: "30 min", price: "$25" },
+  { name: "Tea Leaf Body Scrub", description: "Exfoliating scrub of green tea, coconut and honey.", duration: "45 min", price: "$35" },
   { name: "Gym", description: "Complimentary for Full Board guests.", duration: "Per person / day", price: "$6" },
   { name: "Pool Table (Billiards)", description: "Complimentary for Full Board guests.", duration: "Per hour", price: "$3" },
   { name: "Tennis", description: "Complimentary tennis court access for Full Board guests.", duration: "1 hour", price: "$6" },
@@ -507,11 +512,11 @@ export const faqs: Faq[] = [
 
 export const facilities = [
   { title: "Swimming Pool", text: "For all guests" },
+  { title: "Spa & Ayurveda", text: "Traditional treatments" },
   { title: "Tea Factory Visit", text: "Free, with tea tasting" },
   { title: "Restaurant", text: "Sri Lankan & international" },
-  { title: "Gym", text: "Free for Full Board guests" },
+  { title: "Gym & Billiards", text: "Free for Full Board guests" },
   { title: "Tennis & Badminton", text: "Courts by the hour" },
-  { title: "Billiards", text: "Free for Full Board guests" },
 ];
 
 export const stats = [
