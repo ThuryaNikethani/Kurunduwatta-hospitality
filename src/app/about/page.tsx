@@ -5,7 +5,7 @@ import BookingCTA from "@/components/sections/BookingCTA";
 
 export const metadata: Metadata = {
   title: "Our Story",
-  description: "The story behind Kurunduwatta Villa, a tea garden hotel in Pitigala.",
+  description: "Kurunduwatta Villa & Cottages — a unique Tea Garden Hotel in Pitigala, operated by Athukorala Group (Pvt) Ltd.",
 };
 
 export default function AboutPage() {
@@ -13,26 +13,26 @@ export default function AboutPage() {
     <>
       <PageHero
         eyebrow="Our Story"
-        title="A tea garden, a family home"
-        intro="Kurunduwatta has been in our family for generations. This is how a working tea garden became a place to stay."
+        title="A unique Tea Garden Hotel"
+        intro="Kurunduwatta Villa & Cottages is operated by Athukorala Group (Pvt) Ltd, offering a relaxing stay within a working tea estate and its surrounding natural beauty."
       />
       <PlannedSections
         sections={[
           {
-            title: "Heritage",
-            note: "For generations, tea has been grown on these slopes and plucked by hand, two leaves and a bud at a time. The original estate bungalow still stands at the heart of the property, restored with care.",
+            title: "A Tea Garden Hotel",
+            note: "Enjoy comfortable, relaxing accommodation while surrounded by a living tea estate and the natural beauty of the tea-growing environment.",
           },
           {
-            title: "A home for guests",
-            note: "Friends began asking to stay, then friends of friends. We opened our first rooms to share the peace of the estate, and added villas built in harmony with the land.",
+            title: "Athukorala Tea Factory",
+            note: "Guests can visit the Athukorala Tea Factory free of charge and experience the complete tea production process — from the tea-growing environment to the manufacturing of Ceylon Tea — with tea tasting and tea products to purchase.",
           },
           {
-            title: "Rooted in the community",
-            note: "Most of our team comes from Pitigala and the surrounding villages. We buy produce from local farmers, support the village school and practise sustainable estate farming.",
+            title: "The name Kurunduwatta",
+            note: "The name reflects our connection with the land, nature and the rich heritage of Ceylon Tea — where nature, tradition and warm Sri Lankan hospitality come together.",
           },
           {
-            title: "Our team",
-            note: "From our tea maker to our cooks and therapists, our people are the heart of Kurunduwatta. Team profiles to be added.",
+            title: "Our specialty",
+            note: "Kurunduwatta Villa is not simply a place to stay — it is a place to experience the journey of Ceylon Tea, bringing accommodation and authentic tea tourism together in one destination.",
           },
         ]}
       />
