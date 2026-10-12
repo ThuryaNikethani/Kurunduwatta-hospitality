@@ -44,7 +44,7 @@ export default async function BookingPage({ searchParams }: Props) {
       <Container className="py-20">
         {offer && (
           <p className="mb-12 border-l-2 border-leaf-deep bg-leaf/15 px-5 py-4">
-            <span className="font-medium">{offer.title}</span> — {offer.summary}
+            <span className="font-medium">{offer.title}:</span> {offer.summary}
           </p>
         )}
         <BookingFlow today={today} initial={initial} stays={stays} extras={extras} experiences={experiences} />
