@@ -8,7 +8,7 @@ const highlights = [
   {
     eyebrow: "Dining",
     title: "Sri Lankan & international cuisine",
-    text: "Buffets, live BBQ nights, High Tea and an à la carte menu — from traditional rice and curry and seafood curry pots to grills, pasta and Sri Lankan desserts.",
+    text: "Buffets, live BBQ nights, High Tea and an à la carte menu, from traditional rice and curry and seafood curry pots to grills, pasta and Sri Lankan desserts.",
     href: "/dining",
     image: "Restaurant",
   },
