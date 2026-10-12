@@ -14,7 +14,6 @@ export const site = {
   socials: {
     instagram: "#",
     facebook: "#",
-    tripadvisor: "#",
   },
   googleReview: "https://www.google.com/maps?cid=7219094961078787339", // Google Maps listing (reviews)
 };
