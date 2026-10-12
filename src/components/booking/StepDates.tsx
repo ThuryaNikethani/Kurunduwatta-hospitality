@@ -54,7 +54,7 @@ export default function StepDates({
 
       <div className="mt-10">
         <Counter label="Adults" hint="Ages 13 and over" value={search.adults} min={1} max={8} onChange={(adults) => onChange({ ...search, adults })} />
-        <Counter label="Children" hint="Ages 0–12" value={search.children} min={0} max={6} onChange={(children) => onChange({ ...search, children })} />
+        <Counter label="Children" hint="Ages 0 to 12" value={search.children} min={0} max={6} onChange={(children) => onChange({ ...search, children })} />
       </div>
 
       <ErrorMessage message={error} />
