@@ -13,7 +13,7 @@ export default async function Intro() {
         <Reveal>
           <p className="eyebrow mb-4">Welcome to Kurunduwatta</p>
           <h2 className="font-display text-4xl leading-tight md:text-6xl">
-            Not simply a place to stay — a place to experience the journey of <span className="italic text-leaf-deep">Ceylon Tea</span>.
+            Not simply a place to stay, but a place to experience the journey of <span className="italic text-leaf-deep">Ceylon Tea</span>.
           </h2>
         </Reveal>
         <Reveal className="self-end">
