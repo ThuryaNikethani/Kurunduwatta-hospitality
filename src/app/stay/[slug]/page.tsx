@@ -41,7 +41,7 @@ export default async function StayDetailPage({ params }: Props) {
 
       {/* Image gallery / 360° tour - to be added */}
       <Container className="grid gap-4 py-16 md:grid-cols-3">
-        <MediaPlaceholder label={`${stay.name} — bedroom`} className="aspect-[4/3] md:col-span-2 md:row-span-2 md:aspect-auto" />
+        <MediaPlaceholder label={`${stay.name}: bedroom`} className="aspect-[4/3] md:col-span-2 md:row-span-2 md:aspect-auto" />
         <MediaPlaceholder label="Bathroom" />
         <MediaPlaceholder label="View" />
       </Container>
