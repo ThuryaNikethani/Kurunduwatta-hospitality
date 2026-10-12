@@ -13,8 +13,8 @@ export default async function StaysPreview() {
       <Container>
         <SectionHeading
           eyebrow="Stay"
-          title="Villas, suites & rooms"
-          intro="Twelve rooms spread across the estate, each with a view of the tea garden or the hills — from a cosy planter's room to a private villa with its own pool."
+          title="Villa rooms & cottages"
+          intro="Stay in a room at Kurunduwatta Villa, book the whole four-room villa for up to 8 guests, or choose one of our four garden cottages."
         />
         <div className="grid gap-10 md:grid-cols-3">
           {stays.map((stay) => (
