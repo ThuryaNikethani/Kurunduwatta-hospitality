@@ -32,7 +32,7 @@ export default function StepExtras({
       }}
     >
       <h2 className="font-display text-4xl md:text-5xl">Make it special</h2>
-      <p className="mt-3 text-muted">Optional — add extras now or arrange them with us later.</p>
+      <p className="mt-3 text-muted">Optional. Add extras now or arrange them with us later.</p>
 
       <h3 className="mt-10 font-display text-3xl">Extras</h3>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
