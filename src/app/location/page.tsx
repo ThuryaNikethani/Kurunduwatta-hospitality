@@ -18,7 +18,7 @@ export default async function LocationPage() {
       <PageHero
         eyebrow="Location"
         title="Getting here"
-        intro="Kurunduwatta Villa lies in the hills of Pitigala, in the green interior of Galle District on Sri Lanka's south-west. We are happy to arrange a private transfer from the airport or anywhere on the island."
+        intro="Kurunduwatta Villa & Cottages, Kurunduwatta No. 01, Pitigala, Sri Lanka. Call or WhatsApp us on +94 77 230 4946 for directions."
       />
       <Container className="py-24">
         <LocationMap />
