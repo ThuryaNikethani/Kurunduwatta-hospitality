@@ -4,6 +4,7 @@ export const site = {
   tagline: "A unique Tea Garden Hotel in Pitigala, Sri Lanka",
   location: "Kurunduwatta No. 01, Pitigala, Sri Lanka",
   coordinates: { lat: 6.3484438, lng: 80.2269521 }, // Google Maps pin
+  plusCode: "86XG+9Q Pitigala",
   email: "info@kurunduwattavilla.com",
   bookingEmail: "booking@kurunduwattavilla.com",
   phone: "+94 77 230 4946",
