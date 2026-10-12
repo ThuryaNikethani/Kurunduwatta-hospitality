@@ -15,7 +15,7 @@ export default async function LocationTeaser() {
           <SectionHeading
             eyebrow="Location"
             title="Find us in Pitigala"
-            intro="In the green interior of Galle District — close enough to the beaches, far enough for peace and quiet."
+            intro="In the green interior of Galle District. Close enough to the beaches, far enough for peace and quiet."
           />
           <ul className="divide-y divide-forest/10 border-y border-forest/10">
             {travelTimes.map((t) => (
