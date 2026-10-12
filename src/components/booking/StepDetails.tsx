@@ -74,8 +74,8 @@ export default function StepDetails({
         <legend className="font-display text-3xl">Payment</legend>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {[
-            { value: "pay-at-hotel", title: "Pay at the villa", text: "No payment now. Pay by card or cash when you check out." },
-            { value: "deposit", title: "Pay 30% deposit", text: "Secure your booking with a deposit. Online payment to be connected." },
+            { value: "pay-at-hotel", title: "Bank transfer", text: "Pay the 50% advance by bank transfer — we'll send the bank details. Balance on arrival." },
+            { value: "deposit", title: "Card payment", text: "Pay the 50% advance by card. Online card payment to be connected." },
           ].map((option) => (
             <label
               key={option.value}
