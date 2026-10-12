@@ -10,7 +10,7 @@ export default function BookingCTA() {
         <p className="eyebrow mb-6">Reserve</p>
         <h2 className="max-w-3xl font-display text-5xl md:text-6xl">Your tea garden escape awaits</h2>
         <p className="mt-6 max-w-xl text-cream/70">
-          Book direct for the best rate, daily breakfast and a complimentary tea tasting.
+          Every stay includes a free visit to the Athukorala Tea Factory with tea tasting.
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
           <Button href="/booking">Book your stay</Button>
