@@ -17,7 +17,7 @@ const photos = [
   { label: "Swimming pool" },
   { label: "Athukorala Tea Factory", tall: true },
   { label: "Garden cottages" },
-  { label: "Tea tasting" },
+  { label: "Ayurveda spa" },
   { label: "Sri Lankan rice & curry", tall: true },
   { label: "Kayaking & boat rides" },
   { label: "Live BBQ night" },
