@@ -54,6 +54,14 @@ export function summarizeReviews(reviews: Review[]): ReviewSummary {
   };
 }
 
+// Uses the overall rating from Google (all reviews) instead of only the reviews shown on the site.
+export function withOverallRating(
+  summary: ReviewSummary,
+  overall: Pick<ReviewSummary, "average" | "count" | "distribution">,
+): ReviewSummary {
+  return { ...summary, average: overall.average, count: overall.count, distribution: overall.distribution };
+}
+
 const isRating = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 5;
 
 // Returns an error message, or null when the submission is valid.
