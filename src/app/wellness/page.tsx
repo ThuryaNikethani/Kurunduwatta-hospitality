@@ -8,7 +8,7 @@ import BookingCTA from "@/components/sections/BookingCTA";
 
 export const metadata: Metadata = {
   title: "Wellness",
-  description: "Swimming pool, gym, tennis, badminton and billiards at Kurunduwatta Villa & Cottages.",
+  description: "Spa & Ayurveda, swimming pool, gym, tennis, badminton and billiards at Kurunduwatta Villa & Cottages.",
 };
 
 export default async function WellnessPage() {
@@ -18,11 +18,12 @@ export default async function WellnessPage() {
     <>
       <PageHero
         eyebrow="Wellness"
-        title="Pool, gym & sports"
-        intro="Stay active in the tea garden. The gym, billiards and tennis court are complimentary for Full Board guests."
+        title="Spa, Ayurveda & fitness"
+        intro="Unwind with traditional Ayurvedic treatments, cool off in the pool or stay active in the tea garden. The gym, billiards and tennis court are complimentary for Full Board guests."
       />
       <PlannedSections
         sections={[
+          { title: "Spa & Ayurveda", note: "Relax with traditional Ayurvedic treatments and herbal oils in the calm of the tea garden." },
           { title: "Swimming Pool", note: "Cool off in the swimming pool, surrounded by the tea garden." },
           { title: "Gym", note: "Free of charge for Full Board guests; USD 6 per person per day for Room Only, Bed & Breakfast and Half Board guests." },
           { title: "Tennis, Badminton & Billiards", note: "Tennis court, badminton and a pool table — book your time through Reception." },
@@ -31,8 +32,8 @@ export default async function WellnessPage() {
 
       <section className="bg-mist py-24">
         <Container>
-          <p className="eyebrow mb-4">Rates</p>
-          <h2 className="mb-16 font-display text-5xl">Facility rates</h2>
+          <p className="eyebrow mb-4">Treatments & rates</p>
+          <h2 className="mb-16 font-display text-5xl">Spa menu & facility rates</h2>
           <div className="grid gap-px bg-forest/10 md:grid-cols-2">
             {treatments.map((t) => (
               <Reveal key={t.name} className="bg-cream p-8">
