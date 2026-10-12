@@ -13,14 +13,14 @@ export default async function Intro() {
         <Reveal>
           <p className="eyebrow mb-4">Welcome to Kurunduwatta</p>
           <h2 className="font-display text-4xl leading-tight md:text-6xl">
-            A family tea estate, now open to <span className="italic text-leaf-deep">guests</span>.
+            Not simply a place to stay — a place to experience the journey of <span className="italic text-leaf-deep">Ceylon Tea</span>.
           </h2>
         </Reveal>
         <Reveal className="self-end">
           <p className="text-lg text-muted">
-            For generations this land in Pitigala has been a working tea garden, its green rows
-            running down the hillside. Today the old estate bungalow and its new
-            villas welcome travellers looking for quiet, nature and genuine Sri Lankan warmth.
+            Kurunduwatta Villa &amp; Cottages is a unique Tea Garden Hotel operated by Athukorala Group
+            (Pvt) Ltd. Relax in comfortable accommodation surrounded by a working tea estate, then visit
+            the Athukorala Tea Factory free of charge to see the complete tea production process.
           </p>
           <div className="mt-8">
             <Button href="/about" variant="outline">Our story</Button>
