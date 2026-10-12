@@ -41,7 +41,7 @@ export default function StepConfirmation({
           <Row label="Stay" value={stay.name} />
           <Row label="Dates" value={`${formatDate(checkIn)} → ${formatDate(checkOut)}`} />
           <Row label="Nights" value={String(quote.nights)} />
-          <Row label="Payment" value={guest.payment === "deposit" ? "30% deposit" : "Pay at the villa"} />
+          <Row label="Payment" value={guest.payment === "deposit" ? "Card — 50% advance" : "Bank transfer — 50% advance"} />
           <Row label="Total" value={formatPrice(quote.total)} />
         </dl>
       </div>
@@ -50,8 +50,8 @@ export default function StepConfirmation({
         <h3 className="font-display text-3xl">What happens next</h3>
         <ol className="mt-4 space-y-3 text-muted">
           <li>1. Our team checks your request and confirms by email.</li>
-          <li>2. We'll contact you on WhatsApp to arrange transfers and experiences.</li>
-          <li>3. We welcome you to Kurunduwatta with a fresh cup of estate tea.</li>
+          <li>2. Pay the 50% advance to confirm your reservation — the balance is settled on arrival.</li>
+          <li>3. Arrange activities and your free Tea Factory visit with Reception during your stay.</li>
         </ol>
       </div>
 
