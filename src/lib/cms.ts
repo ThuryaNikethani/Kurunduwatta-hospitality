@@ -7,6 +7,7 @@ import {
   extras,
   facilities,
   faqs,
+  googleRating,
   menu,
   offers,
   reviews,
@@ -34,6 +35,10 @@ export async function getExperience(slug: string) {
 
 export async function getOffers() {
   return offers;
+}
+
+export async function getGoogleRating() {
+  return googleRating;
 }
 
 export async function getReviews() {
