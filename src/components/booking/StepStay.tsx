@@ -65,7 +65,7 @@ export default function StepStay({
               <div className="flex flex-col">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="eyebrow">{stay.category} · up to {stay.guests} guests</p>
+                    <p className="eyebrow">{stay.category} · up to {stay.guests} guest{stay.guests === 1 ? "" : "s"}</p>
                     <p className="mt-1 font-display text-3xl">{stay.name}</p>
                   </div>
                   <span className={`h-5 w-5 shrink-0 border-2 ${active ? "border-leaf-deep bg-leaf" : "border-forest/30"}`} aria-hidden />
