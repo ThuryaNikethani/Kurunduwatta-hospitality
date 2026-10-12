@@ -38,8 +38,8 @@ export default function Hero() {
           transition={{ delay: 0.9, duration: 1 }}
           className="mt-6 max-w-xl text-lg text-cream/75"
         >
-          A boutique villa hidden in the green hills of Galle District — private villas, slow mornings
-          and Sri Lankan hospitality, an hour from the south coast.
+          Comfortable villa rooms and cottages within a living tea estate — with a free visit to the
+          Athukorala Tea Factory to discover how Ceylon Tea is made.
         </motion.p>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1, duration: 1 }} className="mt-12">
           <BookingBar />
