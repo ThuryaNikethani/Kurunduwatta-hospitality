@@ -1,5 +1,5 @@
-import { getReviews } from "@/lib/cms";
-import { summarizeReviews } from "@/lib/reviews";
+import { getGoogleRating, getReviews } from "@/lib/cms";
+import { summarizeReviews, withOverallRating } from "@/lib/reviews";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Button from "@/components/ui/Button";
@@ -7,8 +7,8 @@ import Reveal from "@/components/motion/Reveal";
 import Stars from "@/components/reviews/Stars";
 
 export default async function Testimonials() {
-  const reviews = await getReviews();
-  const summary = summarizeReviews(reviews);
+  const [reviews, googleRating] = await Promise.all([getReviews(), getGoogleRating()]);
+  const summary = withOverallRating(summarizeReviews(reviews), googleRating);
   const featured = reviews.filter((r) => r.rating === 5).slice(0, 3);
 
   return (
@@ -19,7 +19,7 @@ export default async function Testimonials() {
           <div className="mb-12 text-right">
             <p className="font-display text-5xl">{summary.average.toFixed(1)}</p>
             <Stars rating={summary.average} />
-            <p className="text-sm text-muted">{summary.count} reviews</p>
+            <p className="text-sm text-muted">{summary.count} Google reviews</p>
           </div>
         </div>
         <div className="grid gap-8 md:grid-cols-3">
