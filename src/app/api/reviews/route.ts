@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { ReviewError, submitReview, type ReviewSubmission } from "@/lib/reviews";
+import { getStay } from "@/lib/cms";
+import { inbox, sendEmail } from "@/lib/email";
+import { reviewToHotel } from "@/lib/email-templates";
 
-// POST /api/reviews - submit a public review (moderated) or private feedback.
+// POST /api/reviews - submit a public review (emailed for approval) or private feedback (emailed to the team).
 export async function POST(request: Request) {
   let body: ReviewSubmission;
   try {
@@ -12,6 +15,33 @@ export async function POST(request: Request) {
 
   try {
     const result = await submitReview(body);
+
+    // Spam caught by the honeypot is accepted silently and not emailed.
+    if (!body.website) {
+      const stay = body.staySlug ? await getStay(body.staySlug) : null;
+      try {
+        await sendEmail({
+          to: inbox.feedback(),
+          ...reviewToHotel({
+            kind: body.kind,
+            rating: body.rating,
+            title: body.title,
+            text: body.text,
+            name: body.name,
+            email: body.email,
+            origin: body.origin,
+            stayedOn: body.stayedOn,
+            tripType: body.tripType,
+            stayName: stay?.name ?? "",
+            bookingReference: body.bookingReference,
+          }),
+        });
+      } catch (error) {
+        console.error("Review email failed", error);
+        return NextResponse.json({ error: "We couldn't send your message. Please try again later." }, { status: 502 });
+      }
+    }
+
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     if (error instanceof ReviewError) {
