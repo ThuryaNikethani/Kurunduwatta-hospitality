@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { getReviews, getStays } from "@/lib/cms";
-import { summarizeReviews } from "@/lib/reviews";
+import { getGoogleRating, getReviews, getStays } from "@/lib/cms";
+import { summarizeReviews, withOverallRating } from "@/lib/reviews";
 import { site } from "@/lib/site";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default async function ReviewsPage() {
-  const [reviews, stays] = await Promise.all([getReviews(), getStays()]);
-  const summary = summarizeReviews(reviews);
+  const [reviews, stays, googleRating] = await Promise.all([getReviews(), getStays(), getGoogleRating()]);
+  const summary = withOverallRating(summarizeReviews(reviews), googleRating);
   const stayNames = Object.fromEntries(stays.map((s) => [s.slug, s.name]));
 
   // Structured data so search engines can show the star rating
