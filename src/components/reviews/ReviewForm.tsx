@@ -224,7 +224,7 @@ function ThankYou({ kind, name }: { kind: Kind; name: string }) {
           </p>
           <div className="mt-12 border border-forest/15 bg-mist/50 p-8">
             <p className="font-display text-2xl">Would you share it with other travellers too?</p>
-            <p className="mt-2 text-sm text-muted">Reviews on TripAdvisor and Google help a small, family-run villa like ours enormously.</p>
+            <p className="mt-2 text-sm text-muted">Reviews on TripAdvisor and Google help other travellers discover Kurunduwatta.</p>
             <div className="mt-6 flex flex-wrap justify-center gap-4">
               <a href={site.socials.tripadvisor} target="_blank" rel="noreferrer" className="bg-forest px-8 py-3 text-sm uppercase tracking-[0.2em] text-cream hover:bg-moss">
                 Review on TripAdvisor
