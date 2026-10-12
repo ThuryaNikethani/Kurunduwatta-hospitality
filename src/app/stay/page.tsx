@@ -8,7 +8,7 @@ import BookingCTA from "@/components/sections/BookingCTA";
 
 export const metadata: Metadata = {
   title: "Villas & Rooms",
-  description: "Private villas, suites and rooms at Kurunduwatta Villa, a tea garden hotel in Pitigala.",
+  description: "Villa rooms, suites, the full villa and garden cottages at Kurunduwatta Villa & Cottages, Pitigala.",
 };
 
 export default async function StayPage() {
@@ -18,8 +18,8 @@ export default async function StayPage() {
     <>
       <PageHero
         eyebrow="Stay"
-        title="Villas, suites & rooms"
-        intro="Every room looks out over the tea garden or the hills. All stays include daily breakfast, Wi-Fi and an afternoon tea tasting."
+        title="Villa rooms & cottages"
+        intro="Prices shown are Bed & Breakfast rates per night. Room Only, Half Board and Full Board are also available. Every guest enjoys a free visit to the Athukorala Tea Factory."
       />
       {/* Filters (villa / suite / room, guests) - to be added */}
       <Container className="grid gap-x-10 gap-y-16 py-24 md:grid-cols-2 lg:grid-cols-3">
