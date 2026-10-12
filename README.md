@@ -1,8 +1,8 @@
 # Kurunduwatta Villa — Tea Garden Hotel, Pitigala
 
-Website for Kurunduwatta Villa, a luxury tea garden villa & hotel in Pitigala, Sri Lanka.
+Website for Kurunduwatta Villa & Cottages, a Tea Garden Hotel in Pitigala, Sri Lanka, operated by Athukorala Group (Pvt) Ltd.
 
-> **Status:** site outline with **example content**. All pages are filled with sample text, prices and details (in `src/data/placeholder.ts`) to show the design — replace them with real content, photos and integrations.
+> **Status:** real property details from the Kurunduwatta Villa & Cottages information report (rooms, rates, dining, activities, packages, policies, contacts) are in `src/data/placeholder.ts` and `src/lib/site.ts`. Still sample: guest reviews, travel times, nearby destinations, photos and the exact map pin.
 
 ## Getting started
 
@@ -73,7 +73,8 @@ src/
 
 - [x] Logo and colour theme
 - [ ] Final fonts and brand guidelines
-- [ ] Real copy for every page
+- [x] Real property details, rates, menus, activities and policies
+- [ ] Real guest reviews, travel times and nearby destinations
 - [ ] Photography & video → Cloudinary
 - [ ] Choose and connect headless CMS
 - [x] Booking flow (example data)
@@ -98,7 +99,7 @@ src/
 
 - A live price summary (room, offer discount, extras, 10% service charge, total) sits beside every step — `components/booking/BookingSummary.tsx`.
 - Prices are calculated in one place, `src/lib/pricing.ts`, and recalculated on the server when booking.
-- Links can pre-fill the flow: `/booking?checkIn=2026-12-01&checkOut=2026-12-05&guests=2&stay=tea-garden-villa&offer=stay-longer`
+- Links can pre-fill the flow: `/booking?checkIn=2026-12-01&checkOut=2026-12-05&guests=2&stay=villa-double-suite&offer=honeymoon-romantic-escape`
 - Analytics events: `booking_step`, `booking_complete`.
 
 **To connect later** (marked in `src/lib/booking.ts`): live availability & rates from the booking engine, creating the reservation, deposit payment (e.g. PayHere / Stripe), and confirmation emails.
