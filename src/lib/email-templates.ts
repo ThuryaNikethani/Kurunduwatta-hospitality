@@ -1,6 +1,6 @@
 // Email content for the villa team and for guests (server only).
 import { site } from "./site";
-import { formatPrice, type Quote } from "./pricing";
+import { formatPrice, mealPlanLabels, type Quote } from "./pricing";
 import type { EmailMessage } from "./email";
 import type { PaymentOrder } from "./payments/types";
 
@@ -8,11 +8,21 @@ const escape = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 type Row = [label: string, value: string | number | null | undefined];
+type Action = { label: string; url: string; note?: string };
 
-// Builds plain-text and simple HTML versions of the same message.
-function compose(heading: string, intro: string, rows: Row[], footer = ""): Pick<EmailMessage, "text" | "html"> {
+// Builds plain-text and simple HTML versions of the same message,
+// with an optional button (e.g. "Pay your advance").
+function compose(heading: string, intro: string, rows: Row[], footer = "", action?: Action): Pick<EmailMessage, "text" | "html"> {
   const filled = rows.filter(([, v]) => v !== "" && v !== null && v !== undefined) as [string, string | number][];
-  const text = [heading, "", intro, "", ...filled.map(([l, v]) => `${l}: ${v}`), footer ? `\n${footer}` : ""].join("\n");
+  const text = [
+    heading,
+    "",
+    intro,
+    "",
+    ...filled.map(([l, v]) => `${l}: ${v}`),
+    action ? `\n${action.label}: ${action.url}${action.note ? `\n${action.note}` : ""}` : "",
+    footer ? `\n${footer}` : "",
+  ].join("\n");
   const html = `
 <div style="font-family:Arial,sans-serif;color:#13281b;max-width:600px">
   <h2 style="color:#22432d">${escape(heading)}</h2>
@@ -25,6 +35,11 @@ function compose(heading: string, intro: string, rows: Row[], footer = ""): Pick
       )
       .join("")}
   </table>
+  ${
+    action
+      ? `<p style="margin-top:28px"><a href="${escape(action.url)}" style="display:inline-block;background:#FFA91A;color:#13281b;padding:14px 28px;text-decoration:none;font-weight:bold;letter-spacing:1px">${escape(action.label)}</a></p>${action.note ? `<p style="color:#5b685c;font-size:13px">${escape(action.note)}</p>` : ""}`
+      : ""
+  }
   ${footer ? `<p style="margin-top:24px;color:#5b685c">${escape(footer)}</p>` : ""}
   <p style="margin-top:24px;color:#5b685c">${escape(site.name)} · ${escape(site.location)} · ${escape(site.phone)}</p>
 </div>`;
@@ -44,6 +59,7 @@ export type BookingEmailData = {
   experiences: string[];
   offer: string | null;
   quote: Quote;
+  payUrl?: string; // link to pay the 50% advance online
   guest: {
     firstName: string;
     lastName: string;
@@ -64,6 +80,7 @@ function bookingRows(b: BookingEmailData): Row[] {
     ["Check-out", b.checkOut],
     ["Nights", b.quote.nights],
     ["Guests", `${b.adults} adult(s)${b.children ? `, ${b.children} child(ren)` : ""}`],
+    ["Meal plan", mealPlanLabels[b.quote.mealPlan]],
     ["Offer", b.offer],
     ["Extras", b.extras.join(", ")],
     ["Experiences", b.experiences.join(", ")],
@@ -90,6 +107,8 @@ export function bookingToHotel(b: BookingEmailData): Omit<EmailMessage, "to"> {
 }
 
 export function bookingToGuest(b: BookingEmailData): Omit<EmailMessage, "to"> {
+  const card = b.guest.payment === "deposit";
+  const advance = formatPrice(Math.round(b.quote.total * 50) / 100);
   return {
     subject: `We received your booking request ${b.reference} | ${site.name}`,
     replyTo: site.bookingEmail,
@@ -98,6 +117,13 @@ export function bookingToGuest(b: BookingEmailData): Omit<EmailMessage, "to"> {
       "We have received your booking request. Our team will check availability and confirm by email. A 50% advance payment confirms your reservation; the balance is settled on arrival.",
       bookingRows(b),
       `Questions? Call or WhatsApp ${site.phone}, or reply to this email.`,
+      b.payUrl
+        ? {
+            label: card ? `Pay your ${advance} advance` : `Prefer to pay by card? Pay ${advance} online`,
+            url: b.payUrl,
+            note: "This secure payment link is valid for 48 hours. If it has expired, contact us and we'll send a new one.",
+          }
+        : undefined,
     ),
   };
 }
@@ -165,7 +191,7 @@ export function reviewToHotel(r: ReviewEmailData): Omit<EmailMessage, "to"> {
     ...compose(
       isReview ? "New public review (waiting for approval)" : "New private feedback",
       isReview
-        ? "A guest submitted a review on the website. It is not published until you add it to the site."
+        ? "A guest submitted a review on the website. It is not published until you approve it in the admin panel (Admin → Reviews)."
         : "A guest sent private feedback. It is only for the villa team and is not published.",
       [
         ["Rating", `${r.rating} / 5`],
@@ -218,7 +244,7 @@ export function paymentReceiptToGuest(order: PaymentOrder, transactionId: string
     replyTo: site.bookingEmail,
     ...compose(
       `Thank you, ${order.guestName.split(" ")[0]}!`,
-      "We have received your 50% advance payment. The remaining balance is settled on arrival.",
+      "We have received your 50% advance payment. Your receipt is attached as a PDF. The remaining balance is settled on arrival.",
       paymentRows(order, transactionId),
       `Questions? Call or WhatsApp ${site.phone}, or reply to this email.`,
     ),
