@@ -36,6 +36,8 @@ npm run dev                  # http://localhost:3000
 | `/api/bookings` | API | Creates a booking request, returns a reference |
 | `/api/reviews` | API | Emails reviews & feedback to the team (validated, spam honeypot) |
 | `/api/contact` | API | Emails contact enquiries to the team + copy to guest |
+| `/admin` | Staff admin | Bookings dashboard and occupancy calendar (password protected) |
+| `/api/availability/calendar` | API | Booked nights for a room, for the availability calendar |
 
 ## Technology map
 
@@ -129,6 +131,18 @@ Emails to the villa have **reply-to** set to the guest, so the team can just pre
 2. **Own mailbox (SMTP)**: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` from the email provider (e.g. Google Workspace needs an App Password).
 
 `EMAIL_FROM` must be an address on the verified domain / the SMTP account. With nothing set, emails are printed to the server log instead of sent.
+
+## Bookings database, availability & staff admin
+
+Every booking is saved in a database and real availability is checked before a booking is accepted.
+
+- **Room inventory** (`src/lib/inventory.ts`): the Full Villa uses all 4 villa rooms, so it conflicts with the Single, Double and Double Suite rooms. Cottages 01 & 02 and 03 & 04 are two pools of 2 cottages each.
+- **Which bookings block dates:** confirmed bookings, bookings with a paid advance, and new requests for **48 hours** (while the team reviews them). Cancelled bookings never block.
+- **No double bookings:** the availability check and the save run in one locked database transaction (`src/lib/reservations.ts`).
+- **Guests:** booking step 2 shows "Booked for your dates"; each room page has an **availability calendar** (`/api/availability/calendar`) with "Book these dates".
+- **Staff admin** (`/admin`, password `ADMIN_PASSWORD`): list of bookings (upcoming / past / all) with Confirm, Mark advance paid, Cancel and Reopen, plus an **occupancy calendar** per night. Card payments are marked paid automatically.
+
+**Database:** in local development a built-in PostgreSQL (PGlite) stores data in `./.data/pglite` (git-ignored). For production set `DATABASE_URL` to a hosted PostgreSQL (e.g. Neon or Supabase); the tables are created automatically.
 
 ## Payments (50% advance by card)
 
