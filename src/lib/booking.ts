@@ -2,6 +2,7 @@
 // Saving bookings and checking availability live in ./reservations (server only).
 import { MAX_NIGHTS, countNights, type Quote } from "./pricing";
 import type { PaymentOffer } from "./payments/types";
+import type { MealPlan } from "./types";
 
 export type SearchInput = {
   checkIn: string;
@@ -23,10 +24,13 @@ export type GuestDetails = {
 
 export type BookingRequest = SearchInput & {
   staySlug: string;
+  mealPlan: MealPlan;
   extraIds: string[];
   experienceSlugs: string[];
+  experienceUnits?: Record<string, number>; // kayaks / boat rides / bikes per activity
   offer: string | null;
   guest: GuestDetails;
+  turnstileToken?: string; // spam check (when Cloudflare Turnstile is set up)
 };
 
 export type AvailabilityResult = {
