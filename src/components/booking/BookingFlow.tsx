@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import type { AvailabilityResult, BookingConfirmation, GuestDetails, SearchInput } from "@/lib/booking";
 import { validateSearch } from "@/lib/booking";
-import type { Experience, Extra, Stay } from "@/lib/types";
+import type { Experience, Extra, MealPlan, Stay } from "@/lib/types";
 import { calculateQuote, countNights } from "@/lib/pricing";
 import { trackEvent } from "@/lib/analytics";
 import StepIndicator, { steps } from "./StepIndicator";
@@ -46,8 +46,12 @@ export default function BookingFlow({
   const [step, setStep] = useState(0);
   const [search, setSearch] = useState<SearchInput>(initial);
   const [staySlug, setStaySlug] = useState<string | null>(initial.staySlug);
+  const [mealPlan, setMealPlan] = useState<MealPlan>("BB");
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [experienceSlugs, setExperienceSlugs] = useState<string[]>([]);
+  const [experienceUnits, setExperienceUnits] = useState<Record<string, number>>({});
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [guest, setGuest] = useState<GuestDetails>(emptyGuest);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [availability, setAvailability] = useState<AvailabilityResult[]>([]);
@@ -66,12 +70,14 @@ export default function BookingFlow({
             stay,
             nights,
             guests,
+            mealPlan,
             extras: extras.filter((e) => extraIds.includes(e.id)),
             experiences: experiences.filter((e) => experienceSlugs.includes(e.slug)),
+            experienceUnits,
             offer: initial.offer,
           })
         : null,
-    [stay, nights, guests, extras, extraIds, experiences, experienceSlugs, initial.offer],
+    [stay, nights, guests, mealPlan, extras, extraIds, experiences, experienceSlugs, experienceUnits, initial.offer],
   );
 
   function goTo(next: number) {
@@ -117,10 +123,24 @@ export default function BookingFlow({
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...search, staySlug, extraIds, experienceSlugs, offer: initial.offer, guest }),
+        body: JSON.stringify({
+          ...search,
+          staySlug,
+          mealPlan,
+          extraIds,
+          experienceSlugs,
+          experienceUnits,
+          offer: initial.offer,
+          guest,
+          turnstileToken,
+        }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) {
+        setTurnstileToken(""); // a spam check token works once
+        setTurnstileReset((n) => n + 1);
+        throw new Error(data.error);
+      }
 
       setConfirmation(data);
       trackEvent("booking_complete", { value: data.quote.total, currency: "USD", stay: staySlug });
@@ -163,6 +183,11 @@ export default function BookingFlow({
             )}
             {step === 2 && (
               <StepExtras
+                stay={stay}
+                mealPlan={mealPlan}
+                onMealPlan={setMealPlan}
+                experienceUnits={experienceUnits}
+                onUnits={(slug, units) => setExperienceUnits((u) => ({ ...u, [slug]: units }))}
                 extras={extras}
                 experiences={experiences}
                 extraIds={extraIds}
@@ -182,6 +207,8 @@ export default function BookingFlow({
                 busy={busy}
                 onChange={setGuest}
                 onAcceptTerms={setAcceptedTerms}
+                onTurnstileToken={setTurnstileToken}
+                turnstileReset={turnstileReset}
                 onBack={() => goTo(2)}
                 onSubmit={submitBooking}
               />
@@ -195,6 +222,7 @@ export default function BookingFlow({
             childCount={search.children}
             stay={stay}
             quote={quote}
+            mealPlan={mealPlan}
           />
         </div>
       )}
