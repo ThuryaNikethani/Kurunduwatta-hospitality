@@ -13,23 +13,16 @@ export const metadata: Metadata = {
   description: `What guests say about their stay at ${site.name}, a tea garden hotel in Pitigala.`,
 };
 
+// Refresh every 5 minutes so newly approved reviews appear (approving also refreshes it straight away).
+export const revalidate = 300;
+
 export default async function ReviewsPage() {
   const [reviews, stays, googleRating] = await Promise.all([getReviews(), getStays(), getGoogleRating()]);
   const summary = withOverallRating(summarizeReviews(reviews), googleRating);
   const stayNames = Object.fromEntries(stays.map((s) => [s.slug, s.name]));
 
-  // Structured data so search engines can show the star rating
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Hotel",
-    name: site.name,
-    address: site.location,
-    aggregateRating: { "@type": "AggregateRating", ratingValue: summary.average, reviewCount: summary.count, bestRating: 5 },
-  };
-
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <PageHero eyebrow="Guest Reviews" title="Kind words from our guests" intro="Honest reviews from travellers who stayed with us. Every review is read by our team before it's published." />
 
       <section className="py-20">
