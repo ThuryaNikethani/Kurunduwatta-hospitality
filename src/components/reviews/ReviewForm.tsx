@@ -7,6 +7,7 @@ import { site } from "@/lib/site";
 import { trackEvent } from "@/lib/analytics";
 import { ErrorMessage, Field, inputClass } from "@/components/booking/fields";
 import LogoMark from "@/components/ui/LogoMark";
+import Turnstile from "@/components/forms/Turnstile";
 import StarInput from "./StarInput";
 
 type Kind = ReviewSubmission["kind"];
@@ -45,6 +46,8 @@ export default function ReviewForm({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<Kind | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const isReview = form.kind === "review";
   const set = <K extends keyof ReviewSubmission>(key: K, value: ReviewSubmission[K]) => {
@@ -65,9 +68,11 @@ export default function ReviewForm({
       const res = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, turnstileToken }),
       });
       const data = await res.json();
+      setTurnstileToken(""); // a spam check token works once
+      setTurnstileReset((n) => n + 1);
       if (!res.ok) throw new Error(data.error);
       trackEvent(isReview ? "review_submitted" : "feedback_submitted", { rating: form.rating });
       setSent(form.kind);
@@ -196,6 +201,7 @@ export default function ReviewForm({
         </label>
       )}
 
+      <Turnstile onToken={setTurnstileToken} resetKey={turnstileReset} />
       <ErrorMessage message={error} />
 
       <div className="mt-10">
