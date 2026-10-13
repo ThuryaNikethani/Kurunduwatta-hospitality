@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 const links = [
   { href: "/admin", label: "Bookings" },
   { href: "/admin/calendar", label: "Occupancy calendar" },
+  { href: "/admin/new", label: "+ Add booking / block" },
+  { href: "/admin/reviews", label: "Reviews" },
 ];
 
 export default function AdminNav() {
