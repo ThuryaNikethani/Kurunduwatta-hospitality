@@ -7,6 +7,7 @@ import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 import StayCard from "@/components/sections/StayCard";
+import AvailabilityCalendar from "@/components/booking/AvailabilityCalendar";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -80,6 +81,14 @@ export default async function StayDetailPage({ params }: Props) {
             <Button href={`/booking?stay=${stay.slug}`}>Book this {stay.category}</Button>
           </div>
         </aside>
+      </Container>
+
+      <Container className="pb-24">
+        <div id="availability" className="scroll-mt-28">
+          <p className="eyebrow mb-4">Availability</p>
+          <h2 className="mb-8 font-display text-4xl">Check dates for the {stay.name}</h2>
+          <AvailabilityCalendar staySlug={stay.slug} stayName={stay.name} />
+        </div>
       </Container>
 
       <section className="bg-mist py-24">
