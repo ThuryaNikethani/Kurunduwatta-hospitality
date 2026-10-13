@@ -130,6 +130,19 @@ Emails to the villa have **reply-to** set to the guest, so the team can just pre
 
 `EMAIL_FROM` must be an address on the verified domain / the SMTP account. With nothing set, emails are printed to the server log instead of sent.
 
+## Payments (50% advance by card)
+
+When a guest chooses **Card payment** in the booking, the confirmation shows **"Pay your 50% advance now"**:
+
+1. `POST /api/payments/checkout` turns the signed booking offer into a gateway checkout (redirect or form POST).
+2. The guest pays on the gateway's page. Until the company's gateway is connected, the built-in **test gateway** (`/payment/test-gateway`) stands in for it, with Pay / Simulate failure / Cancel buttons and no real money.
+3. The guest returns to `/payment/result`: **Advance received**, **Payment didn't go through** (with "Try again") or **Payment cancelled**.
+4. On success, the team gets **"Advance received for KV-XXXX"** and the guest gets a **receipt** by email.
+
+Amounts, references and results are signed with `PAYMENT_SIGNING_SECRET`, so they can't be changed in the browser.
+
+**To connect the real gateway:** add an adapter in `src/lib/payments/providers.ts` (`createCheckout` + `verifyNotification`, following the gateway's integration guide), set `PAYMENT_PROVIDER` and the merchant keys in `.env.local`. The gateway's server notification URL is `/api/payments/notify/{provider}`. The test gateway switches off automatically.
+
 ## Brand & theme
 
 Colours come from the logo (`public/images/logo.png`) and are defined as tokens in `src/app/globals.css`:
