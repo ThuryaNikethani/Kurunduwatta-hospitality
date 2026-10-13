@@ -1,9 +1,6 @@
-// Booking engine integration.
-// Availability and reservations currently run on example data so the full
-// booking flow works end to end. Replace the marked parts with calls to the
-// chosen booking engine / channel manager (BOOKING_API_URL, BOOKING_API_KEY).
-import { getExperiences, getExtras, getStays } from "./cms";
-import { MAX_NIGHTS, calculateQuote, countNights, type Quote } from "./pricing";
+// Booking types and validation (safe to import in the browser).
+// Saving bookings and checking availability live in ./reservations (server only).
+import { MAX_NIGHTS, countNights, type Quote } from "./pricing";
 import type { PaymentOffer } from "./payments/types";
 
 export type SearchInput = {
@@ -64,55 +61,6 @@ export function validateSearch({ checkIn, checkOut, adults, children }: SearchIn
   if (!Number.isInteger(adults) || adults < 1) return "At least one adult is required.";
   if (!Number.isInteger(children) || children < 0) return "Please check the number of children.";
   return null;
-}
-
-export async function checkAvailability(search: SearchInput): Promise<AvailabilityResult[]> {
-  const guests = search.adults + search.children;
-  const stays = await getStays();
-
-  // Example rule: only guest capacity is checked.
-  // Later: ask the booking engine for live inventory and rates for these dates.
-  return stays.map((stay) => ({
-    staySlug: stay.slug,
-    available: guests <= stay.guests,
-    pricePerNight: stay.priceFrom,
-    reason: guests > stay.guests ? `Fits up to ${stay.guests} guests` : null,
-  }));
-}
-
-export async function createBooking(request: BookingRequest): Promise<BookingConfirmation> {
-  const error = validateSearch(request);
-  if (error) throw new BookingError(error);
-
-  const { guest } = request;
-  if (!guest.firstName.trim() || !guest.lastName.trim()) throw new BookingError("Please enter your name.");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guest.email)) throw new BookingError("Please enter a valid email address.");
-  if (!guest.phone.trim()) throw new BookingError("Please enter a phone number.");
-
-  const [stays, extras, experiences] = await Promise.all([getStays(), getExtras(), getExperiences()]);
-  const stay = stays.find((s) => s.slug === request.staySlug);
-  if (!stay) throw new BookingError("Please choose a room or villa.");
-
-  const availability = await checkAvailability(request);
-  if (!availability.find((a) => a.staySlug === stay.slug)?.available) {
-    throw new BookingError(`${stay.name} is not available for your dates and party size.`);
-  }
-
-  // Price is always recalculated on the server - never trusted from the browser.
-  const quote = calculateQuote({
-    stay,
-    nights: countNights(request.checkIn, request.checkOut),
-    guests: request.adults + request.children,
-    extras: extras.filter((e) => request.extraIds.includes(e.id)),
-    experiences: experiences.filter((e) => request.experienceSlugs.includes(e.slug)),
-    offer: request.offer,
-  });
-
-  // Emails to the villa and guest are sent by /api/bookings. Later: create the
-  // reservation in the booking engine and take the deposit through a payment gateway.
-  const reference = `KV-${Date.now().toString(36).toUpperCase().slice(-6)}`;
-
-  return { reference, status: "pending", quote };
 }
 
 export class BookingError extends Error {}
