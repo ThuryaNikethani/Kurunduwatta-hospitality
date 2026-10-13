@@ -1,26 +1,36 @@
-import type { Experience, Extra } from "@/lib/types";
-import { formatPrice } from "@/lib/pricing";
+import { mealPlans, type Experience, type Extra, type MealPlan, type Stay } from "@/lib/types";
+import { MAX_UNITS, formatPrice, mealPlanDetails, mealPlanLabels } from "@/lib/pricing";
 import { StepActions } from "./fields";
 
-// Step 3 - optional extras and experiences.
+// Step 3 - meal plan, then optional extras and experiences.
 export default function StepExtras({
+  stay,
+  mealPlan,
+  onMealPlan,
   extras,
   experiences,
   extraIds,
   experienceSlugs,
+  experienceUnits,
   guests,
   onToggleExtra,
   onToggleExperience,
+  onUnits,
   onBack,
   onSubmit,
 }: {
+  stay: Stay | null;
+  mealPlan: MealPlan;
+  onMealPlan: (plan: MealPlan) => void;
   extras: Extra[];
   experiences: Experience[];
   extraIds: string[];
   experienceSlugs: string[];
+  experienceUnits: Record<string, number>;
   guests: number;
   onToggleExtra: (id: string) => void;
   onToggleExperience: (slug: string) => void;
+  onUnits: (slug: string, units: number) => void;
   onBack: () => void;
   onSubmit: () => void;
 }) {
@@ -32,9 +42,37 @@ export default function StepExtras({
       }}
     >
       <h2 className="font-display text-4xl md:text-5xl">Make it special</h2>
-      <p className="mt-3 text-muted">Optional. Add extras now or arrange them with us later.</p>
+      <p className="mt-3 text-muted">Choose your meal plan, then add extras now or arrange them with us later.</p>
 
-      <h3 className="mt-10 font-display text-3xl">Extras</h3>
+      <h3 className="mt-10 font-display text-3xl">Meal plan</h3>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label="Meal plan">
+        {mealPlans.map((plan) => (
+          <label
+            key={plan}
+            className={`flex cursor-pointer gap-4 border p-5 transition-colors ${
+              mealPlan === plan ? "border-leaf-deep bg-leaf/10" : "border-forest/15 hover:border-forest/40"
+            }`}
+          >
+            <input
+              type="radio"
+              name="mealPlan"
+              value={plan}
+              checked={mealPlan === plan}
+              onChange={() => onMealPlan(plan)}
+              className="mt-1 h-4 w-4 shrink-0 accent-[#5f7d14]"
+            />
+            <span>
+              <span className="block font-medium">
+                {mealPlanLabels[plan]} <span className="text-muted">({plan})</span>
+              </span>
+              <span className="mt-1 block text-sm text-muted">{mealPlanDetails[plan]}</span>
+              {stay?.rates && <span className="mt-2 block text-sm text-amber-deep">{formatPrice(stay.rates[plan])} per night</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+
+      <h3 className="mt-12 font-display text-3xl">Extras</h3>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {extras.map((extra) => (
           <Option
@@ -43,28 +81,64 @@ export default function StepExtras({
             onChange={() => onToggleExtra(extra.id)}
             title={extra.name}
             description={extra.description}
-            price={`${formatPrice(extra.price)} ${extra.unit === "person-night" ? "per person / night" : "per stay"}`}
+            price={
+              extra.freeOnFullBoard && mealPlan === "FB"
+                ? "Free with Full Board"
+                : `${formatPrice(extra.price)} ${extra.unit === "person-night" ? "per person / night" : "per stay"}`
+            }
           />
         ))}
       </div>
 
       <h3 className="mt-12 font-display text-3xl">Experiences</h3>
-      <p className="mt-2 text-sm text-muted">Priced for {guests} guest{guests === 1 ? "" : "s"}. We'll confirm the day and time with you.</p>
+      <p className="mt-2 text-sm text-muted">
+        Priced for {guests} guest{guests === 1 ? "" : "s"}, or per kayak, boat ride or bike. We&apos;ll confirm the day and time with you.
+      </p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {experiences.map((experience) => (
-          <Option
-            key={experience.slug}
-            checked={experienceSlugs.includes(experience.slug)}
-            onChange={() => onToggleExperience(experience.slug)}
-            title={experience.title}
-            description={`${experience.duration} · ${experience.summary}`}
-            price={`${formatPrice(experience.priceFrom)} per person`}
-          />
-        ))}
+        {experiences.map((experience) => {
+          const checked = experienceSlugs.includes(experience.slug);
+          const units = experienceUnits[experience.slug] ?? 1;
+          return (
+            <Option
+              key={experience.slug}
+              checked={checked}
+              onChange={() => onToggleExperience(experience.slug)}
+              title={experience.title}
+              description={`${experience.duration} · ${experience.summary}`}
+              price={`From ${formatPrice(experience.priceFrom)} per ${experience.perUnit ?? "person"}`}
+            >
+              {experience.perUnit && checked && (
+                <span className="mt-3 flex items-center gap-3 text-sm" onClick={(e) => e.preventDefault()}>
+                  <span className="text-muted">How many {experience.perUnit}s?</span>
+                  <Stepper
+                    value={units}
+                    label={`Number of ${experience.perUnit}s`}
+                    onChange={(n) => onUnits(experience.slug, n)}
+                  />
+                </span>
+              )}
+            </Option>
+          );
+        })}
       </div>
 
       <StepActions onBack={onBack} nextLabel="Continue" />
     </form>
+  );
+}
+
+function Stepper({ value, label, onChange }: { value: number; label: string; onChange: (n: number) => void }) {
+  const button = "h-8 w-8 border border-forest/20 hover:border-forest/50 disabled:opacity-30";
+  return (
+    <span className="flex items-center gap-2" role="group" aria-label={label}>
+      <button type="button" className={button} disabled={value <= 1} onClick={() => onChange(value - 1)} aria-label="Fewer">
+        −
+      </button>
+      <span className="w-6 text-center" aria-live="polite">{value}</span>
+      <button type="button" className={button} disabled={value >= MAX_UNITS} onClick={() => onChange(value + 1)} aria-label="More">
+        +
+      </button>
+    </span>
   );
 }
 
@@ -74,12 +148,14 @@ function Option({
   title,
   description,
   price,
+  children,
 }: {
   checked: boolean;
   onChange: () => void;
   title: string;
   description: string;
   price: string;
+  children?: React.ReactNode;
 }) {
   return (
     <label
@@ -92,6 +168,7 @@ function Option({
         <span className="block font-medium">{title}</span>
         <span className="mt-1 block text-sm text-muted">{description}</span>
         <span className="mt-2 block text-sm text-amber-deep">{price}</span>
+        {children}
       </span>
     </label>
   );
