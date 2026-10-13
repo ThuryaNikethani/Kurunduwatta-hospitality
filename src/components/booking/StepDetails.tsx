@@ -75,7 +75,7 @@ export default function StepDetails({
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {[
             { value: "pay-at-hotel", title: "Bank transfer", text: "Pay the 50% advance by bank transfer. We'll send the bank details. Balance on arrival." },
-            { value: "deposit", title: "Card payment", text: "Pay the 50% advance by card. Online card payment to be connected." },
+            { value: "deposit", title: "Card payment", text: "Pay the 50% advance by card on our secure payment page, straight after booking." },
           ].map((option) => (
             <label
               key={option.value}
