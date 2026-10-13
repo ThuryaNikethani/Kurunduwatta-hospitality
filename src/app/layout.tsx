@@ -6,6 +6,8 @@ import Analytics from "@/components/providers/Analytics";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import WhatsAppButton from "@/components/layout/WhatsAppButton";
+import CookieNotice from "@/components/layout/CookieNotice";
+import { hotelJsonLd } from "@/lib/seo";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -28,18 +30,22 @@ export const metadata: Metadata = {
     siteName: site.name,
     locale: "en_US",
   },
+  twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const jsonLd = await hotelJsonLd();
   return (
     <html lang="en" className={`${cormorant.variable} ${inter.variable}`}>
       <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <SmoothScroll>
           <Header />
           <main>{children}</main>
           <Footer />
         </SmoothScroll>
         <WhatsAppButton />
+        <CookieNotice />
         <Analytics />
       </body>
     </html>
