@@ -42,8 +42,18 @@ export async function getGoogleRating() {
   return googleRating;
 }
 
+// Reviews approved in /admin/reviews (newest first), then the Google reviews.
+// If the database can't be reached, the Google reviews are still shown.
 export async function getReviews() {
-  return reviews;
+  // The local database (PGlite) can't be shared by parallel build workers.
+  if (process.env.NEXT_PHASE === "phase-production-build" && !process.env.DATABASE_URL) return reviews;
+  try {
+    const { approvedReviews } = await import("./review-store");
+    return [...(await approvedReviews()), ...reviews];
+  } catch (error) {
+    console.error("Loading approved reviews failed", error);
+    return reviews;
+  }
 }
 
 export async function getMenu() {
