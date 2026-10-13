@@ -21,12 +21,22 @@ export function createPaymentOffer(order: Omit<PaymentOrder, "amountCents" | "cu
 
 export const readOrder = (token: string | null | undefined) => verifyToken<PaymentOrder>(token);
 
+// Details printed on the downloadable receipt (only for successful payments).
+export type PaymentReceipt = {
+  order: PaymentOrder;
+  transactionId: string;
+  gateway: string;
+  paidAt: string; // ISO date-time
+  test: boolean; // paid through the built-in test gateway
+};
+
 export type PaymentResult = {
   reference: string;
   status: PaymentStatus;
   amountCents: number;
   currency: "USD";
   retry?: string; // order token, so a failed / cancelled payment can be tried again
+  receipt?: PaymentReceipt;
 };
 
 export const signResult = (result: PaymentResult) => signToken(result, RESULT_TTL);
