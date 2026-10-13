@@ -1,5 +1,5 @@
-import type { Stay } from "@/lib/types";
-import { formatPrice, type Quote } from "@/lib/pricing";
+import type { MealPlan, Stay } from "@/lib/types";
+import { SERVICE_CHARGE_RATE, formatPrice, mealPlanLabels, type Quote } from "@/lib/pricing";
 import { formatDate } from "./format";
 
 // Live price summary shown beside every step of the booking flow.
@@ -10,6 +10,7 @@ export default function BookingSummary({
   childCount,
   stay,
   quote,
+  mealPlan,
 }: {
   checkIn: string;
   checkOut: string;
@@ -17,6 +18,7 @@ export default function BookingSummary({
   childCount: number;
   stay: Stay | null;
   quote: Quote | null;
+  mealPlan: MealPlan;
 }) {
   const guests = `${adults} adult${adults === 1 ? "" : "s"}${childCount ? `, ${childCount} child${childCount === 1 ? "" : "ren"}` : ""}`;
 
@@ -29,26 +31,28 @@ export default function BookingSummary({
         <Row label="Check-in" value={checkIn ? formatDate(checkIn) : "Not selected"} />
         <Row label="Check-out" value={checkOut ? formatDate(checkOut) : "Not selected"} />
         <Row label="Guests" value={guests} />
+        <Row label="Meal plan" value={mealPlanLabels[mealPlan]} />
         {quote && <Row label="Nights" value={String(quote.nights)} />}
       </dl>
 
       {stay && quote && (
         <dl className="mt-6 space-y-3 border-t border-cream/10 pt-6 text-sm">
-          <Row label={`${formatPrice(stay.priceFrom)} × ${quote.nights} night${quote.nights === 1 ? "" : "s"}`} value={formatPrice(quote.roomTotal)} />
+          <Row label={quote.roomLabel} value={formatPrice(quote.roomTotal)} />
           {quote.discount > 0 && <Row label={quote.discountLabel ?? "Discount"} value={`−${formatPrice(quote.discount)}`} highlight />}
           {quote.lines.map((line) => (
             <Row key={line.label} label={line.label} value={formatPrice(line.amount)} />
           ))}
-          <Row label="Service charge & taxes (10%)" value={formatPrice(quote.serviceCharge)} />
+          <Row label={`Service charge & taxes (${SERVICE_CHARGE_RATE * 100}%)`} value={formatPrice(quote.serviceCharge)} />
           <div className="flex items-baseline justify-between border-t border-cream/10 pt-4">
             <dt className="eyebrow">Total</dt>
             <dd className="font-display text-4xl text-amber">{formatPrice(quote.total)}</dd>
           </div>
+          {quote.offerNote && <p className="text-xs text-cream/60">{quote.offerNote}</p>}
         </dl>
       )}
 
       <ul className="mt-8 space-y-2 border-t border-cream/10 pt-6 text-xs text-cream/60">
-        <li>✓ Bed &amp; Breakfast rates</li>
+        <li>✓ {mealPlanLabels[mealPlan]} rates</li>
         <li>✓ 50% advance confirms your booking</li>
         <li>✓ Free Tea Factory visit &amp; tea tasting</li>
       </ul>
