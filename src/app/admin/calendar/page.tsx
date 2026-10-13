@@ -30,14 +30,16 @@ export default async function AdminCalendarPage({ searchParams }: Props) {
   const today = todayIso();
 
   // resource -> night -> bookings on that night
-  const grid = new Map<string, Map<string, { reference: string; firm: boolean }[]>>();
+  const grid = new Map<string, Map<string, { reference: string; firm: boolean; block: boolean; label: string }[]>>();
   for (const b of await bookingsBetween(from, to)) {
     if (b.holdExpired) continue;
     const firm = b.status === "confirmed" || b.paymentStatus === "paid";
+    const block = b.kind === "block";
+    const label = block ? `Blocked: ${b.guestName}` : `${b.reference} ${b.guestName}${firm ? "" : " (request)"}`;
     for (const night of nightsBetween(b.checkIn, b.checkOut)) {
       for (const resource of stayResources[b.staySlug] ?? []) {
         const byNight = grid.get(resource) ?? new Map();
-        byNight.set(night, [...(byNight.get(night) ?? []), { reference: b.reference, firm }]);
+        byNight.set(night, [...(byNight.get(night) ?? []), { reference: b.reference, firm, block, label }]);
         grid.set(resource, byNight);
       }
     }
@@ -49,7 +51,7 @@ export default async function AdminCalendarPage({ searchParams }: Props) {
     <section className="min-h-svh bg-mist pt-32 pb-24">
       <Container>
         <h1 className="font-display text-5xl">Occupancy calendar</h1>
-        <p className="mt-2 mb-8 text-sm text-muted">Booked rooms per night. Hover a cell to see the booking references.</p>
+        <p className="mt-2 mb-8 text-sm text-muted">Booked rooms per night. Hover a cell to see the bookings.</p>
         <AdminNav />
 
         <div className="mb-6 flex items-center justify-between gap-4">
@@ -86,14 +88,24 @@ export default async function AdminCalendarPage({ searchParams }: Props) {
                     const items = grid.get(r.id)?.get(d) ?? [];
                     const firm = items.some((i) => i.firm);
                     const full = items.length >= r.units;
-                    const color = items.length === 0 ? "" : firm && full ? "bg-forest text-cream" : firm ? "bg-moss/60 text-cream" : "bg-amber/40";
+                    const blocked = items.length > 0 && items.every((i) => i.block);
+                    const color =
+                      items.length === 0
+                        ? ""
+                        : blocked
+                          ? "bg-[repeating-linear-gradient(45deg,#13281b33_0_4px,transparent_4px_8px)]"
+                          : firm && full
+                            ? "bg-forest text-cream"
+                            : firm
+                              ? "bg-moss/60 text-cream"
+                              : "bg-amber/40";
                     return (
                       <td
                         key={d}
-                        title={items.map((i) => `${i.reference}${i.firm ? "" : " (request)"}`).join(", ")}
+                        title={items.map((i) => i.label).join(", ")}
                         className={`h-9 border-l border-forest/5 text-center ${color}`}
                       >
-                        {items.length > 0 ? (r.units > 1 ? `${items.length}/${r.units}` : "●") : ""}
+                        {items.length > 0 ? (r.units > 1 ? `${items.length}/${r.units}` : blocked ? "" : "●") : ""}
                       </td>
                     );
                   })}
@@ -107,6 +119,9 @@ export default async function AdminCalendarPage({ searchParams }: Props) {
           <span className="flex items-center gap-2"><span className="h-3 w-3 bg-forest" /> Confirmed or paid (full)</span>
           <span className="flex items-center gap-2"><span className="h-3 w-3 bg-moss/60" /> Confirmed or paid (partly)</span>
           <span className="flex items-center gap-2"><span className="h-3 w-3 bg-amber/40" /> New request (held {"48h"})</span>
+          <span className="flex items-center gap-2">
+            <span className="h-3 w-3 bg-[repeating-linear-gradient(45deg,#13281b55_0_2px,transparent_2px_4px)]" /> Blocked by staff
+          </span>
         </div>
       </Container>
     </section>
