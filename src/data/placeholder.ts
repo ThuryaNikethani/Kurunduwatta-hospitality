@@ -6,6 +6,7 @@ import type {
   Experience,
   Extra,
   Faq,
+  GalleryPhoto,
   MenuItem,
   Offer,
   Review,
@@ -537,6 +538,25 @@ export const faqs: Faq[] = [
   { question: "Are children welcome?", answer: "Children of all ages are welcome and may stay with their parents or guardians. No special facilities are provided for children, and additional person charges for the room or meal plan apply." },
   { question: "Are pets allowed?", answer: "Sorry, pets are not allowed on the property." },
   { question: "Can I smoke or bring alcohol?", answer: "Smoking is permitted in designated outdoor areas only. Please don't smoke inside guest rooms. Guests may bring their own alcohol, subject to property rules. After 11:00 PM no services are provided for parties or alcohol-related activities." },
+];
+
+// Gallery photos - add `src` to each when the real photos are uploaded.
+export const gallery: GalleryPhoto[] = [
+  { label: "The tea garden", category: "Tea", tall: true },
+  { label: "Kurunduwatta Villa", category: "Stay" },
+  { label: "Swimming pool", category: "Wellness" },
+  { label: "Athukorala Tea Factory", category: "Tea", tall: true },
+  { label: "Garden cottages", category: "Stay" },
+  { label: "Ayurveda spa", category: "Wellness" },
+  { label: "Sri Lankan rice & curry", category: "Dining", tall: true },
+  { label: "Kayaking & boat rides", category: "Activities" },
+  { label: "Live BBQ night", category: "Dining" },
+  { label: "Tea tasting", category: "Tea" },
+  { label: "Double Suite Room", category: "Stay", tall: true },
+  { label: "Horse riding", category: "Activities" },
+  { label: "High Tea", category: "Dining" },
+  { label: "Gym & tennis court", category: "Wellness" },
+  { label: "ATV ride", category: "Activities", tall: true },
 ];
 
 export const facilities = [
