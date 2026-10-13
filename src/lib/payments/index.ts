@@ -1,6 +1,7 @@
 // Payment service (server only): creates payment offers, signs results and
 // sends the emails when an advance payment succeeds.
 import { inbox, sendEmail } from "@/lib/email";
+import { markAdvancePaid } from "@/lib/reservations";
 import { paymentReceiptToGuest, paymentToHotel } from "@/lib/email-templates";
 import { signToken, verifyToken } from "./token";
 import type { PaymentOffer, PaymentOrder, PaymentStatus } from "./types";
@@ -44,6 +45,7 @@ export const readResult = (token: string | null | undefined) => verifyToken<Paym
 
 // Called once the gateway confirms the advance was paid.
 export async function recordSuccessfulPayment(order: PaymentOrder, gateway: string, transactionId: string) {
+  await markAdvancePaid(order.reference, transactionId);
   await sendEmail({ to: inbox.bookings(), ...paymentToHotel(order, gateway, transactionId) });
   await sendEmail({ to: order.guestEmail, ...paymentReceiptToGuest(order, transactionId) }).catch((error) =>
     console.error("Payment receipt to guest failed", error),
