@@ -4,8 +4,8 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
   },
-  // Node-only email library - load at runtime instead of bundling
-  serverExternalPackages: ["nodemailer"],
+  // Node-only libraries (email, database) - load at runtime instead of bundling
+  serverExternalPackages: ["nodemailer", "@electric-sql/pglite", "postgres"],
 };
 
 export default nextConfig;
