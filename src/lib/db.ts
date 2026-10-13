@@ -1,0 +1,84 @@
+// Database access (server only).
+//
+// - DATABASE_URL set (production): a hosted PostgreSQL database, e.g. Neon or Supabase.
+// - Not set (local development): PGlite, a real PostgreSQL that runs inside the
+//   project and stores its data in ./.data/pglite (git-ignored).
+//
+// Both speak the same SQL, so the code below works unchanged on either.
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+
+export type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
+
+type Db = {
+  query: Query;
+  transaction: <T>(fn: (query: Query) => Promise<T>) => Promise<T>;
+};
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS bookings (
+  id              SERIAL PRIMARY KEY,
+  reference       TEXT UNIQUE NOT NULL,
+  stay_slug       TEXT NOT NULL,
+  check_in        DATE NOT NULL,
+  check_out       DATE NOT NULL,
+  adults          INT NOT NULL,
+  children        INT NOT NULL DEFAULT 0,
+  guest_name      TEXT NOT NULL,
+  guest_email     TEXT NOT NULL,
+  guest_phone     TEXT NOT NULL,
+  guest_country   TEXT NOT NULL DEFAULT '',
+  arrival_time    TEXT NOT NULL DEFAULT '',
+  requests        TEXT NOT NULL DEFAULT '',
+  extras          JSONB NOT NULL DEFAULT '[]',
+  experiences     JSONB NOT NULL DEFAULT '[]',
+  offer           TEXT,
+  payment_method  TEXT NOT NULL,
+  total_cents     INT NOT NULL,
+  advance_cents   INT NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'pending',
+  payment_status  TEXT NOT NULL DEFAULT 'unpaid',
+  transaction_id  TEXT,
+  admin_notes     TEXT NOT NULL DEFAULT '',
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS bookings_dates_idx ON bookings (check_in, check_out);
+`;
+
+async function createDb(): Promise<Db> {
+  if (process.env.DATABASE_URL) {
+    const { default: postgres } = await import("postgres");
+    const sql = postgres(process.env.DATABASE_URL, { max: 5, prepare: false });
+    const wrap = (runner: { unsafe: (t: string, p?: never[]) => Promise<unknown> }): Query =>
+      (async (text: string, params: unknown[] = []) => (await runner.unsafe(text, params as never[])) as never) as Query;
+    const db: Db = {
+      query: wrap(sql),
+      transaction: (fn) => sql.begin((tx) => fn(wrap(tx))) as never,
+    };
+    await sql.unsafe(SCHEMA);
+    return db;
+  }
+
+  const { PGlite } = await import("@electric-sql/pglite");
+  const dataDir = path.join(process.cwd(), ".data", "pglite");
+  await mkdir(dataDir, { recursive: true });
+  const pg = new PGlite(dataDir);
+  const db: Db = {
+    query: (async (text: string, params: unknown[] = []) => (await pg.query(text, params)).rows) as Query,
+    transaction: (fn) => pg.transaction((tx) => fn((async (text: string, params: unknown[] = []) => (await tx.query(text, params)).rows) as Query)),
+  };
+  await pg.exec(SCHEMA);
+  return db;
+}
+
+// One shared connection (kept across hot reloads in development).
+const globalForDb = globalThis as unknown as { __kvDb?: Promise<Db> };
+
+export function getDb(): Promise<Db> {
+  globalForDb.__kvDb ??= createDb().catch((error) => {
+    globalForDb.__kvDb = undefined;
+    throw error;
+  });
+  return globalForDb.__kvDb;
+}
