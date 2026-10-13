@@ -4,6 +4,7 @@
 // chosen booking engine / channel manager (BOOKING_API_URL, BOOKING_API_KEY).
 import { getExperiences, getExtras, getStays } from "./cms";
 import { MAX_NIGHTS, calculateQuote, countNights, type Quote } from "./pricing";
+import type { PaymentOffer } from "./payments/types";
 
 export type SearchInput = {
   checkIn: string;
@@ -42,6 +43,7 @@ export type BookingConfirmation = {
   reference: string;
   status: "pending";
   quote: Quote;
+  payment?: PaymentOffer; // set when the guest chose to pay the advance by card
 };
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
