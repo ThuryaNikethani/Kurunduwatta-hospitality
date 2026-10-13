@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { GuestDetails } from "@/lib/booking";
+import Turnstile from "@/components/forms/Turnstile";
 import { ErrorMessage, Field, StepActions, inputClass } from "./fields";
 
 // Step 4 - guest details, payment choice and terms.
@@ -10,6 +11,8 @@ export default function StepDetails({
   busy,
   onChange,
   onAcceptTerms,
+  onTurnstileToken,
+  turnstileReset,
   onBack,
   onSubmit,
 }: {
@@ -19,6 +22,8 @@ export default function StepDetails({
   busy: boolean;
   onChange: (guest: GuestDetails) => void;
   onAcceptTerms: (accepted: boolean) => void;
+  onTurnstileToken: (token: string) => void;
+  turnstileReset: number;
   onBack: () => void;
   onSubmit: () => void;
 }) {
@@ -75,7 +80,7 @@ export default function StepDetails({
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {[
             { value: "pay-at-hotel", title: "Bank transfer", text: "Pay the 50% advance by bank transfer. We'll send the bank details. Balance on arrival." },
-            { value: "deposit", title: "Card payment", text: "Pay the 50% advance by card on our secure payment page, straight after booking." },
+            { value: "deposit", title: "Card payment", text: "Pay the 50% advance by card on our secure payment page, straight after booking or later from the link in your email." },
           ].map((option) => (
             <label
               key={option.value}
@@ -116,6 +121,7 @@ export default function StepDetails({
         </span>
       </label>
 
+      <Turnstile onToken={onTurnstileToken} resetKey={turnstileReset} />
       <ErrorMessage message={error} />
       <StepActions onBack={onBack} nextLabel="Confirm booking" busy={busy} nextDisabled={!acceptedTerms} />
     </form>
