@@ -4,6 +4,7 @@ import { site } from "@/lib/site";
 import { formatPrice } from "@/lib/pricing";
 import Button from "@/components/ui/Button";
 import LogoMark from "@/components/ui/LogoMark";
+import PayButton from "@/components/payment/PayButton";
 import { formatDate } from "./format";
 
 // Step 5 - booking received.
@@ -46,11 +47,25 @@ export default function StepConfirmation({
         </dl>
       </div>
 
+      {confirmation.payment && (
+        <div className="theme-dark mt-8 bg-forest p-8 text-left text-cream">
+          <p className="eyebrow">Secure your booking</p>
+          <p className="mt-3 font-display text-3xl">Pay your 50% advance now</p>
+          <p className="mt-2 text-sm text-cream/70">
+            USD {(confirmation.payment.amountCents / 100).toFixed(2)} by card on our secure payment page. The balance is settled on arrival.
+          </p>
+          <div className="mt-6">
+            <PayButton token={confirmation.payment.token} amountCents={confirmation.payment.amountCents} />
+          </div>
+          <p className="mt-4 text-xs text-cream/50">Can't pay right now? Contact us on WhatsApp and our team will arrange it.</p>
+        </div>
+      )}
+
       <div className="mt-10 text-left">
         <h3 className="font-display text-3xl">What happens next</h3>
         <ol className="mt-4 space-y-3 text-muted">
           <li>1. Our team checks your request and confirms by email.</li>
-          <li>2. Pay the 50% advance to confirm your reservation. The balance is settled on arrival.</li>
+          <li>2. {confirmation.payment ? "Pay the 50% advance by card (above) to secure your reservation." : "We'll email you the bank details for the 50% advance."} The balance is settled on arrival.</li>
           <li>3. Arrange activities and your free Tea Factory visit with Reception during your stay.</li>
         </ol>
       </div>
