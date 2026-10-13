@@ -4,6 +4,7 @@ import { getExperiences, getExtras, getOffers, getStay } from "@/lib/cms";
 import { inbox, sendEmail } from "@/lib/email";
 import { bookingToGuest, bookingToHotel, type BookingEmailData } from "@/lib/email-templates";
 import { site } from "@/lib/site";
+import { createPaymentOffer, toCents } from "@/lib/payments";
 
 // POST /api/bookings - creates a reservation request, emails the villa team
 // and sends the guest a copy, then returns a reference.
@@ -54,7 +55,22 @@ export async function POST(request: Request) {
       console.error("Booking copy to guest failed", error),
     );
 
-    return NextResponse.json(confirmation, { status: 201 });
+    // Card payment chosen: hand back a signed offer so the guest can pay the 50% advance now.
+    const payment =
+      body.guest.payment === "deposit"
+        ? createPaymentOffer({
+            reference: confirmation.reference,
+            totalCents: toCents(confirmation.quote.total),
+            guestName: `${body.guest.firstName} ${body.guest.lastName}`.trim(),
+            guestEmail: body.guest.email,
+            guestPhone: body.guest.phone,
+            stayName: data.stayName,
+            checkIn: body.checkIn,
+            checkOut: body.checkOut,
+          })
+        : undefined;
+
+    return NextResponse.json({ ...confirmation, payment }, { status: 201 });
   } catch (error) {
     if (error instanceof BookingError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
