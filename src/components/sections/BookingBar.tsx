@@ -16,14 +16,14 @@ export default function BookingBar() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="theme-dark grid gap-px bg-leaf/30 text-sm text-cream md:grid-cols-4">
+    <form onSubmit={onSubmit} className="theme-dark grid grid-cols-2 gap-px bg-leaf/30 text-sm text-cream md:grid-cols-4">
       <label className="flex flex-col gap-1 bg-forest/85 p-4 backdrop-blur">
         <span className="eyebrow">Check in</span>
-        <input type="date" name="checkIn" required className="bg-transparent outline-none [color-scheme:dark]" />
+        <input type="date" name="checkIn" required className="w-full min-w-0 bg-transparent outline-none [color-scheme:dark]" />
       </label>
       <label className="flex flex-col gap-1 bg-forest/85 p-4 backdrop-blur">
         <span className="eyebrow">Check out</span>
-        <input type="date" name="checkOut" required className="bg-transparent outline-none [color-scheme:dark]" />
+        <input type="date" name="checkOut" required className="w-full min-w-0 bg-transparent outline-none [color-scheme:dark]" />
       </label>
       <label className="flex flex-col gap-1 bg-forest/85 p-4 backdrop-blur">
         <span className="eyebrow">Guests</span>
@@ -33,7 +33,7 @@ export default function BookingBar() {
           ))}
         </select>
       </label>
-      <button type="submit" className="bg-amber p-4 uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber-light">
+      <button type="submit" className="bg-amber p-4 text-xs uppercase tracking-[0.15em] text-forest transition-colors hover:bg-amber-light md:text-sm md:tracking-[0.2em]">
         Check availability
       </button>
     </form>
