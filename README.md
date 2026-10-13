@@ -138,6 +138,7 @@ When a guest chooses **Card payment** in the booking, the confirmation shows **"
 2. The guest pays on the gateway's page. Until the company's gateway is connected, the built-in **test gateway** (`/payment/test-gateway`) stands in for it, with Pay / Simulate failure / Cancel buttons and no real money.
 3. The guest returns to `/payment/result`: **Advance received**, **Payment didn't go through** (with "Try again") or **Payment cancelled**.
 4. On success, the team gets **"Advance received for KV-XXXX"** and the guest gets a **receipt** by email.
+5. The success page has **Download receipt (PDF)** (`/api/payments/receipt`), with logo, booking, advance paid, balance due and transaction ID. Test payments are stamped **TEST PAYMENT**.
 
 Amounts, references and results are signed with `PAYMENT_SIGNING_SECRET`, so they can't be changed in the browser.
 
