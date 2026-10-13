@@ -1,0 +1,28 @@
+import { NextResponse } from "next/server";
+import { isAdmin } from "@/lib/admin-auth";
+import { getStay } from "@/lib/cms";
+import { getBooking } from "@/lib/reservations";
+import { paymentOfferForBooking, payUrl, siteOrigin } from "@/lib/payments";
+
+// POST /api/admin/payment-link { reference } - a fresh 48-hour link the team can
+// send to a guest (e.g. on WhatsApp) to pay the 50% advance by card.
+export async function POST(request: Request) {
+  if (!(await isAdmin())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+
+  let reference: string | undefined;
+  try {
+    reference = (await request.json()).reference;
+  } catch {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+
+  const booking = reference ? await getBooking(reference) : null;
+  if (!booking || booking.kind !== "booking") return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+  if (booking.status === "cancelled") return NextResponse.json({ error: "This booking is cancelled." }, { status: 409 });
+  if (booking.paymentStatus === "paid") return NextResponse.json({ error: "The advance is already paid." }, { status: 409 });
+  if (booking.totalCents <= 0) return NextResponse.json({ error: "This booking has no total to pay." }, { status: 409 });
+
+  const stay = await getStay(booking.staySlug);
+  const offer = paymentOfferForBooking(booking, stay?.name ?? booking.staySlug);
+  return NextResponse.json({ url: payUrl(siteOrigin(request), offer), amountCents: offer.amountCents });
+}
