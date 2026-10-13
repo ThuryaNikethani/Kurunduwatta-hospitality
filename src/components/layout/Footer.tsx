@@ -2,6 +2,7 @@ import Link from "next/link";
 import { navigation, site } from "@/lib/site";
 import Container from "@/components/ui/Container";
 import LogoMark from "@/components/ui/LogoMark";
+import { CookieSettingsLink } from "./CookieNotice";
 
 export default function Footer() {
   return (
@@ -48,6 +49,7 @@ export default function Footer() {
         <div className="flex gap-6">
           <Link href="/privacy" className="hover:text-leaf">Privacy</Link>
           <Link href="/terms" className="hover:text-leaf">Terms</Link>
+          <CookieSettingsLink className="hover:text-leaf" />
         </div>
       </Container>
     </footer>
