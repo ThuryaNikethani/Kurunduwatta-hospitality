@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { ReviewError, submitReview, type ReviewSubmission } from "@/lib/reviews";
+import { saveSubmission } from "@/lib/review-store";
 import { getStay } from "@/lib/cms";
 import { inbox, sendEmail } from "@/lib/email";
 import { reviewToHotel } from "@/lib/email-templates";
+import { spamCheckFailed, verifyTurnstile } from "@/lib/turnstile";
 
-// POST /api/reviews - submit a public review (emailed for approval) or private feedback (emailed to the team).
+// POST /api/reviews - submit a public review (saved for approval in /admin/reviews)
+// or private feedback (saved for the team). Both are also emailed to the team.
 export async function POST(request: Request) {
-  let body: ReviewSubmission;
+  let body: ReviewSubmission & { turnstileToken?: string };
   try {
     body = await request.json();
   } catch {
@@ -16,8 +19,20 @@ export async function POST(request: Request) {
   try {
     const result = await submitReview(body);
 
-    // Spam caught by the honeypot is accepted silently and not emailed.
+    // Spam caught by the honeypot is accepted silently and not saved or emailed.
     if (!body.website) {
+      if (!(await verifyTurnstile(body.turnstileToken, request))) {
+        return NextResponse.json({ error: spamCheckFailed }, { status: 400 });
+      }
+
+      const saved = await saveSubmission(body).then(
+        () => true,
+        (error) => {
+          console.error("Saving review failed", error);
+          return false;
+        },
+      );
+
       const stay = body.staySlug ? await getStay(body.staySlug) : null;
       try {
         await sendEmail({
@@ -38,7 +53,10 @@ export async function POST(request: Request) {
         });
       } catch (error) {
         console.error("Review email failed", error);
-        return NextResponse.json({ error: "We couldn't send your message. Please try again later." }, { status: 502 });
+        // Saved in the database, so the team will still see it in the admin panel.
+        if (!saved) {
+          return NextResponse.json({ error: "We couldn't send your message. Please try again later." }, { status: 502 });
+        }
       }
     }
 
