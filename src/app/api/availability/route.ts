@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { checkAvailability, validateSearch } from "@/lib/booking";
+import { validateSearch } from "@/lib/booking";
+import { checkAvailability } from "@/lib/reservations";
 
 // GET /api/availability?checkIn=YYYY-MM-DD&checkOut=YYYY-MM-DD&adults=2&children=0
 export async function GET(request: Request) {
@@ -14,6 +15,11 @@ export async function GET(request: Request) {
   const error = validateSearch(search);
   if (error) return NextResponse.json({ error }, { status: 400 });
 
-  const results = await checkAvailability(search);
-  return NextResponse.json({ results });
+  try {
+    const results = await checkAvailability(search);
+    return NextResponse.json({ results });
+  } catch (error) {
+    console.error("Availability check failed", error);
+    return NextResponse.json({ error: "Couldn't check availability right now. Please try again or contact us." }, { status: 503 });
+  }
 }
