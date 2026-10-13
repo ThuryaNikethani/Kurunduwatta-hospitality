@@ -21,8 +21,9 @@ export async function POST(request: Request) {
   }
 
   const status = outcome as PaymentStatus;
+  let transactionId = "";
   if (status === "paid") {
-    const transactionId = `TEST-${randomBytes(4).toString("hex").toUpperCase()}`;
+    transactionId = `TEST-${randomBytes(4).toString("hex").toUpperCase()}`;
     try {
       await recordSuccessfulPayment(order, "test payment gateway", transactionId);
     } catch (error) {
@@ -37,6 +38,10 @@ export async function POST(request: Request) {
     amountCents: order.amountCents,
     currency: order.currency,
     retry: status === "paid" ? undefined : session,
+    receipt:
+      status === "paid"
+        ? { order, transactionId, gateway: "Test payment gateway", paidAt: new Date().toISOString(), test: true }
+        : undefined,
   });
   return NextResponse.redirect(`${origin}/payment/result?r=${encodeURIComponent(result)}`, 303);
 }
