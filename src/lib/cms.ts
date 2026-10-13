@@ -6,6 +6,7 @@ import {
   experiences,
   extras,
   facilities,
+  gallery,
   faqs,
   googleRating,
   menu,
@@ -67,6 +68,10 @@ export async function getExtras() {
 
 export async function getFaqs() {
   return faqs;
+}
+
+export async function getGallery() {
+  return gallery;
 }
 
 export async function getFacilities() {
