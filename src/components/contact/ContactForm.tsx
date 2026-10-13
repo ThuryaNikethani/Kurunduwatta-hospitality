@@ -4,6 +4,7 @@ import { useState } from "react";
 import { validateEnquiry, type Enquiry } from "@/lib/contact";
 import { trackEvent } from "@/lib/analytics";
 import { ErrorMessage } from "@/components/booking/fields";
+import Turnstile from "@/components/forms/Turnstile";
 
 const fieldClass = "mt-2 w-full border-b border-forest/20 bg-transparent py-2 outline-none focus:border-leaf-deep";
 
@@ -15,6 +16,8 @@ export default function ContactForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const set = (key: keyof Enquiry) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -31,9 +34,11 @@ export default function ContactForm() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, turnstileToken }),
       });
       const data = await res.json();
+      setTurnstileToken(""); // a spam check token works once
+      setTurnstileReset((n) => n + 1);
       if (!res.ok) throw new Error(data.error);
       trackEvent("enquiry_sent");
       setSentTo(form.email);
@@ -97,6 +102,7 @@ export default function ContactForm() {
         </label>
       </div>
 
+      <Turnstile onToken={setTurnstileToken} resetKey={turnstileReset} />
       <ErrorMessage message={error} />
 
       <button
