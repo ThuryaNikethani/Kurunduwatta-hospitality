@@ -13,6 +13,7 @@ export type EmailMessage = {
   text: string;
   html: string;
   replyTo?: string;
+  attachments?: { filename: string; content: Uint8Array; contentType: string }[];
 };
 
 export type EmailResult = { sent: boolean; provider: "resend" | "smtp" | "log" };
@@ -34,7 +35,10 @@ export async function sendEmail(message: EmailMessage): Promise<EmailResult> {
   if (process.env.RESEND_API_KEY) return sendWithResend(message);
   if (process.env.SMTP_HOST) return sendWithSmtp(message);
 
-  console.info(`[email not configured] To: ${message.to} | Subject: ${message.subject}\n${message.text}`);
+  const files = message.attachments?.map((a) => `${a.filename} (${a.content.byteLength} bytes)`).join(", ");
+  console.info(
+    `[email not configured] To: ${message.to} | Subject: ${message.subject}${files ? ` | Attachments: ${files}` : ""}\n${message.text}`,
+  );
   return { sent: false, provider: "log" };
 }
 
@@ -52,6 +56,11 @@ async function sendWithResend(message: EmailMessage): Promise<EmailResult> {
       text: message.text,
       html: message.html,
       reply_to: message.replyTo,
+      attachments: message.attachments?.map((a) => ({
+        filename: a.filename,
+        content: Buffer.from(a.content).toString("base64"),
+        content_type: a.contentType,
+      })),
     }),
   });
   if (!res.ok) throw new Error(`Resend error ${res.status}: ${await res.text()}`);
@@ -67,6 +76,11 @@ async function sendWithSmtp(message: EmailMessage): Promise<EmailResult> {
     secure: (process.env.SMTP_SECURE ?? "true") === "true", // true for port 465, false for 587
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
   });
-  await transporter.sendMail({ from: from(), ...message });
+  const { attachments, ...rest } = message;
+  await transporter.sendMail({
+    from: from(),
+    ...rest,
+    attachments: attachments?.map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: a.contentType })),
+  });
   return { sent: true, provider: "smtp" };
 }
