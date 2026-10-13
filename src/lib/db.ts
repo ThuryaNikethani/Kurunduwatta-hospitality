@@ -44,6 +44,32 @@ CREATE TABLE IF NOT EXISTS bookings (
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS bookings_dates_idx ON bookings (check_in, check_out);
+-- kind: 'booking', or 'block' for dates closed by staff (maintenance, private use)
+-- source: where the booking came from (website, phone, whatsapp, walk-in, ...)
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS meal_plan TEXT NOT NULL DEFAULT 'BB';
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'booking';
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'website';
+
+-- Guest reviews (published after approval) and private feedback (team only)
+CREATE TABLE IF NOT EXISTS reviews (
+  id                SERIAL PRIMARY KEY,
+  kind              TEXT NOT NULL,
+  rating            INT NOT NULL,
+  categories        JSONB NOT NULL DEFAULT '{}',
+  title             TEXT NOT NULL DEFAULT '',
+  text              TEXT NOT NULL,
+  name              TEXT NOT NULL,
+  email             TEXT NOT NULL,
+  origin            TEXT NOT NULL DEFAULT '',
+  stayed_on         TEXT NOT NULL DEFAULT '',
+  trip_type         TEXT NOT NULL DEFAULT '',
+  stay_slug         TEXT NOT NULL DEFAULT '',
+  booking_reference TEXT NOT NULL DEFAULT '',
+  status            TEXT NOT NULL DEFAULT 'pending',
+  reply             TEXT NOT NULL DEFAULT '',
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;
 
 async function createDb(): Promise<Db> {
