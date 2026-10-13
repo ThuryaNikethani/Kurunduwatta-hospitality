@@ -10,3 +10,5 @@ next-env.d.ts
 desktop.ini
 Thumbs.db
 npm-debug.log*
+# local development database (PGlite)
+.data/
