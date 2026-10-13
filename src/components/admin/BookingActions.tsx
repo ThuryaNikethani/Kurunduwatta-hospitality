@@ -9,20 +9,43 @@ type Props = {
   status: "pending" | "confirmed" | "cancelled";
   paymentStatus: "unpaid" | "paid";
   holdExpired: boolean;
+  isBlock?: boolean;
+  guestPhone?: string;
 };
 
 const confirmText: Partial<Record<AdminAction, string>> = {
   cancel: "Cancel this booking? The dates will become available again.",
 };
 
+const waNumber = (phone: string) => phone.replace(/[^\d]/g, "");
+
 // Confirm / Mark paid / Cancel / Reopen buttons for one booking.
-export default function BookingActions({ reference, status, paymentStatus, holdExpired }: Props) {
+export default function BookingActions({ reference, status, paymentStatus, holdExpired, isBlock = false, guestPhone = "" }: Props) {
   const router = useRouter();
-  const [busy, setBusy] = useState<AdminAction | null>(null);
+  const [busy, setBusy] = useState<AdminAction | "link" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [link, setLink] = useState<{ url: string; amountCents: number; copied: boolean } | null>(null);
+
+  // A fresh 48-hour card payment link for the guest's 50% advance.
+  async function paymentLink() {
+    setBusy("link");
+    setError(null);
+    const res = await fetch("/api/admin/payment-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      const copied = await navigator.clipboard?.writeText(data.url).then(() => true, () => false);
+      setLink({ url: data.url, amountCents: data.amountCents, copied: Boolean(copied) });
+    } else setError(data.error ?? "Couldn't create the link.");
+    setBusy(null);
+  }
 
   async function run(action: AdminAction) {
-    if (confirmText[action] && !window.confirm(confirmText[action])) return;
+    const question = isBlock && action === "cancel" ? "Remove this block? The dates will become available again." : confirmText[action];
+    if (question && !window.confirm(question)) return;
     setBusy(action);
     setError(null);
     const res = await fetch("/api/admin/bookings", {
@@ -37,11 +60,12 @@ export default function BookingActions({ reference, status, paymentStatus, holdE
 
   const button = "border px-3 py-2 text-[11px] uppercase tracking-[0.15em] transition-colors disabled:opacity-40";
   const buttons: { action: AdminAction; label: string; className: string; show: boolean }[] = [
-    { action: "confirm", label: "Confirm", className: "border-leaf-deep bg-leaf/20 hover:bg-leaf", show: status === "pending" },
-    { action: "mark-paid", label: "Mark advance paid", className: "border-forest/30 hover:border-forest", show: status !== "cancelled" && paymentStatus === "unpaid" },
-    { action: "reopen", label: holdExpired ? "Hold again (48h)" : "Reopen", className: "border-forest/30 hover:border-forest", show: status === "cancelled" || holdExpired },
-    { action: "cancel", label: "Cancel", className: "border-amber-deep/40 text-amber-deep hover:bg-amber/10", show: status !== "cancelled" },
+    { action: "confirm", label: "Confirm", className: "border-leaf-deep bg-leaf/20 hover:bg-leaf", show: !isBlock && status === "pending" },
+    { action: "mark-paid", label: "Mark advance paid", className: "border-forest/30 hover:border-forest", show: !isBlock && status !== "cancelled" && paymentStatus === "unpaid" },
+    { action: "reopen", label: isBlock ? "Block again" : holdExpired ? "Hold again (48h)" : "Reopen", className: "border-forest/30 hover:border-forest", show: status === "cancelled" || holdExpired },
+    { action: "cancel", label: isBlock ? "Remove block" : "Cancel", className: "border-amber-deep/40 text-amber-deep hover:bg-amber/10", show: status !== "cancelled" },
   ];
+  const canSendLink = !isBlock && status !== "cancelled" && !holdExpired && paymentStatus === "unpaid";
 
   return (
     <div>
@@ -53,7 +77,30 @@ export default function BookingActions({ reference, status, paymentStatus, holdE
               {busy === b.action ? "…" : b.label}
             </button>
           ))}
+        {canSendLink && (
+          <button type="button" disabled={busy !== null} onClick={paymentLink} className={`${button} border-forest/30 hover:border-forest`}>
+            {busy === "link" ? "…" : "Card payment link"}
+          </button>
+        )}
       </div>
+      {link && (
+        <div className="mt-3 border border-leaf-deep/30 bg-leaf/10 p-3 text-xs">
+          <p>
+            {link.copied ? "Link copied. " : ""}Valid for 48 hours · advance USD {(link.amountCents / 100).toFixed(2)}
+          </p>
+          <input readOnly value={link.url} onFocus={(e) => e.target.select()} className="mt-2 w-full border border-forest/15 bg-cream px-2 py-1" />
+          {guestPhone && (
+            <a
+              href={`https://wa.me/${waNumber(guestPhone)}?text=${encodeURIComponent(`Hello! Please use this secure link to pay the 50% advance for your booking ${reference}: ${link.url}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block text-leaf-deep underline"
+            >
+              Send on WhatsApp
+            </a>
+          )}
+        </div>
+      )}
       {error && <p role="alert" className="mt-2 text-xs text-amber-deep">{error}</p>}
     </div>
   );
