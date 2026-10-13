@@ -3,10 +3,11 @@ import { validateEnquiry, type Enquiry } from "@/lib/contact";
 import { inbox, sendEmail } from "@/lib/email";
 import { enquiryToGuest, enquiryToHotel } from "@/lib/email-templates";
 import { site } from "@/lib/site";
+import { spamCheckFailed, verifyTurnstile } from "@/lib/turnstile";
 
 // POST /api/contact - emails a contact-form enquiry to the villa and a copy to the guest.
 export async function POST(request: Request) {
-  let body: Enquiry;
+  let body: Enquiry & { turnstileToken?: string };
   try {
     body = await request.json();
   } catch {
@@ -18,6 +19,9 @@ export async function POST(request: Request) {
 
   const error = validateEnquiry(body);
   if (error) return NextResponse.json({ error }, { status: 400 });
+  if (!(await verifyTurnstile(body.turnstileToken, request))) {
+    return NextResponse.json({ error: spamCheckFailed }, { status: 400 });
+  }
 
   try {
     await sendEmail({ to: inbox.enquiries(), ...enquiryToHotel(body) });
