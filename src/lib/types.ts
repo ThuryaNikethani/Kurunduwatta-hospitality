@@ -87,6 +87,16 @@ export type Extra = {
   unit: "stay" | "person-night";
 };
 
+export const galleryCategories = ["Stay", "Dining", "Wellness", "Tea", "Activities"] as const;
+export type GalleryCategory = (typeof galleryCategories)[number];
+
+export type GalleryPhoto = {
+  label: string;
+  category: GalleryCategory;
+  src?: string; // Cloudinary / public image URL - empty until real photos are added
+  tall?: boolean;
+};
+
 export type Faq = {
   question: string;
   answer: string;
