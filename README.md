@@ -97,23 +97,24 @@ src/
 | --- | --- | --- |
 | 1. Dates & guests | Dates, adults, children, validated (no past dates, max 30 nights) | `components/booking/StepDates.tsx` |
 | 2. Choose your stay | Calls `GET /api/availability`; rooms that don't fit the party are disabled | `components/booking/StepStay.tsx` |
-| 3. Add extras | Airport transfer, half board, celebration, early check-in + experiences | `components/booking/StepExtras.tsx` |
+| 3. Make it special | Meal plan (RO / BB / HB / FB), extras and experiences (kayaks, boat rides and ATV bikes are priced per unit) | `components/booking/StepExtras.tsx` |
 | 4. Your details | Guest details, arrival time, requests, payment choice, terms | `components/booking/StepDetails.tsx` |
 | 5. Confirmation | Calls `POST /api/bookings`, shows booking reference and next steps | `components/booking/StepConfirmation.tsx` |
 
-- A live price summary (room, offer discount, extras, 10% service charge, total) sits beside every step — `components/booking/BookingSummary.tsx`.
-- Prices are calculated in one place, `src/lib/pricing.ts`, and recalculated on the server when booking.
+- A live price summary (room, meal plan, package, extras, 10% service charge, total) sits beside every step — `components/booking/BookingSummary.tsx`.
+- Prices are calculated in one place, `src/lib/pricing.ts`, and recalculated on the server when booking:
+  - **Meal plans:** each room's RO / BB / HB / FB nightly rate from the property report. Gym, tennis and pool table are free with Full Board.
+  - **Packages** (via `?offer=`): Long Stay 5 / 7 nights (applied as a saving, never more than the normal rate), Honeymoon $325, Tea Garden Holiday $275 and Ceylon Tea Experience $300 per room per night. Packages without meals add the meal plan as a supplement. They don't apply to the Full Villa; the summary explains when a package can't be used.
 - Links can pre-fill the flow: `/booking?checkIn=2026-12-01&checkOut=2026-12-05&guests=2&stay=villa-double-suite&offer=honeymoon-romantic-escape`
 - Analytics events: `booking_step`, `booking_complete`.
 
-**To connect later** (marked in `src/lib/booking.ts`): live availability & rates from the booking engine, creating the reservation, deposit payment (e.g. PayHere / Stripe), and confirmation emails.
 
 ## Reviews & feedback
 
 - `/reviews` shows the overall Google rating (4.7 from 15 reviews), star breakdown and featured reviews, with trip-type filter and sorting. It also outputs schema.org rating data for Google.
 - `/reviews/write` lets guests either **write a public review** or **send private feedback** to the team. Links can pre-fill it, e.g. a post-stay email: `/reviews/write?type=feedback&ref=KV-WJ7GD8`.
 - After a public review, guests are invited to also review on Google (`site.googleReview`).
-- **To connect later** (in `src/lib/reviews.ts`): save reviews as drafts in the CMS for approval, and email feedback to the manager.
+- Reviews and feedback are **saved in the database** (`src/lib/review-store.ts`) and emailed to the team. Reviews appear on the site only after approval in **Admin → Reviews**, where staff can also add a public reply. Only the guest's first name is shown.
 
 ## Emails (bookings, enquiries, feedback)
 
@@ -141,6 +142,9 @@ Every booking is saved in a database and real availability is checked before a b
 - **No double bookings:** the availability check and the save run in one locked database transaction (`src/lib/reservations.ts`).
 - **Guests:** booking step 2 shows "Booked for your dates"; each room page has an **availability calendar** (`/api/availability/calendar`) with "Book these dates".
 - **Staff admin** (`/admin`, password `ADMIN_PASSWORD`): list of bookings (upcoming / past / all) with Confirm, Mark advance paid, Cancel and Reopen, plus an **occupancy calendar** per night. Card payments are marked paid automatically.
+- **Phone / WhatsApp / walk-in bookings** (`/admin/new`): staff must add bookings taken outside the website, so the website can't sell the same room. The price is filled in from the website rates unless a total is typed.
+- **Block dates** (`/admin/new?mode=block`): close a room or the whole villa (maintenance, private use). Blocks show hatched in the occupancy calendar and can be removed again.
+- **Card payment link:** a button on each unpaid booking creates a 48-hour payment link to copy or send on WhatsApp.
 
 **Database:** in local development a built-in PostgreSQL (PGlite) stores data in `./.data/pglite` (git-ignored). For production set `DATABASE_URL` to a hosted PostgreSQL (e.g. Neon or Supabase); the tables are created automatically.
 
@@ -151,12 +155,26 @@ When a guest chooses **Card payment** in the booking, the confirmation shows **"
 1. `POST /api/payments/checkout` turns the signed booking offer into a gateway checkout (redirect or form POST).
 2. The guest pays on the gateway's page. Until the company's gateway is connected, the built-in **test gateway** (`/payment/test-gateway`) stands in for it, with Pay / Simulate failure / Cancel buttons and no real money.
 3. The guest returns to `/payment/result`: **Advance received**, **Payment didn't go through** (with "Try again") or **Payment cancelled**.
-4. On success, the team gets **"Advance received for KV-XXXX"** and the guest gets a **receipt** by email.
+4. On success, the team gets **"Advance received for KV-XXXX"** and the guest gets a **receipt** by email, with the PDF receipt attached.
 5. The success page has **Download receipt (PDF)** (`/api/payments/receipt`), with logo, booking, advance paid, balance due and transaction ID. Test payments are stamped **TEST PAYMENT**.
+
+Every booking email to the guest includes a **"Pay your advance"** button (`/payment/pay`), so guests can also pay later, within 48 hours. Paid or cancelled bookings can't be paid twice.
 
 Amounts, references and results are signed with `PAYMENT_SIGNING_SECRET`, so they can't be changed in the browser.
 
 **To connect the real gateway:** add an adapter in `src/lib/payments/providers.ts` (`createCheckout` + `verifyNotification`, following the gateway's integration guide), set `PAYMENT_PROVIDER` and the merchant keys in `.env.local`. The gateway's server notification URL is `/api/payments/notify/{provider}`. The test gateway switches off automatically.
+
+## Spam protection, analytics & SEO
+
+- **Spam protection:** the booking, contact and review forms use **Cloudflare Turnstile** (free) once `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set. Hidden "honeypot" fields also catch simple bots.
+- **Analytics:** Google Analytics 4 (`NEXT_PUBLIC_GA_ID`) loads **only after the visitor accepts** the cookie notice. "Cookie settings" in the footer reopens it. Events: `booking_step`, `booking_complete`, `payment_start`, `enquiry_sent`, `review_submitted`, `whatsapp_click`.
+- **SEO:** hotel details for Google (address, map pin, check-in times, price range, rating) on every page (`src/lib/seo.ts`), a share image for Facebook / WhatsApp (`src/app/opengraph-image.tsx`), sitemap and robots.
+
+## Deploying
+
+1. Push to GitHub, then import the repo in **Vercel** (or Netlify).
+2. Add the environment variables from `.env.example` in the hosting settings: at least `NEXT_PUBLIC_SITE_URL`, `DATABASE_URL`, `ADMIN_PASSWORD`, `PAYMENT_SIGNING_SECRET`, the email settings, and optionally Turnstile and Google Analytics.
+3. Add the domain `kurunduwattavilla.com` in the hosting dashboard and update the DNS records at DreamHost as shown.
 
 ## Brand & theme
 
