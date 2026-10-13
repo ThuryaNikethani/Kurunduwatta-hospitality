@@ -49,7 +49,9 @@ const sections: { title: string; text?: string; items?: [string, string][] }[] =
     items: [
       ["Google Maps", "The map on our website is provided by Google, which may collect information such as your IP address when the map loads."],
       ["WhatsApp", "If you contact us through WhatsApp, your messages are handled by WhatsApp (Meta)."],
-      ["Analytics", "If we use website analytics (such as Google Analytics) to understand how visitors use the site, it collects anonymous usage information. You can block analytics cookies in your browser settings."],
+      ["Spam protection", "Our booking, contact and review forms may use Cloudflare Turnstile to check that a real person is sending them. It processes technical information such as your IP address and browser details for this check only."],
+      ["Online payments", "Card payments are handled on the secure page of our payment provider. We never see or store your full card details."],
+      ["Analytics", "If we use website analytics (such as Google Analytics) to understand how visitors use the site, it collects anonymous usage information. Analytics cookies are only used if you accept them in the cookie notice, and you can change your choice at any time with \"Cookie settings\" at the bottom of every page."],
     ],
   },
   {
