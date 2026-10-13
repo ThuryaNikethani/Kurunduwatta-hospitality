@@ -38,7 +38,7 @@ export default function StepStay({
       }}
     >
       <h2 className="font-display text-4xl md:text-5xl">Choose your stay</h2>
-      <p className="mt-3 text-muted">Prices are per night, breakfast included.</p>
+      <p className="mt-3 text-muted">Prices are per night with breakfast. You can choose another meal plan in the next step.</p>
 
       <div className="mt-10 space-y-6" role="radiogroup" aria-label="Rooms and villas">
         {sorted.map((stay) => {
