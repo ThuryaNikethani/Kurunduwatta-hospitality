@@ -6,12 +6,14 @@
 //   - new requests ("pending") for HOLD_HOURS, while the team reviews them and
 //     the guest pays. After that, an unpaid and unconfirmed request stops
 //     blocking the dates (it shows as "Hold expired" in the admin dashboard).
+//   - dates blocked by staff (kind = 'block'), e.g. maintenance or private use;
 //   - cancelled bookings never block.
 import { randomBytes } from "node:crypto";
 import { getExperiences, getExtras, getStays } from "./cms";
 import { getDb, type Query } from "./db";
 import { isNightFree, nightsBetween, usageByNight, type BookedStay } from "./inventory";
 import { calculateQuote, countNights } from "./pricing";
+import { mealPlans, type MealPlan, type Stay } from "./types";
 import {
   BookingError,
   validateSearch,
@@ -25,11 +27,11 @@ export const HOLD_HOURS = 48;
 
 const ACTIVE = `status <> 'cancelled' AND (status = 'confirmed' OR payment_status = 'paid' OR created_at > now() - interval '${HOLD_HOURS} hours')`;
 
-async function activeBookings(query: Query, from: string, to: string): Promise<BookedStay[]> {
+async function activeBookings(query: Query, from: string, to: string, exceptReference = ""): Promise<BookedStay[]> {
   return query<BookedStay>(
     `SELECT stay_slug AS "staySlug", check_in::text AS "checkIn", check_out::text AS "checkOut"
-       FROM bookings WHERE ${ACTIVE} AND check_in < $2::date AND check_out > $1::date`,
-    [from, to],
+       FROM bookings WHERE ${ACTIVE} AND reference <> $3 AND check_in < $2::date AND check_out > $1::date`,
+    [from, to, exceptReference],
   );
 }
 
@@ -59,10 +61,82 @@ export async function unavailableNights(staySlug: string, from: string, to: stri
   return nightsBetween(from, to).filter((night) => !isNightFree(staySlug, night, usage));
 }
 
-const newReference = () => `KV-${randomBytes(4).toString("hex").slice(0, 6).toUpperCase()}`;
+const newReference = (prefix = "KV") => `${prefix}-${randomBytes(4).toString("hex").slice(0, 6).toUpperCase()}`;
 
-// Validates, prices and saves a booking request. The availability check and the
-// insert run in one locked transaction, so two guests can't take the same room.
+type NewRow = {
+  reference: string;
+  stay: Stay;
+  checkIn: string;
+  checkOut: string;
+  adults: number;
+  children: number;
+  guestName: string;
+  guestEmail: string;
+  guestPhone: string;
+  guestCountry: string;
+  arrivalTime: string;
+  requests: string;
+  extras: string[];
+  experiences: string[];
+  offer: string | null;
+  paymentMethod: string;
+  totalCents: number;
+  advanceCents: number;
+  mealPlan: MealPlan;
+  kind: "booking" | "block";
+  source: string;
+  status: "pending" | "confirmed";
+  paymentStatus: "unpaid" | "paid";
+  adminNotes: string;
+};
+
+// The availability check and the insert run in one locked transaction,
+// so two bookings can never take the same room.
+async function insertIfFree(row: NewRow, conflictMessage: string) {
+  const db = await getDb();
+  await db.transaction(async (query) => {
+    await query("SELECT pg_advisory_xact_lock(4471)"); // one booking check at a time
+    const usage = usageByNight(await activeBookings(query, row.checkIn, row.checkOut));
+    const free = nightsBetween(row.checkIn, row.checkOut).every((night) => isNightFree(row.stay.slug, night, usage));
+    if (!free) throw new BookingError(conflictMessage);
+    await query(
+      `INSERT INTO bookings (reference, stay_slug, check_in, check_out, adults, children, guest_name, guest_email,
+         guest_phone, guest_country, arrival_time, requests, extras, experiences, offer, payment_method, total_cents,
+         advance_cents, meal_plan, kind, source, status, payment_status, admin_notes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::text::jsonb,$14::text::jsonb,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)`,
+      [
+        row.reference,
+        row.stay.slug,
+        row.checkIn,
+        row.checkOut,
+        row.adults,
+        row.children,
+        row.guestName,
+        row.guestEmail,
+        row.guestPhone,
+        row.guestCountry,
+        row.arrivalTime,
+        row.requests,
+        JSON.stringify(row.extras),
+        JSON.stringify(row.experiences),
+        row.offer,
+        row.paymentMethod,
+        row.totalCents,
+        row.advanceCents,
+        row.mealPlan,
+        row.kind,
+        row.source,
+        row.status,
+        row.paymentStatus,
+        row.adminNotes,
+      ],
+    );
+  });
+}
+
+const validMealPlan = (plan: unknown): MealPlan => (mealPlans.includes(plan as MealPlan) ? (plan as MealPlan) : "BB");
+
+// Validates, prices and saves a booking request from the website.
 export async function createBooking(request: BookingRequest): Promise<BookingConfirmation & { stayName: string }> {
   const error = validateSearch(request);
   if (error) throw new BookingError(error);
@@ -72,7 +146,7 @@ export async function createBooking(request: BookingRequest): Promise<BookingCon
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guest.email)) throw new BookingError("Please enter a valid email address.");
   if (!guest.phone.trim()) throw new BookingError("Please enter a phone number.");
 
-  const [stays, extras, experiences, db] = await Promise.all([getStays(), getExtras(), getExperiences(), getDb()]);
+  const [stays, extras, experiences] = await Promise.all([getStays(), getExtras(), getExperiences()]);
   const stay = stays.find((s) => s.slug === request.staySlug);
   if (!stay) throw new BookingError("Please choose a room or villa.");
   if (request.adults + request.children > stay.guests) {
@@ -80,54 +154,189 @@ export async function createBooking(request: BookingRequest): Promise<BookingCon
   }
 
   // Price is always recalculated on the server - never trusted from the browser.
+  const mealPlan = validMealPlan(request.mealPlan);
   const chosenExtras = extras.filter((e) => request.extraIds.includes(e.id));
   const chosenExperiences = experiences.filter((e) => request.experienceSlugs.includes(e.slug));
   const quote = calculateQuote({
     stay,
     nights: countNights(request.checkIn, request.checkOut),
     guests: request.adults + request.children,
+    mealPlan,
     extras: chosenExtras,
     experiences: chosenExperiences,
+    experienceUnits: request.experienceUnits,
     offer: request.offer,
   });
   const totalCents = Math.round(quote.total * 100);
   const reference = newReference();
 
-  await db.transaction(async (query) => {
-    await query("SELECT pg_advisory_xact_lock(4471)"); // one booking check at a time
-    const usage = usageByNight(await activeBookings(query, request.checkIn, request.checkOut));
-    const free = nightsBetween(request.checkIn, request.checkOut).every((night) => isNightFree(stay.slug, night, usage));
-    if (!free) {
-      throw new BookingError(`Sorry, the ${stay.name} is already booked for some of your dates. Please choose other dates or another room.`);
-    }
-    await query(
-      `INSERT INTO bookings (reference, stay_slug, check_in, check_out, adults, children, guest_name, guest_email,
-         guest_phone, guest_country, arrival_time, requests, extras, experiences, offer, payment_method, total_cents, advance_cents)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
-      [
-        reference,
-        stay.slug,
-        request.checkIn,
-        request.checkOut,
-        request.adults,
-        request.children,
-        `${guest.firstName.trim()} ${guest.lastName.trim()}`,
-        guest.email.trim(),
-        guest.phone.trim(),
-        guest.country.trim(),
-        guest.arrivalTime,
-        guest.requests.trim(),
-        JSON.stringify(chosenExtras.map((e) => e.name)),
-        JSON.stringify(chosenExperiences.map((e) => e.title)),
-        request.offer,
-        guest.payment === "deposit" ? "card" : "bank-transfer",
-        totalCents,
-        Math.round(totalCents / 2),
-      ],
-    );
-  });
+  await insertIfFree(
+    {
+      reference,
+      stay,
+      checkIn: request.checkIn,
+      checkOut: request.checkOut,
+      adults: request.adults,
+      children: request.children,
+      guestName: `${guest.firstName.trim()} ${guest.lastName.trim()}`,
+      guestEmail: guest.email.trim(),
+      guestPhone: guest.phone.trim(),
+      guestCountry: guest.country.trim(),
+      arrivalTime: guest.arrivalTime,
+      requests: guest.requests.trim(),
+      extras: chosenExtras.map((e) => e.name),
+      experiences: quote.lines.filter((l) => chosenExperiences.some((e) => l.label.startsWith(e.title))).map((l) => l.label),
+      offer: request.offer,
+      paymentMethod: guest.payment === "deposit" ? "card" : "bank-transfer",
+      totalCents,
+      advanceCents: Math.round(totalCents / 2),
+      mealPlan,
+      kind: "booking",
+      source: "website",
+      status: "pending",
+      paymentStatus: "unpaid",
+      adminNotes: "",
+    },
+    `Sorry, the ${stay.name} is already booked for some of your dates. Please choose other dates or another room.`,
+  );
 
   return { reference, status: "pending", quote, stayName: stay.name };
+}
+
+// ---------- Bookings added by staff ----------
+
+export const bookingSources = ["phone", "whatsapp", "walk-in", "email", "travel-agent", "other"] as const;
+export const paymentMethods = ["bank-transfer", "cash", "card"] as const;
+
+export type ManualBookingInput = {
+  staySlug: string;
+  checkIn: string;
+  checkOut: string;
+  adults: number;
+  children: number;
+  mealPlan: MealPlan;
+  guestName: string;
+  guestPhone: string;
+  guestEmail: string;
+  guestCountry: string;
+  source: (typeof bookingSources)[number];
+  paymentMethod: (typeof paymentMethods)[number];
+  total: number | null; // USD; empty = use the website price
+  confirmed: boolean;
+  advancePaid: boolean;
+  notes: string;
+};
+
+export type BlockInput = { staySlug: string; checkIn: string; checkOut: string; reason: string };
+
+const ADMIN_MAX_NIGHTS = 366;
+
+// Admin dates may be in the past (recording an earlier stay) and longer than the website allows.
+function validateAdminDates(checkIn: string, checkOut: string) {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (!iso.test(checkIn) || !iso.test(checkOut)) return "Please choose the dates.";
+  const nights = countNights(checkIn, checkOut);
+  if (nights < 1) return "The end date must be after the start date.";
+  if (nights > ADMIN_MAX_NIGHTS) return "Please choose at most one year at a time.";
+  return null;
+}
+
+// A booking taken by phone, WhatsApp, email or at Reception.
+export async function createManualBooking(input: ManualBookingInput) {
+  const dateError = validateAdminDates(input.checkIn, input.checkOut);
+  if (dateError) throw new BookingError(dateError);
+  const stay = (await getStays()).find((s) => s.slug === input.staySlug);
+  if (!stay) throw new BookingError("Please choose a room or villa.");
+  if (!Number.isInteger(input.adults) || input.adults < 1) throw new BookingError("At least one adult is required.");
+  const children = Number.isInteger(input.children) && input.children > 0 ? input.children : 0;
+  if (input.adults + children > stay.guests) throw new BookingError(`${stay.name} fits up to ${stay.guests} guests.`);
+  if (!input.guestName.trim()) throw new BookingError("Please enter the guest's name.");
+  if (!input.guestPhone.trim() && !input.guestEmail.trim()) throw new BookingError("Please enter a phone number or email.");
+  if (input.guestEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.guestEmail.trim())) {
+    throw new BookingError("Please check the email address.");
+  }
+  if (input.total !== null && (!Number.isFinite(input.total) || input.total < 0)) throw new BookingError("Please check the total.");
+  if (!bookingSources.includes(input.source)) throw new BookingError("Please choose where the booking came from.");
+  if (!paymentMethods.includes(input.paymentMethod)) throw new BookingError("Please choose a payment method.");
+
+  const mealPlan = validMealPlan(input.mealPlan);
+  const total =
+    input.total ??
+    calculateQuote({ stay, nights: countNights(input.checkIn, input.checkOut), guests: input.adults + children, mealPlan, extras: [], experiences: [] }).total;
+  const totalCents = Math.round(total * 100);
+  const reference = newReference();
+
+  await insertIfFree(
+    {
+      reference,
+      stay,
+      checkIn: input.checkIn,
+      checkOut: input.checkOut,
+      adults: input.adults,
+      children,
+      guestName: input.guestName.trim(),
+      guestEmail: input.guestEmail.trim(),
+      guestPhone: input.guestPhone.trim(),
+      guestCountry: input.guestCountry.trim(),
+      arrivalTime: "",
+      requests: "",
+      extras: [],
+      experiences: [],
+      offer: null,
+      paymentMethod: input.paymentMethod,
+      totalCents,
+      advanceCents: Math.round(totalCents / 2),
+      mealPlan,
+      kind: "booking",
+      source: input.source,
+      status: input.confirmed ? "confirmed" : "pending",
+      paymentStatus: input.advancePaid ? "paid" : "unpaid",
+      adminNotes: input.notes.trim(),
+    },
+    `The ${stay.name} is already booked for some of these nights. Check the occupancy calendar.`,
+  );
+  return { reference };
+}
+
+// Closes a room (or the whole villa) for some nights, e.g. maintenance or private use.
+export async function createBlock(input: BlockInput) {
+  const dateError = validateAdminDates(input.checkIn, input.checkOut);
+  if (dateError) throw new BookingError(dateError);
+  const stay = (await getStays()).find((s) => s.slug === input.staySlug);
+  if (!stay) throw new BookingError("Please choose what to block.");
+  const reason = input.reason.trim() || "Blocked";
+
+  const reference = newReference("BLK");
+  await insertIfFree(
+    {
+      reference,
+      stay,
+      checkIn: input.checkIn,
+      checkOut: input.checkOut,
+      adults: 0,
+      children: 0,
+      guestName: reason,
+      guestEmail: "",
+      guestPhone: "",
+      guestCountry: "",
+      arrivalTime: "",
+      requests: "",
+      extras: [],
+      experiences: [],
+      offer: null,
+      paymentMethod: "none",
+      totalCents: 0,
+      advanceCents: 0,
+      mealPlan: "RO",
+      kind: "block",
+      source: "staff",
+      status: "confirmed",
+      paymentStatus: "unpaid",
+      adminNotes: "",
+    },
+    `The ${stay.name} has bookings on some of these nights. Move or cancel them first, or block other dates.`,
+  );
+  return { reference };
 }
 
 // ---------- Payments ----------
@@ -135,7 +344,7 @@ export async function createBooking(request: BookingRequest): Promise<BookingCon
 export async function markAdvancePaid(reference: string, transactionId: string) {
   const db = await getDb();
   await db.query(
-    `UPDATE bookings SET payment_status = 'paid', transaction_id = $2, updated_at = now() WHERE reference = $1`,
+    `UPDATE bookings SET payment_status = 'paid', payment_method = 'card', transaction_id = $2, updated_at = now() WHERE reference = $1`,
     [reference, transactionId],
   );
 }
@@ -158,9 +367,12 @@ export type BookingRow = {
   extras: string[];
   experiences: string[];
   offer: string | null;
-  paymentMethod: "card" | "bank-transfer";
+  paymentMethod: string;
   totalCents: number;
   advanceCents: number;
+  mealPlan: MealPlan;
+  kind: "booking" | "block";
+  source: string;
   status: "pending" | "confirmed" | "cancelled";
   paymentStatus: "unpaid" | "paid";
   transactionId: string | null;
@@ -172,8 +384,8 @@ export type BookingRow = {
 const ROW = `reference, stay_slug AS "staySlug", check_in::text AS "checkIn", check_out::text AS "checkOut", adults, children,
   guest_name AS "guestName", guest_email AS "guestEmail", guest_phone AS "guestPhone", guest_country AS "guestCountry",
   arrival_time AS "arrivalTime", requests, extras, experiences, offer, payment_method AS "paymentMethod",
-  total_cents AS "totalCents", advance_cents AS "advanceCents", status, payment_status AS "paymentStatus",
-  transaction_id AS "transactionId", admin_notes AS "adminNotes", created_at::text AS "createdAt",
+  total_cents AS "totalCents", advance_cents AS "advanceCents", meal_plan AS "mealPlan", kind, source, status,
+  payment_status AS "paymentStatus", transaction_id AS "transactionId", admin_notes AS "adminNotes", created_at::text AS "createdAt",
   (status = 'pending' AND payment_status = 'unpaid' AND created_at <= now() - interval '${HOLD_HOURS} hours') AS "holdExpired"`;
 
 export async function listBookings(filter: "upcoming" | "past" | "all" = "upcoming"): Promise<BookingRow[]> {
@@ -182,6 +394,12 @@ export async function listBookings(filter: "upcoming" | "past" | "all" = "upcomi
     filter === "upcoming" ? "WHERE check_out >= CURRENT_DATE" : filter === "past" ? "WHERE check_out < CURRENT_DATE" : "";
   const order = filter === "past" ? "check_in DESC" : "check_in ASC, created_at ASC";
   return db.query<BookingRow>(`SELECT ${ROW} FROM bookings ${where} ORDER BY ${order} LIMIT 500`);
+}
+
+export async function getBooking(reference: string): Promise<BookingRow | null> {
+  const db = await getDb();
+  const [row] = await db.query<BookingRow>(`SELECT ${ROW} FROM bookings WHERE reference = $1`, [reference]);
+  return row ?? null;
 }
 
 export async function bookingsBetween(from: string, to: string): Promise<BookingRow[]> {
@@ -208,12 +426,7 @@ export async function updateBooking(reference: string, action: AdminAction, note
     if (!booking) throw new BookingError("Booking not found.");
 
     if (action !== "cancel" && !booking.active) {
-      const others = await query<BookedStay>(
-        `SELECT stay_slug AS "staySlug", check_in::text AS "checkIn", check_out::text AS "checkOut"
-           FROM bookings WHERE ${ACTIVE} AND reference <> $3 AND check_in < $2::date AND check_out > $1::date`,
-        [booking.checkIn, booking.checkOut, reference],
-      );
-      const usage = usageByNight(others);
+      const usage = usageByNight(await activeBookings(query, booking.checkIn, booking.checkOut, reference));
       const free = nightsBetween(booking.checkIn, booking.checkOut).every((night) => isNightFree(booking.staySlug, night, usage));
       if (!free) throw new BookingError("These dates are now taken by another booking. Cancel or move the other booking first.");
     }
