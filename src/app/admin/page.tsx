@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
-import { getStays } from "@/lib/cms";
+import { getOffers, getStays } from "@/lib/cms";
 import { HOLD_HOURS, listBookings, type BookingRow } from "@/lib/reservations";
+import { mealPlanLabels } from "@/lib/pricing";
 import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
 import AdminNav from "@/components/admin/AdminNav";
@@ -20,7 +21,23 @@ const views = [
   { value: "all", label: "All" },
 ] as const;
 
+const sourceLabels: Record<string, string> = {
+  website: "Website",
+  phone: "Phone",
+  whatsapp: "WhatsApp",
+  "walk-in": "Walk-in",
+  email: "Email",
+  "travel-agent": "Travel agent",
+  other: "Other",
+};
+const paymentLabels: Record<string, string> = { card: "Card", "bank-transfer": "Bank transfer", cash: "Cash" };
+
 function statusBadge(b: BookingRow) {
+  if (b.kind === "block") {
+    return b.status === "cancelled"
+      ? { label: "Block removed", className: "bg-forest/10 text-muted" }
+      : { label: "Blocked", className: "bg-forest text-cream" };
+  }
   if (b.status === "cancelled") return { label: "Cancelled", className: "bg-forest/10 text-muted" };
   if (b.status === "confirmed") return { label: "Confirmed", className: "bg-leaf/40 text-forest" };
   if (b.holdExpired) return { label: "Hold expired", className: "bg-amber/20 text-amber-deep" };
@@ -32,10 +49,10 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
 
   const viewParam = (await searchParams).view;
   const view = views.find((v) => v.value === viewParam)?.value ?? "upcoming";
-  const [bookings, stays] = await Promise.all([listBookings(view), getStays()]);
+  const [bookings, stays, offers] = await Promise.all([listBookings(view), getStays(), getOffers()]);
   const stayName = (slug: string) => stays.find((s) => s.slug === slug)?.name ?? slug;
 
-  const live = bookings.filter((b) => b.status !== "cancelled");
+  const live = bookings.filter((b) => b.status !== "cancelled" && b.kind === "booking");
   const stats = [
     { label: "New requests", value: live.filter((b) => b.status === "pending" && !b.holdExpired).length },
     { label: "Confirmed", value: live.filter((b) => b.status === "confirmed").length },
@@ -62,6 +79,8 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
         </div>
 
         <div className="mb-6 flex flex-wrap gap-2 text-xs uppercase tracking-[0.2em]">
+          <Link href="/admin/new" className="border border-amber bg-amber px-4 py-2 text-forest hover:bg-amber-light">+ Phone / WhatsApp booking</Link>
+          <Link href="/admin/new?mode=block" className="mr-auto border border-forest/20 px-4 py-2 text-muted hover:border-forest/50">Block dates</Link>
           {views.map((v) => (
             <Link
               key={v.value}
@@ -80,6 +99,24 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
             {bookings.map((b) => {
               const badge = statusBadge(b);
               const nights = Math.round((Date.parse(b.checkOut) - Date.parse(b.checkIn)) / 86_400_000);
+              if (b.kind === "block") {
+                return (
+                  <article key={b.reference} className={`border border-dashed border-forest/30 bg-cream/60 p-6 ${b.status === "cancelled" ? "opacity-60" : ""}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <p className="font-display text-2xl">{stayName(b.staySlug)} · closed</p>
+                        <p className="mt-1 text-sm">
+                          {formatDate(b.checkIn)} → {formatDate(b.checkOut)} · {nights} night{nights === 1 ? "" : "s"} · {b.guestName}
+                        </p>
+                      </div>
+                      <span className={`px-3 py-1 text-[11px] uppercase tracking-[0.15em] ${badge.className}`}>{badge.label}</span>
+                    </div>
+                    <div className="mt-4 border-t border-forest/10 pt-4">
+                      <BookingActions reference={b.reference} status={b.status} paymentStatus={b.paymentStatus} holdExpired={false} isBlock />
+                    </div>
+                  </article>
+                );
+              }
               return (
                 <article key={b.reference} className={`border border-forest/10 bg-cream p-6 ${b.status === "cancelled" ? "opacity-60" : ""}`}>
                   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -94,6 +131,7 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2 text-[11px] uppercase tracking-[0.15em]">
+                      <span className="bg-forest/5 px-3 py-1 text-muted">{sourceLabels[b.source] ?? b.source}</span>
                       <span className={`px-3 py-1 ${badge.className}`}>{badge.label}</span>
                       <span className={`px-3 py-1 ${b.paymentStatus === "paid" ? "bg-leaf/40 text-forest" : "bg-forest/10 text-muted"}`}>
                         {b.paymentStatus === "paid" ? "Advance paid" : "Advance unpaid"}
@@ -105,9 +143,11 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                     <div>
                       <p className="eyebrow">Guest</p>
                       <p className="mt-1 font-medium">{b.guestName}</p>
-                      <p className="text-muted">
-                        <a href={`mailto:${b.guestEmail}`} className="hover:text-leaf-deep">{b.guestEmail}</a>
-                      </p>
+                      {b.guestEmail && (
+                        <p className="text-muted">
+                          <a href={`mailto:${b.guestEmail}`} className="hover:text-leaf-deep">{b.guestEmail}</a>
+                        </p>
+                      )}
                       <p className="text-muted">
                         <a href={`https://wa.me/${b.guestPhone.replace(/[^\d]/g, "")}`} className="hover:text-leaf-deep">{b.guestPhone}</a>
                         {b.guestCountry ? ` · ${b.guestCountry}` : ""}
@@ -116,22 +156,30 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                     <div>
                       <p className="eyebrow">Payment</p>
                       <p className="mt-1">Total {usd(b.totalCents)}</p>
-                      <p className="text-muted">Advance {usd(b.advanceCents)} · {b.paymentMethod === "card" ? "Card" : "Bank transfer"}</p>
+                      <p className="text-muted">Advance {usd(b.advanceCents)} · {paymentLabels[b.paymentMethod] ?? b.paymentMethod}</p>
                       {b.transactionId && <p className="text-muted">Txn {b.transactionId}</p>}
                     </div>
                     <div>
                       <p className="eyebrow">Details</p>
-                      {b.arrivalTime && <p className="mt-1 text-muted">Arrival: {b.arrivalTime}</p>}
-                      {b.offer && <p className="text-muted">Offer: {b.offer}</p>}
+                      <p className="mt-1 text-muted">Meal plan: {mealPlanLabels[b.mealPlan] ?? b.mealPlan}</p>
+                      {b.arrivalTime && <p className="text-muted">Arrival: {b.arrivalTime}</p>}
+                      {b.offer && <p className="text-muted">Offer: {offers.find((o) => o.slug === b.offer)?.title ?? b.offer}</p>}
                       {b.extras.length > 0 && <p className="text-muted">Extras: {b.extras.join(", ")}</p>}
                       {b.experiences.length > 0 && <p className="text-muted">Activities: {b.experiences.join(", ")}</p>}
                       {b.requests && <p className="text-muted">Requests: {b.requests}</p>}
+                      {b.adminNotes && <p className="text-muted">Staff notes: {b.adminNotes}</p>}
                       <p className="text-xs text-muted/70">Received {new Date(b.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}</p>
                     </div>
                   </div>
 
                   <div className="mt-5 border-t border-forest/10 pt-4">
-                    <BookingActions reference={b.reference} status={b.status} paymentStatus={b.paymentStatus} holdExpired={b.holdExpired} />
+                    <BookingActions
+                      reference={b.reference}
+                      status={b.status}
+                      paymentStatus={b.paymentStatus}
+                      holdExpired={b.holdExpired}
+                      guestPhone={b.guestPhone}
+                    />
                   </div>
                 </article>
               );
