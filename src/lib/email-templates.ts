@@ -2,6 +2,7 @@
 import { site } from "./site";
 import { formatPrice, type Quote } from "./pricing";
 import type { EmailMessage } from "./email";
+import type { PaymentOrder } from "./payments/types";
 
 const escape = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -178,6 +179,48 @@ export function reviewToHotel(r: ReviewEmailData): Omit<EmailMessage, "to"> {
         ["Room / villa", r.stayName],
         ["Booking reference", r.bookingReference],
       ],
+    ),
+  };
+}
+
+// ---------- Payments ----------
+
+const usd = (cents: number) => `USD ${(cents / 100).toFixed(2)}`;
+
+function paymentRows(order: PaymentOrder, transactionId: string): Row[] {
+  return [
+    ["Booking reference", order.reference],
+    ["Advance paid (50%)", usd(order.amountCents)],
+    ["Booking total", usd(order.totalCents)],
+    ["Balance due on arrival", usd(order.totalCents - order.amountCents)],
+    ["Room / villa", order.stayName],
+    ["Check-in", order.checkIn],
+    ["Check-out", order.checkOut],
+    ["Transaction ID", transactionId],
+  ];
+}
+
+export function paymentToHotel(order: PaymentOrder, gateway: string, transactionId: string): Omit<EmailMessage, "to"> {
+  return {
+    subject: `Advance received for ${order.reference}: ${usd(order.amountCents)}`,
+    replyTo: order.guestEmail,
+    ...compose(
+      "Advance payment received",
+      `The 50% advance for booking ${order.reference} was paid online through the ${gateway}. Please confirm the reservation with the guest.`,
+      [...paymentRows(order, transactionId), ["Guest", order.guestName], ["Email", order.guestEmail], ["Phone", order.guestPhone]],
+    ),
+  };
+}
+
+export function paymentReceiptToGuest(order: PaymentOrder, transactionId: string): Omit<EmailMessage, "to"> {
+  return {
+    subject: `Payment receipt for ${order.reference} | ${site.name}`,
+    replyTo: site.bookingEmail,
+    ...compose(
+      `Thank you, ${order.guestName.split(" ")[0]}!`,
+      "We have received your 50% advance payment. The remaining balance is settled on arrival.",
+      paymentRows(order, transactionId),
+      `Questions? Call or WhatsApp ${site.phone}, or reply to this email.`,
     ),
   };
 }
