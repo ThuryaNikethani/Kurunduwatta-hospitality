@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { site } from "@/lib/site";
 import { trackEvent } from "@/lib/analytics";
 
@@ -8,6 +9,7 @@ const message = "Hello Kurunduwatta Villa & Cottages, I'd like to ask about a st
 
 // Floating "Chat on WhatsApp" button shown on every page.
 export default function WhatsAppButton() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   // Desktop: fade in shortly after load. Phones: appear once the visitor scrolls
@@ -27,6 +29,8 @@ export default function WhatsAppButton() {
       window.removeEventListener("resize", update);
     };
   }, []);
+
+  if (pathname.startsWith("/admin")) return null; // not on staff pages
 
   return (
     <a
