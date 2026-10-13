@@ -17,7 +17,8 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 // Where the guest lands after the payment gateway: paid, failed or cancelled.
 export default async function PaymentResultPage({ searchParams }: Props) {
   const query = await searchParams;
-  const result = readResult(first(query.r));
+  const token = first(query.r);
+  const result = readResult(token);
   const status = result?.status ?? (first(query.status) === "cancelled" ? "cancelled" : null);
 
   const copy = {
@@ -44,6 +45,12 @@ export default async function PaymentResultPage({ searchParams }: Props) {
                 <dt className="text-muted">{result.status === "paid" ? "Advance paid" : "Advance due"}</dt>
                 <dd>{usd(result.amountCents)}</dd>
               </div>
+              {result.receipt && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Transaction ID</dt>
+                  <dd>{result.receipt.transactionId}</dd>
+                </div>
+              )}
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">Status</dt>
                 <dd className={result.status === "paid" ? "text-leaf-deep" : "text-amber-deep"}>
@@ -55,9 +62,23 @@ export default async function PaymentResultPage({ searchParams }: Props) {
         )}
 
         {result?.status === "paid" && (
-          <p className="mt-8 text-muted">
-            We&apos;ve emailed your payment receipt. The remaining balance is settled on arrival.
-          </p>
+          <>
+            {result.receipt && token && (
+              <a
+                href={`/api/payments/receipt?r=${encodeURIComponent(token)}`}
+                download={`Kurunduwatta-Receipt-${result.reference}.pdf`}
+                className="mt-8 inline-flex items-center gap-3 bg-amber px-8 py-4 text-sm uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber-light"
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Download receipt (PDF)
+              </a>
+            )}
+            <p className="mt-6 text-muted">
+              We&apos;ve also emailed your payment receipt. The remaining balance is settled on arrival.
+            </p>
+          </>
         )}
 
         {result && result.status !== "paid" && result.retry && (
