@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { BookingError, createBooking, type BookingRequest } from "@/lib/booking";
+import { BookingError, type BookingRequest } from "@/lib/booking";
+import { createBooking } from "@/lib/reservations";
 import { getExperiences, getExtras, getOffers, getStay } from "@/lib/cms";
 import { inbox, sendEmail } from "@/lib/email";
 import { bookingToGuest, bookingToHotel, type BookingEmailData } from "@/lib/email-templates";
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const confirmation = await createBooking(body);
+    const { stayName, ...confirmation } = await createBooking(body);
     const [stay, extras, experiences, offers] = await Promise.all([
       getStay(body.staySlug),
       getExtras(),
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
 
     const data: BookingEmailData = {
       reference: confirmation.reference,
-      stayName: stay?.name ?? body.staySlug,
+      stayName: stay?.name ?? stayName,
       checkIn: body.checkIn,
       checkOut: body.checkOut,
       adults: body.adults,
