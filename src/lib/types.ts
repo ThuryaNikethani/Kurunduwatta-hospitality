@@ -5,6 +5,9 @@ export type Media = {
   alt: string;
 };
 
+export const mealPlans = ["RO", "BB", "HB", "FB"] as const;
+export type MealPlan = (typeof mealPlans)[number];
+
 export type Stay = {
   slug: string;
   name: string;
@@ -15,7 +18,8 @@ export type Stay = {
   size: string;
   bed: string;
   view: string;
-  priceFrom: number;
+  priceFrom: number; // Bed & Breakfast rate, shown as the "from" price
+  rates: Record<MealPlan, number>; // nightly rate for each meal plan
   amenities: string[];
   image: Media;
 };
@@ -27,7 +31,8 @@ export type Experience = {
   description: string;
   duration: string;
   price: string;
-  priceFrom: number; // per person, used for booking totals
+  priceFrom: number; // per person (or per unit, see below), used for booking totals
+  perUnit?: string; // priced per kayak / boat / bike instead of per person, e.g. "kayak"
   includes: string[];
   image: Media;
 };
@@ -85,6 +90,7 @@ export type Extra = {
   description: string;
   price: number;
   unit: "stay" | "person-night";
+  freeOnFullBoard?: boolean; // complimentary for Full Board guests
 };
 
 export const galleryCategories = ["Stay", "Dining", "Wellness", "Tea", "Activities"] as const;
