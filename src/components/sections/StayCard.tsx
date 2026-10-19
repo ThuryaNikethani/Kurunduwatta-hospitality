@@ -7,7 +7,7 @@ export default function StayCard({ stay }: { stay: Stay }) {
     <Link href={`/stay/${stay.slug}`} className="group block">
       <div className="overflow-hidden">
         <div className="transition-transform duration-700 group-hover:scale-105">
-          <MediaPlaceholder label={stay.image.alt} className="aspect-[3/4]" />
+          <MediaPlaceholder label={stay.image.alt} src={stay.image.src} className="aspect-[3/4]" sizes="(min-width: 768px) 33vw, 100vw" />
         </div>
       </div>
       <p className="eyebrow mt-5">{stay.category} · up to {stay.guests} guest{stay.guests === 1 ? "" : "s"}</p>
