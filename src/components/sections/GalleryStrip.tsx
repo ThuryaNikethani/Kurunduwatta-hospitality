@@ -5,6 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
+import { gallery } from "@/data/placeholder";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -51,7 +52,13 @@ export default function GalleryStrip() {
             <p className="mt-4 text-cream/60">Scroll to wander through the estate.</p>
           </div>
           {photos.map((label) => (
-            <MediaPlaceholder key={label} label={label} className="aspect-[3/4] h-[60svh] shrink-0" />
+            <MediaPlaceholder
+              key={label}
+              label={label}
+              src={gallery.find((photo) => photo.label === label)?.src} // same photo as on the Gallery page
+              className="aspect-[3/4] h-[60svh] shrink-0"
+              sizes="45svh"
+            />
           ))}
         </div>
       </div>
