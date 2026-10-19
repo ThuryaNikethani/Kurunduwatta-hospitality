@@ -95,10 +95,18 @@ export const stays: Stay[] = [
     rates: { RO: 200, BB: 225, HB: 250, FB: 275 },
     amenities: roomAmenities,
     image: { src: "/images/stays/double-room-bed.jpg", alt: "Double Room with a four-poster bed" },
-    photos: [
-      { src: "/images/stays/double-room-bathroom.jpg", alt: "Double Room bathroom with shower and bathtub" },
-      { src: "/images/stays/double-room-veranda.jpg", alt: "Veranda with dining tables and a mountain view" },
-      { src: "/images/stays/double-room-kitchenette.jpg", alt: "Wardrobes and kitchenette" },
+    // Two double rooms in the villa, booked as one room type: photos for each.
+    rooms: [
+      { name: "Room 01", image: image("Room 01: bedroom") },
+      {
+        name: "Room 02",
+        image: { src: "/images/stays/double-room-bed.jpg", alt: "Room 02 with a four-poster bed" },
+        photos: [
+          { src: "/images/stays/double-room-bathroom.jpg", alt: "Room 02 bathroom with shower and bathtub" },
+          { src: "/images/stays/double-room-veranda.jpg", alt: "Veranda with dining tables and a mountain view" },
+          { src: "/images/stays/double-room-kitchenette.jpg", alt: "Room 02 wardrobes and kitchenette" },
+        ],
+      },
     ],
   },
   {
