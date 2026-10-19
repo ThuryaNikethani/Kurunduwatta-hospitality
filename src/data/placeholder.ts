@@ -255,7 +255,7 @@ export const experiences: Experience[] = [
     price: "Free for all villa guests",
     priceFrom: 0,
     includes: ["Tea Factory visit", "Tea production process", "Tea tasting", "Tea purchasing"],
-    image: image("Athukorala Tea Factory"),
+    image: { src: "/images/gallery/tea-factory.jpg", alt: "Athukorala Tea Factory" },
   },
   {
     slug: "high-tea",
@@ -618,7 +618,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "The tea garden", category: "Tea", tall: true },
   { label: "Kurunduwatta Villa", category: "Stay", src: "/images/stays/full-villa-exterior.jpg" },
   { label: "Swimming pool", category: "Wellness", src: "/images/gallery/swimming-pool.jpg" },
-  { label: "Athukorala Tea Factory", category: "Tea", tall: true },
+  { label: "Athukorala Tea Factory", category: "Tea", tall: true, src: "/images/gallery/tea-factory.jpg" },
   { label: "Garden cottages", category: "Stay" },
   { label: "Ayurveda spa", category: "Wellness" },
   { label: "Sri Lankan rice & curry", category: "Dining", tall: true },
