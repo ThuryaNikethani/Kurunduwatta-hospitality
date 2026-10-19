@@ -119,8 +119,17 @@ export default async function StayDetailPage({ params }: Props) {
 }
 
 // Large main photo with the other photos beside it. A third extra photo stacks
-// beside the main photo; any more continue underneath. Missing photos show placeholders.
+// beside the main photo; any more continue underneath. Missing photos show placeholders,
+// except in a section with real photos and only one extra, which shows just the two.
 function PhotoGrid({ image, photos, fallbackLabel }: { image: Media; photos?: Media[]; fallbackLabel: string }) {
+  if (image.src && photos?.length === 1) {
+    return (
+      <div className="grid gap-4 md:grid-cols-3">
+        <MediaPlaceholder label={image.alt} src={image.src} className="aspect-[4/3] md:col-span-2" sizes="(min-width: 768px) 66vw, 100vw" />
+        <MediaPlaceholder label={photos[0].alt} src={photos[0].src} className="aspect-[4/3] md:aspect-auto" sizes="(min-width: 768px) 33vw, 100vw" />
+      </div>
+    );
+  }
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <MediaPlaceholder
