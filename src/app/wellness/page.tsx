@@ -25,7 +25,11 @@ export default async function WellnessPage() {
         sections={[
           { title: "Spa & Ayurveda", note: "Relax with traditional Ayurvedic treatments and herbal oils in the calm of the tea garden." },
           { title: "Swimming Pool", note: "Cool off in the swimming pool, surrounded by the tea garden." },
-          { title: "Gym", note: "Free of charge for Full Board guests; USD 6 per person per day for Room Only, Bed & Breakfast and Half Board guests." },
+          {
+            title: "Gym",
+            note: "Free of charge for Full Board guests; USD 6 per person per day for Room Only, Bed & Breakfast and Half Board guests.",
+            src: "/images/gallery/gym.jpg",
+          },
           { title: "Tennis, Badminton & Billiards", note: "Tennis court, badminton and a pool table. Book your time through Reception." },
         ]}
       />
