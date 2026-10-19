@@ -48,11 +48,15 @@ export default async function StayDetailPage({ params }: Props) {
         <MediaPlaceholder
           label={stay.image.src ? stay.image.alt : `${stay.name}: bedroom`}
           src={stay.image.src}
-          className="aspect-[4/3] md:col-span-2 md:row-span-2 md:aspect-auto"
+          className={`aspect-[4/3] md:col-span-2 md:aspect-auto ${(stay.photos?.length ?? 0) >= 3 ? "md:row-span-3" : "md:row-span-2"}`}
           sizes="(min-width: 768px) 66vw, 100vw"
         />
         <MediaPlaceholder label={stay.photos?.[0]?.alt ?? "Bathroom"} src={stay.photos?.[0]?.src} sizes="(min-width: 768px) 33vw, 100vw" />
         <MediaPlaceholder label={stay.photos?.[1]?.alt ?? "View"} src={stay.photos?.[1]?.src} sizes="(min-width: 768px) 33vw, 100vw" />
+        {/* A third extra photo stacks beside the main photo; any more continue underneath */}
+        {stay.photos?.slice(2).map((photo) => (
+          <MediaPlaceholder key={photo.src} label={photo.alt} src={photo.src} sizes="(min-width: 768px) 33vw, 100vw" />
+        ))}
       </Container>
 
       <Container className="grid gap-16 pb-24 md:grid-cols-3">
