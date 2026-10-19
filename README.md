@@ -144,6 +144,7 @@ Every booking is saved in a database and real availability is checked before a b
 - **Staff admin** (`/admin`, password `ADMIN_PASSWORD`): list of bookings (upcoming / past / all) with Confirm, Mark advance paid, Cancel and Reopen, plus an **occupancy calendar** per night. Card payments are marked paid automatically.
 - **Phone / WhatsApp / walk-in bookings** (`/admin/new`): staff must add bookings taken outside the website, so the website can't sell the same room. The price is filled in from the website rates unless a total is typed.
 - **Block dates** (`/admin/new?mode=block`): close a room or the whole villa (maintenance, private use). Blocks show hatched in the occupancy calendar and can be removed again.
+- **Guest emails on Confirm / Cancel:** confirming a booking emails the guest a confirmation (dates, check-in time, meal plan, amounts, address and map, plus a pay link if the advance is unpaid); cancelling emails a cancellation. Untick "Email the guest" to skip it.
 - **Card payment link:** a button on each unpaid booking creates a 48-hour payment link to copy or send on WhatsApp.
 
 **Database:** in local development a built-in PostgreSQL (PGlite) stores data in `./.data/pglite` (git-ignored). For production set `DATABASE_URL` to a hosted PostgreSQL (e.g. Neon or Supabase); the tables are created automatically.
