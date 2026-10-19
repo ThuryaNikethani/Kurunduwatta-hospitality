@@ -1,15 +1,20 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin-auth";
 import { BookingError } from "@/lib/booking";
-import { updateBooking, type AdminAction } from "@/lib/reservations";
+import { getStay } from "@/lib/cms";
+import { sendEmail } from "@/lib/email";
+import { bookingCancelledToGuest, bookingConfirmedToGuest } from "@/lib/email-templates";
+import { paymentOfferForBooking, payUrl, siteOrigin } from "@/lib/payments";
+import { getBooking, updateBooking, type AdminAction } from "@/lib/reservations";
 
 const actions: AdminAction[] = ["confirm", "cancel", "mark-paid", "reopen"];
 
-// POST /api/admin/bookings { reference, action, notes? } - staff actions on a booking.
+// POST /api/admin/bookings { reference, action, notes?, notifyGuest? } - staff actions on a booking.
+// Confirming or cancelling also emails the guest, unless notifyGuest is false.
 export async function POST(request: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
 
-  let body: { reference?: string; action?: AdminAction; notes?: string };
+  let body: { reference?: string; action?: AdminAction; notes?: string; notifyGuest?: boolean };
   try {
     body = await request.json();
   } catch {
@@ -21,10 +26,46 @@ export async function POST(request: Request) {
 
   try {
     await updateBooking(body.reference, body.action, body.notes);
-    return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof BookingError) return NextResponse.json({ error: error.message }, { status: 409 });
     console.error("Admin update failed", error);
     return NextResponse.json({ error: "Couldn't update the booking." }, { status: 500 });
   }
+
+  // The booking is updated either way; an email problem is only reported back to staff.
+  let emailed: string | null = null;
+  let emailError: string | null = null;
+  if ((body.action === "confirm" || body.action === "cancel") && body.notifyGuest !== false) {
+    try {
+      const b = await getBooking(body.reference);
+      if (b && b.kind === "booking" && b.guestEmail) {
+        const stayName = (await getStay(b.staySlug))?.name ?? b.staySlug;
+        const data = {
+          reference: b.reference,
+          guestName: b.guestName,
+          stayName,
+          checkIn: b.checkIn,
+          checkOut: b.checkOut,
+          adults: b.adults,
+          children: b.children,
+          mealPlan: b.mealPlan,
+          totalCents: b.totalCents,
+          advanceCents: b.advanceCents,
+          advancePaid: b.paymentStatus === "paid",
+          payUrl:
+            b.paymentStatus === "unpaid" && b.totalCents > 0
+              ? payUrl(siteOrigin(request), paymentOfferForBooking(b, stayName))
+              : undefined,
+        };
+        const message = body.action === "confirm" ? bookingConfirmedToGuest(data) : bookingCancelledToGuest(data);
+        await sendEmail({ to: b.guestEmail, ...message });
+        emailed = b.guestEmail;
+      }
+    } catch (error) {
+      console.error("Status email to guest failed", error);
+      emailError = "Saved, but the email to the guest couldn't be sent. Please contact them directly.";
+    }
+  }
+
+  return NextResponse.json({ ok: true, emailed, emailError });
 }
