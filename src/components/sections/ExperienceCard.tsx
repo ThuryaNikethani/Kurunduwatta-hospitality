@@ -7,7 +7,7 @@ export default function ExperienceCard({ experience }: { experience: Experience 
     <Link href={`/experiences/${experience.slug}`} className="group block">
       <div className="overflow-hidden">
         <div className="transition-transform duration-700 group-hover:scale-105">
-          <MediaPlaceholder label={experience.image.alt} />
+          <MediaPlaceholder label={experience.image.alt} src={experience.image.src} sizes="(min-width: 768px) 33vw, 100vw" />
         </div>
       </div>
       <p className="eyebrow mt-5">{experience.duration}</p>
