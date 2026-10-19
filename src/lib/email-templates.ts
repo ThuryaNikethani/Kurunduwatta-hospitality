@@ -250,3 +250,81 @@ export function paymentReceiptToGuest(order: PaymentOrder, transactionId: string
     ),
   };
 }
+
+// ---------- Booking status changes (sent when staff confirm or cancel in /admin) ----------
+
+export type BookingStatusEmailData = {
+  reference: string;
+  guestName: string;
+  stayName: string;
+  checkIn: string;
+  checkOut: string;
+  adults: number;
+  children: number;
+  mealPlan: keyof typeof mealPlanLabels;
+  totalCents: number;
+  advanceCents: number;
+  advancePaid: boolean;
+  payUrl?: string; // card payment link while the advance is unpaid
+};
+
+const nightsOf = (checkIn: string, checkOut: string) =>
+  Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86_400_000);
+
+export function bookingConfirmedToGuest(b: BookingStatusEmailData): Omit<EmailMessage, "to"> {
+  const first = b.guestName.trim().split(/\s+/)[0] || "there";
+  return {
+    subject: `Your booking ${b.reference} is confirmed | ${site.name}`,
+    replyTo: site.bookingEmail,
+    ...compose(
+      `Your booking is confirmed, ${first}!`,
+      `We look forward to welcoming you to ${site.name}. Here are your booking details.`,
+      [
+        ["Reference", b.reference],
+        ["Room / villa", b.stayName],
+        ["Check-in", `${b.checkIn}, from ${site.checkIn}`],
+        ["Check-out", `${b.checkOut}, by ${site.checkOut}`],
+        ["Nights", nightsOf(b.checkIn, b.checkOut)],
+        ["Guests", `${b.adults} adult(s)${b.children ? `, ${b.children} child(ren)` : ""}`],
+        ["Meal plan", mealPlanLabels[b.mealPlan] ?? b.mealPlan],
+        ["Booking total", usd(b.totalCents)],
+        [
+          "50% advance",
+          b.advancePaid ? `${usd(b.advanceCents)} received, thank you` : `${usd(b.advanceCents)} still to pay`,
+        ],
+        ["Balance due on arrival", usd(b.totalCents - b.advanceCents)],
+        ["Address", site.location],
+        ["Map", site.googleReview],
+        ["Free for you", "A visit to the Athukorala Tea Factory with tea tasting. Ask at Reception."],
+      ],
+      `Questions or a change of plans? Call or WhatsApp ${site.phone}, or reply to this email.`,
+      !b.advancePaid && b.payUrl
+        ? {
+            label: `Pay your ${usd(b.advanceCents)} advance`,
+            url: b.payUrl,
+            note: "Paying the advance secures your reservation. This secure link is valid for 48 hours.",
+          }
+        : undefined,
+    ),
+  };
+}
+
+export function bookingCancelledToGuest(b: BookingStatusEmailData): Omit<EmailMessage, "to"> {
+  const first = b.guestName.trim().split(/\s+/)[0] || "there";
+  return {
+    subject: `Your booking ${b.reference} has been cancelled | ${site.name}`,
+    replyTo: site.bookingEmail,
+    ...compose(
+      `Booking cancelled`,
+      `Dear ${first}, your booking below has been cancelled. If you didn't expect this, or would like to choose other dates, please contact us and we'll be happy to help.`,
+      [
+        ["Reference", b.reference],
+        ["Room / villa", b.stayName],
+        ["Check-in", b.checkIn],
+        ["Check-out", b.checkOut],
+        ["Advance paid", b.advancePaid ? `${usd(b.advanceCents)} (our team will contact you about it)` : "None"],
+      ],
+      `Call or WhatsApp ${site.phone}, or reply to this email.`,
+    ),
+  };
+}
