@@ -64,7 +64,15 @@ export const stays: Stay[] = [
     priceFrom: 275,
     rates: { RO: 250, BB: 275, HB: 300, FB: 325 },
     amenities: roomAmenities,
-    image: image("Double Suite Room"),
+    image: { src: "/images/stays/suite-bedroom.jpg", alt: "Double Suite Room with a four-poster bed and sofa" },
+    photos: [
+      { src: "/images/stays/suite-bathtub.jpg", alt: "Suite bathroom with a bathtub and forest view" },
+      { src: "/images/stays/suite-lounge.jpg", alt: "Suite lounge with TV and balcony doors" },
+      { src: "/images/stays/suite-pool-view.jpg", alt: "View over the pool and the forest" },
+      { src: "/images/stays/suite-wardrobes-kitchenette.jpg", alt: "Suite wardrobes and kitchenette" },
+      { src: "/images/stays/suite-double-washbasins.jpg", alt: "Suite bathroom with two washbasins" },
+      { src: "/images/stays/suite-garden-waterfall.jpg", alt: "Garden waterfall below the villa" },
+    ],
   },
   {
     slug: "cottage-01-02-double",
