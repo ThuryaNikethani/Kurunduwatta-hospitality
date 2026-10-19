@@ -179,6 +179,7 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                       paymentStatus={b.paymentStatus}
                       holdExpired={b.holdExpired}
                       guestPhone={b.guestPhone}
+                      guestEmail={b.guestEmail}
                     />
                   </div>
                 </article>
