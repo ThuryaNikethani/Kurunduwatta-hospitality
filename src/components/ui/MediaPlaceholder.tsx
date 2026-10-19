@@ -1,11 +1,24 @@
-// Stand-in for real photography until images are uploaded to Cloudinary.
+import Image from "next/image";
+
+// Shows the real photo when `src` is set; otherwise a stand-in until photos are added.
 export default function MediaPlaceholder({
   label,
   className = "aspect-[4/3]",
+  src,
+  sizes = "(min-width: 768px) 50vw, 100vw",
 }: {
   label: string;
   className?: string;
+  src?: string;
+  sizes?: string;
 }) {
+  if (src) {
+    return (
+      <div className={`relative overflow-hidden bg-mist ${className}`}>
+        <Image src={src} alt={label} fill sizes={sizes} className="object-cover" />
+      </div>
+    );
+  }
   return (
     <div className={`leaf-pattern relative flex items-end overflow-hidden p-5 ${className}`}>
       <svg viewBox="0 0 100 100" className="absolute -right-6 -top-6 w-1/2 text-leaf/25" aria-hidden>
