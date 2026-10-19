@@ -1,8 +1,9 @@
 // Room inventory: which physical rooms each bookable option uses.
 // Used to work out availability (safe to import in the browser).
 //
-// - Kurunduwatta Villa has 4 rooms. Booking the Full Villa uses all of them;
-//   booking a single room blocks the Full Villa for those nights.
+// - Kurunduwatta Villa has 4 rooms: 1 Single, 2 Double and 1 Double Suite room.
+//   Booking the Full Villa (up to 8 guests) uses all of them; booking any villa
+//   room blocks the Full Villa for those nights.
 // - The 4 garden cottages are two pools: Cottages 01 & 02 and Cottages 03 & 04.
 //   Each cottage can be booked as a double, triple or family room.
 
@@ -10,16 +11,16 @@ export type Resource = { id: string; label: string; units: number };
 
 export const resources: Resource[] = [
   { id: "villa-single", label: "Villa: Single Room", units: 1 },
-  { id: "villa-double", label: "Villa: Double Room", units: 1 },
+  { id: "villa-double", label: "Villa: Double Rooms", units: 2 },
   { id: "villa-suite", label: "Villa: Double Suite Room", units: 1 },
-  { id: "villa-room-4", label: "Villa: 4th room (to confirm)", units: 1 }, // only sold as part of the Full Villa
   { id: "cottages-01-02", label: "Cottages 01 & 02", units: 2 },
   { id: "cottages-03-04", label: "Cottages 03 & 04", units: 2 },
 ];
 
-// Resources (1 unit each) used by each stay option.
+// Resources used by each stay option: one unit per entry, so the Full Villa
+// lists "villa-double" twice because it takes both Double Rooms.
 export const stayResources: Record<string, string[]> = {
-  "full-villa": ["villa-single", "villa-double", "villa-suite", "villa-room-4"],
+  "full-villa": ["villa-single", "villa-double", "villa-double", "villa-suite"],
   "villa-single-room": ["villa-single"],
   "villa-double-room": ["villa-double"],
   "villa-double-suite": ["villa-suite"],
@@ -60,11 +61,13 @@ export function usageByNight(bookings: BookedStay[]): Map<string, Map<string, nu
   return usage;
 }
 
-// True when every resource the stay needs still has a free unit that night.
+// True when every resource the stay needs still has enough free units that night.
 export function isNightFree(staySlug: string, night: string, usage: Map<string, Map<string, number>>) {
   const used = usage.get(night);
-  return (stayResources[staySlug] ?? []).every((id) => {
+  const needs = stayResources[staySlug] ?? [];
+  return needs.every((id) => {
     const capacity = resources.find((r) => r.id === id)?.units ?? 0;
-    return (used?.get(id) ?? 0) < capacity;
+    const needed = needs.filter((n) => n === id).length;
+    return (used?.get(id) ?? 0) + needed <= capacity;
   });
 }
