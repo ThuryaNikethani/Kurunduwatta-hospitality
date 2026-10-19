@@ -11,6 +11,7 @@ type Props = {
   holdExpired: boolean;
   isBlock?: boolean;
   guestPhone?: string;
+  guestEmail?: string;
 };
 
 const confirmText: Partial<Record<AdminAction, string>> = {
@@ -20,11 +21,14 @@ const confirmText: Partial<Record<AdminAction, string>> = {
 const waNumber = (phone: string) => phone.replace(/[^\d]/g, "");
 
 // Confirm / Mark paid / Cancel / Reopen buttons for one booking.
-export default function BookingActions({ reference, status, paymentStatus, holdExpired, isBlock = false, guestPhone = "" }: Props) {
+export default function BookingActions({ reference, status, paymentStatus, holdExpired, isBlock = false, guestPhone = "", guestEmail = "" }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState<AdminAction | "link" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<{ url: string; amountCents: number; copied: boolean } | null>(null);
+  const [notifyGuest, setNotifyGuest] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
+  const canEmail = !isBlock && Boolean(guestEmail);
 
   // A fresh 48-hour card payment link for the guest's 50% advance.
   async function paymentLink() {
@@ -48,13 +52,18 @@ export default function BookingActions({ reference, status, paymentStatus, holdE
     if (question && !window.confirm(question)) return;
     setBusy(action);
     setError(null);
+    setNotice(null);
     const res = await fetch("/api/admin/bookings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reference, action }),
+      body: JSON.stringify({ reference, action, notifyGuest: canEmail && notifyGuest }),
     });
-    if (res.ok) router.refresh();
-    else setError((await res.json()).error ?? "Couldn't update the booking.");
+    const data = await res.json();
+    if (res.ok) {
+      if (data.emailError) setError(data.emailError);
+      else if (data.emailed) setNotice(`${action === "confirm" ? "Confirmation" : "Cancellation"} emailed to ${data.emailed}`);
+      router.refresh();
+    } else setError(data.error ?? "Couldn't update the booking.");
     setBusy(null);
   }
 
@@ -101,6 +110,13 @@ export default function BookingActions({ reference, status, paymentStatus, holdE
           )}
         </div>
       )}
+      {canEmail && status !== "cancelled" && (
+        <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-xs text-muted">
+          <input type="checkbox" checked={notifyGuest} onChange={(e) => setNotifyGuest(e.target.checked)} className="h-3.5 w-3.5 accent-[#5f7d14]" />
+          Email the guest when I confirm or cancel
+        </label>
+      )}
+      {notice && <p className="mt-2 text-xs text-leaf-deep">✓ {notice}</p>}
       {error && <p role="alert" className="mt-2 text-xs text-amber-deep">{error}</p>}
     </div>
   );
