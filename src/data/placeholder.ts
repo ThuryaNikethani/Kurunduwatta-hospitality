@@ -628,7 +628,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Double Suite Room", category: "Stay", tall: true },
   { label: "Horse riding", category: "Activities" },
   { label: "High Tea", category: "Dining" },
-  { label: "Gym & tennis court", category: "Wellness" },
+  { label: "Gym & tennis court", category: "Wellness", src: "/images/gallery/gym-cardio.jpg" },
   { label: "ATV ride", category: "Activities", tall: true },
 ];
 
