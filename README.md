@@ -137,7 +137,7 @@ Emails to the villa have **reply-to** set to the guest, so the team can just pre
 
 Every booking is saved in a database and real availability is checked before a booking is accepted.
 
-- **Room inventory** (`src/lib/inventory.ts`): the Full Villa uses all 4 villa rooms, so it conflicts with the Single, Double and Double Suite rooms. Cottages 01 & 02 and 03 & 04 are two pools of 2 cottages each.
+- **Room inventory** (`src/lib/inventory.ts`): the villa has 4 rooms (1 Single, 2 Double, 1 Double Suite). The Full Villa uses all 4, so it conflicts with every villa room booking, and two Double Rooms can be booked separately on the same night. Cottages 01 & 02 and 03 & 04 are two pools of 2 cottages each.
 - **Which bookings block dates:** confirmed bookings, bookings with a paid advance, and new requests for **48 hours** (while the team reviews them). Cancelled bookings never block.
 - **No double bookings:** the availability check and the save run in one locked database transaction (`src/lib/reservations.ts`).
 - **Guests:** booking step 2 shows "Booked for your dates"; each room page has an **availability calendar** (`/api/availability/calendar`) with "Book these dates".
