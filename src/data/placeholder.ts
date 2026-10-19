@@ -67,6 +67,11 @@ export const stays: Stay[] = [
           { src: "/images/stays/villa-living-hall.jpg", alt: "Living hall with high ceilings" },
         ],
       },
+      {
+        name: "Upstairs living room",
+        image: { src: "/images/stays/villa-upstairs-living.jpg", alt: "Upstairs living room with balcony doors" },
+        photos: [{ src: "/images/stays/villa-upstairs-living-above.jpg", alt: "Upstairs living room seen from the stairs" }],
+      },
     ],
   },
   {
