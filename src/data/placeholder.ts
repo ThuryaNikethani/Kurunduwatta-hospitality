@@ -612,7 +612,7 @@ export const faqs: Faq[] = [
 export const gallery: GalleryPhoto[] = [
   { label: "The tea garden", category: "Tea", tall: true },
   { label: "Kurunduwatta Villa", category: "Stay" },
-  { label: "Swimming pool", category: "Wellness" },
+  { label: "Swimming pool", category: "Wellness", src: "/images/gallery/swimming-pool.jpg" },
   { label: "Athukorala Tea Factory", category: "Tea", tall: true },
   { label: "Garden cottages", category: "Stay" },
   { label: "Ayurveda spa", category: "Wellness" },
