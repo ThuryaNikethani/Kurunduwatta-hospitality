@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStay, getStays } from "@/lib/cms";
 import { site } from "@/lib/site";
+import type { Media } from "@/lib/types";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
@@ -43,21 +44,21 @@ export default async function StayDetailPage({ params }: Props) {
     <>
       <PageHero eyebrow={stay.category} title={stay.name} intro={stay.summary} />
 
-      {/* Image gallery / 360° tour - to be added */}
-      <Container className="grid gap-4 py-16 md:grid-cols-3">
-        <MediaPlaceholder
-          label={stay.image.src ? stay.image.alt : `${stay.name}: bedroom`}
-          src={stay.image.src}
-          className={`aspect-[4/3] md:col-span-2 md:aspect-auto ${(stay.photos?.length ?? 0) >= 3 ? "md:row-span-3" : "md:row-span-2"}`}
-          sizes="(min-width: 768px) 66vw, 100vw"
-        />
-        <MediaPlaceholder label={stay.photos?.[0]?.alt ?? "Bathroom"} src={stay.photos?.[0]?.src} sizes="(min-width: 768px) 33vw, 100vw" />
-        <MediaPlaceholder label={stay.photos?.[1]?.alt ?? "View"} src={stay.photos?.[1]?.src} sizes="(min-width: 768px) 33vw, 100vw" />
-        {/* A third extra photo stacks beside the main photo; any more continue underneath */}
-        {stay.photos?.slice(2).map((photo) => (
-          <MediaPlaceholder key={photo.src} label={photo.alt} src={photo.src} sizes="(min-width: 768px) 33vw, 100vw" />
-        ))}
-      </Container>
+      {/* Photos - one set per room when the listing covers several rooms */}
+      {stay.rooms ? (
+        <Container className="space-y-14 py-16">
+          {stay.rooms.map((room) => (
+            <div key={room.name}>
+              <h2 className="mb-6 font-display text-3xl">{room.name}</h2>
+              <PhotoGrid image={room.image} photos={room.photos} fallbackLabel={`${room.name}: bedroom`} />
+            </div>
+          ))}
+        </Container>
+      ) : (
+        <Container className="py-16">
+          <PhotoGrid image={stay.image} photos={stay.photos} fallbackLabel={`${stay.name}: bedroom`} />
+        </Container>
+      )}
 
       <Container className="grid gap-16 pb-24 md:grid-cols-3">
         <div className="md:col-span-2">
@@ -114,5 +115,25 @@ export default async function StayDetailPage({ params }: Props) {
         </Container>
       </section>
     </>
+  );
+}
+
+// Large main photo with the other photos beside it. A third extra photo stacks
+// beside the main photo; any more continue underneath. Missing photos show placeholders.
+function PhotoGrid({ image, photos, fallbackLabel }: { image: Media; photos?: Media[]; fallbackLabel: string }) {
+  return (
+    <div className="grid gap-4 md:grid-cols-3">
+      <MediaPlaceholder
+        label={image.src ? image.alt : fallbackLabel}
+        src={image.src}
+        className={`aspect-[4/3] md:col-span-2 md:aspect-auto ${(photos?.length ?? 0) >= 3 ? "md:row-span-3" : "md:row-span-2"}`}
+        sizes="(min-width: 768px) 66vw, 100vw"
+      />
+      <MediaPlaceholder label={photos?.[0]?.alt ?? "Bathroom"} src={photos?.[0]?.src} sizes="(min-width: 768px) 33vw, 100vw" />
+      <MediaPlaceholder label={photos?.[1]?.alt ?? "View"} src={photos?.[1]?.src} sizes="(min-width: 768px) 33vw, 100vw" />
+      {photos?.slice(2).map((photo) => (
+        <MediaPlaceholder key={photo.src} label={photo.alt} src={photo.src} sizes="(min-width: 768px) 33vw, 100vw" />
+      ))}
+    </div>
   );
 }
