@@ -625,7 +625,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Kayaking & boat rides", category: "Activities" },
   { label: "Live BBQ night", category: "Dining" },
   { label: "Tea tasting", category: "Tea" },
-  { label: "Double Suite Room", category: "Stay", tall: true },
+  { label: "Double Suite Room", category: "Stay", tall: true, src: "/images/stays/suite-bedroom.jpg" },
   { label: "Horse riding", category: "Activities" },
   { label: "High Tea", category: "Dining" },
   { label: "Gym & tennis court", category: "Wellness", src: "/images/gallery/gym-cardio.jpg" },
