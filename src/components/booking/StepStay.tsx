@@ -61,7 +61,7 @@ export default function StepStay({
                 onChange={() => onSelect(stay.slug)}
                 className="sr-only"
               />
-              <MediaPlaceholder label={stay.image.alt} className="aspect-[4/3]" />
+              <MediaPlaceholder label={stay.image.alt} src={stay.image.src} className="aspect-[4/3]" sizes="180px" />
               <div className="flex flex-col">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
