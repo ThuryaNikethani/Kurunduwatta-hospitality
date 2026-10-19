@@ -21,7 +21,8 @@ export type Stay = {
   priceFrom: number; // Bed & Breakfast rate, shown as the "from" price
   rates: Record<MealPlan, number>; // nightly rate for each meal plan
   amenities: string[];
-  image: Media;
+  image: Media; // main photo (cards and the top of the room page)
+  photos?: Media[]; // more photos for the room page
 };
 
 export type Experience = {
