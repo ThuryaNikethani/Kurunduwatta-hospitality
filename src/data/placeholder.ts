@@ -46,9 +46,27 @@ export const stays: Stay[] = [
     rates: { RO: 600, BB: 700, HB: 800, FB: 900 },
     amenities: roomAmenities,
     image: { src: "/images/stays/full-villa-exterior.jpg", alt: "Kurunduwatta Villa" },
-    photos: [
-      { src: "/images/stays/full-villa-exterior-night.jpg", alt: "Kurunduwatta Villa at night" },
-      { src: "/images/stays/full-villa-entrance.jpg", alt: "Entrance to Kurunduwatta Villa at dusk" },
+    rooms: [
+      {
+        name: "The villa",
+        image: { src: "/images/stays/full-villa-exterior.jpg", alt: "Kurunduwatta Villa" },
+        photos: [
+          { src: "/images/stays/full-villa-exterior-night.jpg", alt: "Kurunduwatta Villa at night" },
+          { src: "/images/stays/full-villa-entrance.jpg", alt: "Entrance to Kurunduwatta Villa at dusk" },
+        ],
+      },
+      {
+        name: "Living & dining area",
+        image: { src: "/images/stays/villa-living-dining.jpg", alt: "Open living and dining area" },
+        photos: [
+          { src: "/images/stays/villa-living-pool-view.jpg", alt: "Living room and dining area overlooking the pool" },
+          { src: "/images/stays/villa-lounge.jpg", alt: "Lounge with garden windows" },
+          { src: "/images/stays/villa-reading-corner.jpg", alt: "Armchairs by the garden window" },
+          { src: "/images/stays/villa-sofas.jpg", alt: "Sofas in the living room" },
+          { src: "/images/stays/villa-dining-table.jpg", alt: "Dining table set for breakfast" },
+          { src: "/images/stays/villa-living-hall.jpg", alt: "Living hall with high ceilings" },
+        ],
+      },
     ],
   },
   {
