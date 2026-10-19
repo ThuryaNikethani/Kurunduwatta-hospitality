@@ -109,7 +109,7 @@ export const stays: Stay[] = [
     priceFrom: 200,
     rates: { RO: 175, BB: 200, HB: 225, FB: 250 },
     amenities: roomAmenities,
-    image: image("Single Room"),
+    image: { src: "/images/stays/single-room.jpg", alt: "Single Room with two separate single beds" },
   },
   {
     slug: "cottage-01-02-triple",
