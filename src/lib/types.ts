@@ -23,6 +23,7 @@ export type Stay = {
   amenities: string[];
   image: Media; // main photo (cards and the top of the room page)
   photos?: Media[]; // more photos for the room page
+  rooms?: { name: string; image: Media; photos?: Media[] }[]; // separate photo sets when the listing covers several rooms
 };
 
 export type Experience = {
