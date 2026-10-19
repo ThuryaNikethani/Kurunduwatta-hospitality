@@ -94,7 +94,7 @@ export const stays: Stay[] = [
     priceFrom: 225,
     rates: { RO: 200, BB: 225, HB: 250, FB: 275 },
     amenities: roomAmenities,
-    image: { src: "/images/stays/double-room.jpg", alt: "Double Room with a four-poster bed" },
+    image: { src: "/images/stays/double-room-bed.jpg", alt: "Double Room with a four-poster bed" },
     photos: [
       { src: "/images/stays/double-room-bathroom.jpg", alt: "Double Room bathroom with shower and bathtub" },
       { src: "/images/stays/double-room-veranda.jpg", alt: "Veranda with dining tables and a mountain view" },
