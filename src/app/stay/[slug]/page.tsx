@@ -25,7 +25,10 @@ export default async function StayDetailPage({ params }: Props) {
   const { slug } = await params;
   const stay = await getStay(slug);
   if (!stay) notFound();
-  const others = (await getStays()).filter((s) => s.slug !== slug).slice(0, 3);
+  // Villa pages suggest only other villa options, not the cottages.
+  const others = (await getStays())
+    .filter((s) => s.slug !== slug && (stay.category === "cottage" || s.category !== "cottage"))
+    .slice(0, 3);
 
   const details = [
     ["Guests", `Up to ${stay.guests}`],
