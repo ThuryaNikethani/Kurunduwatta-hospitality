@@ -98,6 +98,7 @@ export const stays: Stay[] = [
     photos: [
       { src: "/images/stays/double-room-bathroom.jpg", alt: "Double Room bathroom with shower and bathtub" },
       { src: "/images/stays/double-room-veranda.jpg", alt: "Veranda with dining tables and a mountain view" },
+      { src: "/images/stays/double-room-kitchenette.jpg", alt: "Wardrobes and kitchenette" },
     ],
   },
   {
