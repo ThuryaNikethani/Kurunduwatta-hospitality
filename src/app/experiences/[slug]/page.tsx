@@ -29,7 +29,7 @@ export default async function ExperienceDetailPage({ params }: Props) {
     <>
       <PageHero eyebrow={experience.duration} title={experience.title} intro={experience.summary} />
       <Container className="py-16">
-        <MediaPlaceholder label={experience.image.alt} className="aspect-[16/9]" />
+        <MediaPlaceholder label={experience.image.alt} src={experience.image.src} className="aspect-[16/9]" sizes="100vw" />
       </Container>
 
       <Container className="grid gap-16 pb-24 md:grid-cols-3">
