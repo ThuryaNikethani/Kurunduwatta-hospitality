@@ -97,7 +97,15 @@ export const stays: Stay[] = [
     image: { src: "/images/stays/double-room-bed.jpg", alt: "Double Room with a four-poster bed" },
     // Two double rooms in the villa, booked as one room type: photos for each.
     rooms: [
-      { name: "Room 01", image: image("Room 01: bedroom") },
+      {
+        name: "Room 01",
+        image: { src: "/images/stays/double-room-01-bed.jpg", alt: "Room 01 with a four-poster bed" },
+        photos: [
+          { src: "/images/stays/double-room-01-bathroom.jpg", alt: "Room 01 bathroom with shower and bathtub" },
+          { src: "/images/stays/double-room-01-kitchenette.jpg", alt: "Room 01 wardrobes and kitchenette" },
+          { src: "/images/stays/garden-waterfall.jpg", alt: "Garden waterfall near the villa" },
+        ],
+      },
       {
         name: "Room 02",
         image: { src: "/images/stays/double-room-bed.jpg", alt: "Room 02 with a four-poster bed" },
