@@ -11,7 +11,7 @@ export type Resource = { id: string; label: string; units: number };
 
 export const resources: Resource[] = [
   { id: "villa-single", label: "Villa: Single Room", units: 1 },
-  { id: "villa-double", label: "Villa: Double Rooms", units: 2 },
+  { id: "villa-double", label: "Villa: Double Rooms 01 & 02", units: 2 },
   { id: "villa-suite", label: "Villa: Double Suite Room", units: 1 },
   { id: "cottages-01-02", label: "Cottages 01 & 02", units: 2 },
   { id: "cottages-03-04", label: "Cottages 03 & 04", units: 2 },
