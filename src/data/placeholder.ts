@@ -46,7 +46,10 @@ export const stays: Stay[] = [
     rates: { RO: 600, BB: 700, HB: 800, FB: 900 },
     amenities: roomAmenities,
     image: { src: "/images/stays/full-villa-exterior.jpg", alt: "Kurunduwatta Villa" },
-    photos: [{ src: "/images/stays/full-villa-exterior-night.jpg", alt: "Kurunduwatta Villa at night" }],
+    photos: [
+      { src: "/images/stays/full-villa-exterior-night.jpg", alt: "Kurunduwatta Villa at night" },
+      { src: "/images/stays/full-villa-entrance.jpg", alt: "Entrance to Kurunduwatta Villa at dusk" },
+    ],
   },
   {
     slug: "villa-double-suite",
