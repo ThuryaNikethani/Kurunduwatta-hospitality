@@ -25,7 +25,7 @@ export default async function DiningPage() {
         sections={[
           { title: "Buffets", note: "For groups under 10: three breakfast buffets (USD 12 to 15), three lunch buffets (USD 10 to 18) and three dinner buffets (USD 18 to 22) per person." },
           { title: "Live BBQ Nights", note: "For groups of 10 or more: Classic Meat & Poultry (USD 22), Surf & Turf (USD 28) or the Grand Villa BBQ & Live Station (USD 35) per person." },
-          { title: "High Tea", note: "Ceylon Tea and tea-time treats in the tea garden. USD 10 per person." },
+          { title: "High Tea", note: "Ceylon Tea and tea-time treats in the tea garden. USD 10 per person.", src: "/images/gallery/high-tea.jpg" },
         ]}
       />
 
