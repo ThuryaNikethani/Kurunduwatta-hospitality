@@ -535,7 +535,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
   {
     category: "Snacks & Tea-Time Bites",
     items: [
-      { name: "Hot Butter Cuttlefish", description: "USD 12.00" },
+      { name: "Hot Butter Cuttlefish", description: "USD 12.00", image: "/images/gallery/hot-butter-cuttlefish.jpg" },
       { name: "Spicy Devilled Sausages", description: "USD 8.00" },
       { name: "Basket of French Fries", description: "USD 5.00" },
       { name: "Sri Lankan Fried Cassava Chips", description: "USD 5.00" },
@@ -626,6 +626,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Live BBQ night", category: "Dining", src: "/images/gallery/bbq-grill-night.jpg" },
   { label: "Sri Lankan seafood curry pot", category: "Dining", src: "/images/gallery/seafood-curry-pot.jpg" },
   { label: "Kothu roti", category: "Dining", src: "/images/gallery/kothu-roti.jpg" },
+  { label: "Hot butter cuttlefish", category: "Dining", src: "/images/gallery/hot-butter-cuttlefish.jpg" },
   { label: "Tea tasting", category: "Tea" },
   { label: "Double Suite Room", category: "Stay", tall: true, src: "/images/stays/suite-bedroom.jpg" },
   { label: "Horse riding", category: "Activities" },
