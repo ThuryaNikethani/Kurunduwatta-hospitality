@@ -71,6 +71,7 @@ export type Review = {
 export type MenuItem = {
   name: string;
   description: string;
+  image?: string; // optional dish photo, shown beside the item on the menu
 };
 
 export type Treatment = {
