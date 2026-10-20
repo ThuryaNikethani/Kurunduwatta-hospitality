@@ -462,7 +462,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
     category: "Sri Lankan Signature Dishes",
     items: [
       { name: "Traditional Sri Lankan Rice & Curry Set", description: "USD 12.00" },
-      { name: "Sri Lankan Seafood Curry Pot", description: "USD 15.00" },
+      { name: "Sri Lankan Seafood Curry Pot", description: "USD 15.00", image: "/images/gallery/seafood-curry-pot.jpg" },
       { name: "Devilled Dish", description: "USD 11.00" },
       { name: "Live Style Kothu Roti", description: "USD 9.00" },
       { name: "Pol Roti Platter", description: "USD 7.00" },
@@ -624,6 +624,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Sri Lankan rice & curry", category: "Dining", tall: true },
   { label: "Kayaking & boat rides", category: "Activities" },
   { label: "Live BBQ night", category: "Dining", src: "/images/gallery/bbq-grill-night.jpg" },
+  { label: "Sri Lankan seafood curry pot", category: "Dining", src: "/images/gallery/seafood-curry-pot.jpg" },
   { label: "Tea tasting", category: "Tea" },
   { label: "Double Suite Room", category: "Stay", tall: true, src: "/images/stays/suite-bedroom.jpg" },
   { label: "Horse riding", category: "Activities" },
