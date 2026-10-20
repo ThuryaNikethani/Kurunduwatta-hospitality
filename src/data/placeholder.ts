@@ -623,7 +623,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Ayurveda spa", category: "Wellness" },
   { label: "Sri Lankan rice & curry", category: "Dining", tall: true },
   { label: "Kayaking & boat rides", category: "Activities" },
-  { label: "Live BBQ night", category: "Dining" },
+  { label: "Live BBQ night", category: "Dining", src: "/images/gallery/bbq-grill-night.jpg" },
   { label: "Tea tasting", category: "Tea" },
   { label: "Double Suite Room", category: "Stay", tall: true, src: "/images/stays/suite-bedroom.jpg" },
   { label: "Horse riding", category: "Activities" },
