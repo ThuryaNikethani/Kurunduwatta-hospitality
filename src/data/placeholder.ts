@@ -266,7 +266,7 @@ export const experiences: Experience[] = [
     price: "From $10 per person",
     priceFrom: 10,
     includes: ["High Tea menu", "Ceylon Tea"],
-    image: image("High Tea"),
+    image: { src: "/images/gallery/high-tea.jpg", alt: "High Tea stand with sandwiches, scones and cakes" },
   },
   {
     slug: "kayaking",
@@ -627,7 +627,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Tea tasting", category: "Tea" },
   { label: "Double Suite Room", category: "Stay", tall: true, src: "/images/stays/suite-bedroom.jpg" },
   { label: "Horse riding", category: "Activities" },
-  { label: "High Tea", category: "Dining" },
+  { label: "High Tea", category: "Dining", src: "/images/gallery/high-tea.jpg" },
   { label: "Gym & tennis court", category: "Wellness", src: "/images/gallery/gym-cardio.jpg" },
   { label: "ATV ride", category: "Activities", tall: true },
 ];
