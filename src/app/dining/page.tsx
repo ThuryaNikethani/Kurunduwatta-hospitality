@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { getMenu } from "@/lib/cms";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
@@ -39,9 +40,16 @@ export default async function DiningPage() {
                 <h3 className="border-b border-forest/15 pb-4 font-display text-3xl text-leaf-deep">{section.category}</h3>
                 <ul className="mt-6 space-y-6">
                   {section.items.map((item) => (
-                    <li key={item.name}>
-                      <p className="font-medium">{item.name}</p>
-                      <p className="mt-1 text-sm text-muted">{item.description}</p>
+                    <li key={item.name} className="flex items-start gap-4">
+                      {item.image && (
+                        <div className="relative h-16 w-16 shrink-0 overflow-hidden bg-cream">
+                          <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" />
+                        </div>
+                      )}
+                      <div>
+                        <p className="font-medium">{item.name}</p>
+                        <p className="mt-1 text-sm text-muted">{item.description}</p>
+                      </div>
                     </li>
                   ))}
                 </ul>
