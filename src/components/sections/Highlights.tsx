@@ -11,6 +11,7 @@ const highlights = [
     text: "Buffets, live BBQ nights, High Tea and an à la carte menu, from traditional rice and curry and seafood curry pots to grills, pasta and Sri Lankan desserts.",
     href: "/dining",
     image: "Restaurant",
+    src: "/images/menu/seafood-curry.jpg",
   },
   {
     eyebrow: "Wellness",
@@ -28,7 +29,7 @@ export default function Highlights() {
         {highlights.map((item, i) => (
           <div key={item.href} className="grid items-center gap-12 md:grid-cols-2">
             <Reveal className={i % 2 ? "md:order-2" : ""}>
-              <MediaPlaceholder label={item.image} className="aspect-[4/5]" />
+              <MediaPlaceholder label={item.image} src={item.src} className="aspect-[4/5]" />
             </Reveal>
             <Reveal>
               <p className="eyebrow mb-4">{item.eyebrow}</p>
