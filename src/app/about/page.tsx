@@ -81,7 +81,7 @@ export default async function AboutPage() {
           {
             title: "The name Kurunduwatta",
             note: "The name reflects our connection with the land, nature and the rich heritage of Ceylon Tea. Here, nature, tradition and warm Sri Lankan hospitality come together.",
-            src: "/images/gallery/garden-cottage.jpg",
+            src: "/images/stays/garden-waterfall.jpg",
           },
           {
             title: "Our specialty",
