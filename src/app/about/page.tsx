@@ -55,13 +55,15 @@ export default async function AboutPage() {
 
       {/* Key facts */}
       <section className="bg-mist py-20">
-        <Container className="grid grid-cols-2 gap-px bg-forest/10 md:grid-cols-4">
-          {stats.map((s) => (
-            <Reveal key={s.label} className="bg-cream p-8">
-              <p className="font-display text-5xl text-leaf-deep">{s.value}</p>
-              <p className="mt-2 text-sm uppercase tracking-[0.15em] text-muted">{s.label}</p>
-            </Reveal>
-          ))}
+        <Container>
+          <div className="grid grid-cols-2 gap-px bg-forest/10 md:grid-cols-4">
+            {stats.map((s) => (
+              <Reveal key={s.label} className="bg-cream p-5 sm:p-8">
+                <p className="font-display text-4xl text-leaf-deep sm:text-5xl">{s.value}</p>
+                <p className="mt-2 text-xs uppercase tracking-[0.15em] text-muted sm:text-sm">{s.label}</p>
+              </Reveal>
+            ))}
+          </div>
         </Container>
       </section>
 
