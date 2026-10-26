@@ -620,7 +620,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Swimming pool", category: "Wellness", src: "/images/gallery/swimming-pool.jpg" },
   { label: "Athukorala Tea Factory", category: "Tea", tall: true, src: "/images/gallery/tea-factory.jpg" },
   { label: "Garden cottages", category: "Stay" },
-  { label: "Ayurveda spa", category: "Wellness" },
+  { label: "Ayurveda spa", category: "Wellness", src: "/images/gallery/ayurveda-oil.jpg" },
   { label: "Sri Lankan rice & curry", category: "Dining", tall: true },
   { label: "Kayaking & boat rides", category: "Activities" },
   { label: "Live BBQ night", category: "Dining", src: "/images/gallery/bbq-grill-night.jpg" },
