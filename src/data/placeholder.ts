@@ -619,7 +619,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Kurunduwatta Villa", category: "Stay", src: "/images/stays/full-villa-exterior.jpg" },
   { label: "Swimming pool", category: "Wellness", src: "/images/gallery/swimming-pool.jpg" },
   { label: "Athukorala Tea Factory", category: "Tea", tall: true, src: "/images/gallery/tea-factory.jpg" },
-  { label: "Garden cottages", category: "Stay" },
+  { label: "Garden cottages", category: "Stay", src: "/images/gallery/garden-cottage.jpg" },
   { label: "Ayurveda spa", category: "Wellness", src: "/images/gallery/ayurveda-oil.jpg" },
   { label: "Sri Lankan rice & curry", category: "Dining", tall: true, src: "/images/menu/rice-curry.jpg" },
   { label: "Kayaking & boat rides", category: "Activities", src: "/images/gallery/kayaking.jpg" },
