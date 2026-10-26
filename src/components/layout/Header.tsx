@@ -16,7 +16,7 @@ export default function Header() {
           <Image src="/images/logo.png" alt={site.name} width={160} height={84} priority className="h-12 w-auto md:h-14" />
         </Link>
 
-        <nav className="hidden gap-7 text-xs uppercase tracking-[0.18em] text-forest lg:flex">
+        <nav className="hidden gap-7 whitespace-nowrap text-xs uppercase tracking-[0.18em] text-forest xl:flex">
           {navigation.map((item) => (
             <Link key={item.href} href={item.href} className="transition-colors hover:text-amber-deep">
               {item.label}
@@ -25,10 +25,10 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-4">
-          <Link href="/booking" className="hidden bg-forest px-5 py-2.5 text-xs uppercase tracking-[0.2em] text-cream transition-colors hover:bg-moss md:inline-block">
+          <Link href="/booking" className="hidden whitespace-nowrap bg-forest px-5 py-2.5 text-xs uppercase tracking-[0.2em] text-cream transition-colors hover:bg-moss md:inline-block">
             Book Now
           </Link>
-          <button onClick={() => setOpen(!open)} className="text-xs uppercase tracking-[0.2em] text-forest lg:hidden" aria-expanded={open}>
+          <button onClick={() => setOpen(!open)} className="text-xs uppercase tracking-[0.2em] text-forest xl:hidden" aria-expanded={open}>
             {open ? "Close" : "Menu"}
           </button>
         </div>
@@ -40,7 +40,7 @@ export default function Header() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="flex h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-5 bg-cream font-display text-3xl text-forest lg:hidden"
+            className="flex h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-5 bg-cream font-display text-3xl text-forest xl:hidden"
           >
             {[...navigation, { label: "Book Now", href: "/booking" }].map((item) => (
               <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="hover:text-amber-deep">
