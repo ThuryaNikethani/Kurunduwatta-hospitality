@@ -7,7 +7,7 @@ import { CookieSettingsLink } from "./CookieNotice";
 export default function Footer() {
   return (
     <footer className="theme-dark bg-forest py-20 text-cream">
-      <Container className="grid gap-12 md:grid-cols-4">
+      <Container className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
         <div className="md:col-span-2">
           <LogoMark className="h-8" />
           <p className="mt-6 font-display text-3xl uppercase tracking-[0.12em] text-amber">{site.name}</p>
@@ -30,7 +30,7 @@ export default function Footer() {
         <div>
           <p className="eyebrow mb-4">Contact</p>
           <ul className="space-y-2 text-sm">
-            <li><a href={`mailto:${site.email}`} className="hover:text-leaf">{site.email}</a></li>
+            <li><a href={`mailto:${site.email}`} className="break-all hover:text-leaf">{site.email}</a></li>
             <li><a href={`tel:${site.phone.replace(/\s/g, "")}`} className="hover:text-leaf">{site.phone}</a></li>
             <li><a href={`https://wa.me/${site.whatsapp}`} className="hover:text-leaf">WhatsApp us</a></li>
             <li><Link href="/contact" className="hover:text-leaf">Enquiry form</Link></li>
