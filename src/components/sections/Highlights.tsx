@@ -19,6 +19,7 @@ const highlights = [
     text: "Unwind with traditional Ayurvedic spa treatments, swim in the pool, work out in the gym, or play tennis, badminton and billiards.",
     href: "/wellness",
     image: "Ayurveda spa",
+    src: "/images/gallery/spa-treatment-room.jpg",
   },
 ];
 
