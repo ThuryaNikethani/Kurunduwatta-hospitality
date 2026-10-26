@@ -19,7 +19,7 @@ export default function Hero() {
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/40 to-transparent" />
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 pt-32 pb-24 md:px-8 md:pb-12">
+      <div className="relative mx-auto w-full max-w-7xl px-4 pt-32 pb-24 md:px-8 md:pb-28">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 1 }}>
           <LogoMark className="mb-8 h-6" />
           <p className="eyebrow mb-6">Tea Garden Hotel · Pitigala, Sri Lanka</p>
