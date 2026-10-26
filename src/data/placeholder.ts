@@ -278,7 +278,7 @@ export const experiences: Experience[] = [
     priceFrom: 5,
     perUnit: "kayak",
     includes: ["Single kayak, 30 min: USD 5.00", "Double kayak, 30 min: USD 7.50"],
-    image: image("Kayaking"),
+    image: { src: "/images/gallery/kayaking.jpg", alt: "Kayaking" },
   },
   {
     slug: "boat-rides",
@@ -290,7 +290,7 @@ export const experiences: Experience[] = [
     priceFrom: 3.75,
     perUnit: "boat ride",
     includes: ["Swan boat, 15 or 30 min", "Solar party boat, 15 or 30 min"],
-    image: image("Boat rides"),
+    image: { src: "/images/gallery/swan-boats.jpg", alt: "Swan pedal boats" },
   },
   {
     slug: "horse-riding",
@@ -301,7 +301,7 @@ export const experiences: Experience[] = [
     price: "From $5 per person",
     priceFrom: 5,
     includes: ["Half round: USD 5.00", "Full round: USD 10.00"],
-    image: image("Horse riding"),
+    image: { src: "/images/gallery/horse-riding.jpg", alt: "Horse riding" },
   },
   {
     slug: "atv-ride",
@@ -313,7 +313,7 @@ export const experiences: Experience[] = [
     priceFrom: 10,
     perUnit: "bike",
     includes: ["ATV Bike 01, 15 or 30 min: USD 12 / 20", "ATV Bikes 02, 03 & 04, 15 or 30 min: USD 10 / 15"],
-    image: image("ATV ride"),
+    image: { src: "/images/gallery/atv-ride.jpg", alt: "ATV ride" },
   },
 ];
 
@@ -615,24 +615,24 @@ export const faqs: Faq[] = [
 
 // Gallery photos - add `src` to each when the real photos are uploaded.
 export const gallery: GalleryPhoto[] = [
-  { label: "The tea garden", category: "Tea", tall: true },
+  { label: "The tea garden", category: "Tea", tall: true, src: "/images/gallery/tea-plantation.jpg" },
   { label: "Kurunduwatta Villa", category: "Stay", src: "/images/stays/full-villa-exterior.jpg" },
   { label: "Swimming pool", category: "Wellness", src: "/images/gallery/swimming-pool.jpg" },
   { label: "Athukorala Tea Factory", category: "Tea", tall: true, src: "/images/gallery/tea-factory.jpg" },
   { label: "Garden cottages", category: "Stay" },
   { label: "Ayurveda spa", category: "Wellness", src: "/images/gallery/ayurveda-oil.jpg" },
-  { label: "Sri Lankan rice & curry", category: "Dining", tall: true },
-  { label: "Kayaking & boat rides", category: "Activities" },
+  { label: "Sri Lankan rice & curry", category: "Dining", tall: true, src: "/images/menu/rice-curry.jpg" },
+  { label: "Kayaking & boat rides", category: "Activities", src: "/images/gallery/kayaking.jpg" },
   { label: "Live BBQ night", category: "Dining", src: "/images/gallery/bbq-grill-night.jpg" },
   { label: "Sri Lankan seafood curry pot", category: "Dining", src: "/images/menu/seafood-curry.jpg" },
   { label: "Kothu roti", category: "Dining", src: "/images/menu/kottu.jpg" },
   { label: "Hot butter cuttlefish", category: "Dining", src: "/images/menu/cuttlefish.jpg" },
-  { label: "Tea tasting", category: "Tea" },
+  { label: "Tea tasting", category: "Tea", src: "/images/gallery/tea-tasting.jpg" },
   { label: "Double Suite Room", category: "Stay", tall: true, src: "/images/stays/suite-bedroom.jpg" },
-  { label: "Horse riding", category: "Activities" },
+  { label: "Horse riding", category: "Activities", src: "/images/gallery/horse-riding.jpg" },
   { label: "High Tea", category: "Dining", src: "/images/gallery/high-tea.jpg" },
   { label: "Gym & tennis court", category: "Wellness", src: "/images/gallery/gym-cardio.jpg" },
-  { label: "ATV ride", category: "Activities", tall: true },
+  { label: "ATV ride", category: "Activities", tall: true, src: "/images/gallery/atv-ride.jpg" },
 ];
 
 export const facilities = [
