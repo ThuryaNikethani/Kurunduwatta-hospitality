@@ -471,29 +471,29 @@ export const menu: { category: string; items: MenuItem[] }[] = [
   {
     category: "Buffets (groups under 10)",
     items: [
-      { name: "Breakfast Buffet", description: "3 options: USD 12.00 / 14.00 / 15.00 per person" },
-      { name: "Lunch Buffet", description: "3 options: USD 10.00 / 15.00 / 18.00 per person" },
-      { name: "Dinner Buffet", description: "3 options: USD 18.00 / 20.00 / 22.00 per person" },
-      { name: "High Tea", description: "USD 10.00 per person" },
+      { name: "Breakfast Buffet", description: "3 options: USD 12.00 / 14.00 / 15.00 per person", image: "/images/gallery/buffet.jpg" },
+      { name: "Lunch Buffet", description: "3 options: USD 10.00 / 15.00 / 18.00 per person", image: "/images/menu/lunch-buffet.jpg" },
+      { name: "Dinner Buffet", description: "3 options: USD 18.00 / 20.00 / 22.00 per person", image: "/images/menu/dinner-buffet.jpg" },
+      { name: "High Tea", description: "USD 10.00 per person", image: "/images/gallery/high-tea.jpg" },
     ],
   },
   {
     category: "Live BBQ Night (groups of 10+)",
     items: [
-      { name: "Classic Meat & Poultry", description: "USD 22.00 per person" },
-      { name: "Surf & Turf / Seafood & Meat", description: "USD 28.00 per person" },
-      { name: "Grand Villa BBQ & Live Station", description: "USD 35.00 per person" },
+      { name: "Classic Meat & Poultry", description: "USD 22.00 per person", image: "/images/menu/bbq-meat-poultry.jpg" },
+      { name: "Surf & Turf / Seafood & Meat", description: "USD 28.00 per person", image: "/images/menu/surf-turf.jpg" },
+      { name: "Grand Villa BBQ & Live Station", description: "USD 35.00 per person", image: "/images/gallery/bbq-grill-night.jpg" },
     ],
   },
   {
     category: "Set Menus (groups of 10+)",
     items: [
-      { name: "Sri Lankan Breakfast", description: "Traditional or Village / Farm Style: USD 10.00 per person" },
-      { name: "International Breakfast", description: "Continental USD 15.00 · Full English / Western USD 18.00 per person" },
-      { name: "Sri Lankan Lunch", description: "Classic or Village / Farm Style: USD 15.00 per person" },
-      { name: "International Lunch", description: "Continental / Western USD 15.00 · Pasta or Rice Bowl USD 18.00 per person" },
-      { name: "Sri Lankan Dinner", description: "Classic or Village / Farm Style: USD 12.00 per person" },
-      { name: "International Dinner", description: "Western Grilled or Pasta Dinner: USD 15.00 per person" },
+      { name: "Sri Lankan Breakfast", description: "Traditional or Village / Farm Style: USD 10.00 per person", image: "/images/menu/sri-lankan-breakfast.jpg" },
+      { name: "International Breakfast", description: "Continental USD 15.00 · Full English / Western USD 18.00 per person", image: "/images/menu/international-breakfast.jpg" },
+      { name: "Sri Lankan Lunch", description: "Classic or Village / Farm Style: USD 15.00 per person", image: "/images/menu/sri-lankan-lunch.jpg" },
+      { name: "International Lunch", description: "Continental / Western USD 15.00 · Pasta or Rice Bowl USD 18.00 per person", image: "/images/menu/international-lunch.jpg" },
+      { name: "Sri Lankan Dinner", description: "Classic or Village / Farm Style: USD 12.00 per person", image: "/images/menu/sri-lankan-dinner.jpg" },
+      { name: "International Dinner", description: "Western Grilled or Pasta Dinner: USD 15.00 per person", image: "/images/menu/international-dinner.jpg" },
     ],
   },
   {
