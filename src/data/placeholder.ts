@@ -463,7 +463,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
     items: [
       { name: "Traditional Sri Lankan Rice & Curry Set", description: "USD 12.00", image: "/images/menu/rice-curry.jpg" },
       { name: "Sri Lankan Seafood Curry Pot", description: "USD 15.00", image: "/images/menu/seafood-curry.jpg" },
-      { name: "Devilled Dish", description: "USD 11.00" },
+      { name: "Devilled Dish", description: "USD 11.00", image: "/images/menu/devilled.jpg" },
       { name: "Live Style Kothu Roti", description: "USD 9.00", image: "/images/menu/kottu.jpg" },
       { name: "Pol Roti Platter", description: "USD 7.00" },
     ],
@@ -501,7 +501,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
     items: [
       { name: "Cream of Wild Mushroom Soup", description: "USD 6.00", image: "/images/menu/mushroom-soup.jpg" },
       { name: "Roasted Tomato & Basil Soup", description: "USD 5.00", image: "/images/menu/tomato-soup.jpg" },
-      { name: "Sri Lankan Spicy Chicken & Corn Soup", description: "USD 7.00" },
+      { name: "Sri Lankan Spicy Chicken & Corn Soup", description: "USD 7.00", image: "/images/menu/corn-soup.jpg" },
       { name: "Garlic Butter Chicken", description: "USD 9.00" },
       { name: "Crispy Vegetable Spring Rolls", description: "USD 6.00", image: "/images/menu/spring-rolls.jpg" },
     ],
@@ -520,16 +520,16 @@ export const menu: { category: string; items: MenuItem[] }[] = [
       { name: "Grilled Fresh Catch of the Day", description: "USD 14.00", image: "/images/menu/grilled-fish.jpg" },
       { name: "Pan-Seared Chicken Breast", description: "USD 13.00", image: "/images/menu/chicken-breast.jpg" },
       { name: "Villa Gourmet Beef / Chicken Burger", description: "USD 10.00", image: "/images/menu/burger.jpg" },
-      { name: "Grilled Pork Chops with BBQ Glaze", description: "USD 14.00" },
+      { name: "Grilled Pork Chops with BBQ Glaze", description: "USD 14.00", image: "/images/menu/pork-chops.jpg" },
     ],
   },
   {
     category: "Pasta & Rice",
     items: [
       { name: "Spaghetti Carbonara / Bolognese", description: "USD 11.00", image: "/images/menu/spaghetti.jpg" },
-      { name: "Penne Arrabbiata", description: "USD 10.00" },
+      { name: "Penne Arrabbiata", description: "USD 10.00", image: "/images/menu/penne.jpg" },
       { name: "Villa Special Mixed Fried Rice / Noodles", description: "USD 11.00", image: "/images/menu/fried-rice.jpg" },
-      { name: "Vegetable Chopsuey Rice", description: "USD 9.00" },
+      { name: "Vegetable Chopsuey Rice", description: "USD 9.00", image: "/images/menu/chopsuey.jpg" },
     ],
   },
   {
@@ -538,14 +538,14 @@ export const menu: { category: string; items: MenuItem[] }[] = [
       { name: "Hot Butter Cuttlefish", description: "USD 12.00", image: "/images/menu/cuttlefish.jpg" },
       { name: "Spicy Devilled Sausages", description: "USD 8.00" },
       { name: "Basket of French Fries", description: "USD 5.00", image: "/images/menu/fries.jpg" },
-      { name: "Sri Lankan Fried Cassava Chips", description: "USD 5.00" },
+      { name: "Sri Lankan Fried Cassava Chips", description: "USD 5.00", image: "/images/menu/cassava.jpg" },
     ],
   },
   {
     category: "Desserts",
     items: [
-      { name: "Traditional Curd & Kithul Treacle", description: "USD 5.00" },
-      { name: "Sri Lankan Watalappan", description: "USD 5.00" },
+      { name: "Traditional Curd & Kithul Treacle", description: "USD 5.00", image: "/images/menu/curd-treacle.jpg" },
+      { name: "Sri Lankan Watalappan", description: "USD 5.00", image: "/images/menu/watalappan.jpg" },
       { name: "Warm Chocolate Lava Cake", description: "USD 7.00", image: "/images/menu/lava-cake.jpg" },
       { name: "Tropical Fresh Fruit Salad with Ice Cream", description: "USD 5.00", image: "/images/menu/fruit-salad.jpg" },
     ],
