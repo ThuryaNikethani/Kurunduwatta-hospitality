@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
+import { getGoogleRating, getStats } from "@/lib/cms";
+import { site } from "@/lib/site";
 import PageHero from "@/components/ui/PageHero";
+import Container from "@/components/ui/Container";
+import Button from "@/components/ui/Button";
+import Reveal from "@/components/motion/Reveal";
+import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 import PlannedSections from "@/components/ui/PlannedSections";
+import Stars from "@/components/reviews/Stars";
 import BookingCTA from "@/components/sections/BookingCTA";
 
 export const metadata: Metadata = {
@@ -8,7 +15,17 @@ export const metadata: Metadata = {
   description: "Kurunduwatta Villa & Cottages is a unique Tea Garden Hotel in Pitigala, operated by Athukorala Group (Pvt) Ltd.",
 };
 
-export default function AboutPage() {
+// What guests can expect, in the order a stay unfolds.
+const promises = [
+  { title: "Live among the tea", text: "Wake up in a villa room or a garden cottage, surrounded by a working tea estate." },
+  { title: "Follow the leaf", text: "Visit the Athukorala Tea Factory free of charge and see Ceylon Tea made, from leaf to cup." },
+  { title: "Taste Sri Lanka", text: "Traditional rice and curry, seafood curry pots, hoppers and Sri Lankan desserts from our kitchen." },
+  { title: "Slow down", text: "Ayurvedic spa treatments, the swimming pool and quiet evenings in the garden." },
+];
+
+export default async function AboutPage() {
+  const [stats, rating] = await Promise.all([getStats(), getGoogleRating()]);
+
   return (
     <>
       <PageHero
@@ -16,26 +33,100 @@ export default function AboutPage() {
         title="A unique Tea Garden Hotel"
         intro="Kurunduwatta Villa & Cottages is operated by Athukorala Group (Pvt) Ltd, offering a relaxing stay within a working tea estate and its surrounding natural beauty."
       />
+
+      {/* Opening: the idea behind the hotel */}
+      <section className="py-24">
+        <Container className="grid items-center gap-12 md:grid-cols-2">
+          <Reveal>
+            <p className="eyebrow mb-4">Who we are</p>
+            <h2 className="font-display text-4xl leading-tight md:text-5xl">
+              Where a working tea estate becomes your <span className="italic text-leaf-deep">home</span> for a while.
+            </h2>
+            <p className="mt-6 text-lg text-muted">
+              Kurunduwatta Villa is not simply a place to stay. It is a place to experience the journey of Ceylon Tea,
+              bringing comfortable accommodation and authentic tea tourism together in one destination in Pitigala.
+            </p>
+          </Reveal>
+          <Reveal>
+            <MediaPlaceholder label="Kurunduwatta Villa" src="/images/stays/full-villa-exterior.jpg" className="aspect-[4/3]" />
+          </Reveal>
+        </Container>
+      </section>
+
+      {/* Key facts */}
+      <section className="bg-mist py-20">
+        <Container className="grid grid-cols-2 gap-px bg-forest/10 md:grid-cols-4">
+          {stats.map((s) => (
+            <Reveal key={s.label} className="bg-cream p-8">
+              <p className="font-display text-5xl text-leaf-deep">{s.value}</p>
+              <p className="mt-2 text-sm uppercase tracking-[0.15em] text-muted">{s.label}</p>
+            </Reveal>
+          ))}
+        </Container>
+      </section>
+
+      {/* The story, told in four chapters */}
       <PlannedSections
         sections={[
           {
             title: "A Tea Garden Hotel",
             note: "Enjoy comfortable, relaxing accommodation while surrounded by a living tea estate and the natural beauty of the tea-growing environment.",
+            src: "/images/gallery/tea-plantation.jpg",
           },
           {
             title: "Athukorala Tea Factory",
             note: "Guests can visit the Athukorala Tea Factory free of charge and experience the complete tea production process, from the tea-growing environment to the manufacturing of Ceylon Tea, with tea tasting and tea products to purchase.",
+            src: "/images/gallery/tea-factory.jpg",
           },
           {
             title: "The name Kurunduwatta",
             note: "The name reflects our connection with the land, nature and the rich heritage of Ceylon Tea. Here, nature, tradition and warm Sri Lankan hospitality come together.",
+            src: "/images/gallery/garden-cottage.jpg",
           },
           {
             title: "Our specialty",
             note: "Kurunduwatta Villa is not simply a place to stay. It is a place to experience the journey of Ceylon Tea, bringing accommodation and authentic tea tourism together in one destination.",
+            src: "/images/stays/villa-living-dining.jpg",
           },
         ]}
       />
+
+      {/* What a stay feels like */}
+      <section className="theme-dark bg-forest py-24 text-cream">
+        <Container>
+          <p className="eyebrow mb-4">Your stay</p>
+          <h2 className="mb-14 max-w-2xl font-display text-4xl md:text-5xl">Four things every guest takes home</h2>
+          <div className="grid gap-px bg-cream/10 sm:grid-cols-2 lg:grid-cols-4">
+            {promises.map((p, i) => (
+              <Reveal key={p.title} className="bg-forest p-8">
+                <p className="font-display text-5xl text-amber">0{i + 1}</p>
+                <h3 className="mt-4 font-display text-2xl">{p.title}</h3>
+                <p className="mt-3 text-cream/70">{p.text}</p>
+              </Reveal>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* Warm hospitality, in a guest's own words (real Google review) */}
+      <section className="py-24">
+        <Container className="mx-auto max-w-3xl text-center">
+          <Stars rating={5} />
+          <blockquote className="mt-6 font-display text-3xl leading-snug md:text-4xl">
+            &ldquo;Great location. Fantastic food. Super hospitality by Ivor the Caretaker. I recommend very high on all aspects.&rdquo;
+          </blockquote>
+          <p className="mt-6 text-sm uppercase tracking-[0.2em] text-muted">Charmara Dissanayake · Google review</p>
+          <p className="mt-10 text-muted">
+            Rated <strong className="text-forest">{rating.average.toFixed(1)}</strong> from {rating.count} reviews on Google
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-4">
+            <Button href="/reviews" variant="outline">Read guest reviews</Button>
+            <Button href="/location" variant="outline">How to find us</Button>
+          </div>
+          <p className="mt-10 text-sm text-muted">{site.location}</p>
+        </Container>
+      </section>
+
       <BookingCTA />
     </>
   );
