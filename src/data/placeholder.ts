@@ -465,7 +465,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
       { name: "Sri Lankan Seafood Curry Pot", description: "USD 15.00", image: "/images/menu/seafood-curry.jpg" },
       { name: "Devilled Dish", description: "USD 11.00", image: "/images/menu/devilled.jpg" },
       { name: "Live Style Kothu Roti", description: "USD 9.00", image: "/images/menu/kottu.jpg" },
-      { name: "Pol Roti Platter", description: "USD 7.00" },
+      { name: "Pol Roti Platter", description: "USD 7.00", image: "/images/menu/pol-roti.jpg" },
     ],
   },
   {
@@ -502,7 +502,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
       { name: "Cream of Wild Mushroom Soup", description: "USD 6.00", image: "/images/menu/mushroom-soup.jpg" },
       { name: "Roasted Tomato & Basil Soup", description: "USD 5.00", image: "/images/menu/tomato-soup.jpg" },
       { name: "Sri Lankan Spicy Chicken & Corn Soup", description: "USD 7.00", image: "/images/menu/corn-soup.jpg" },
-      { name: "Garlic Butter Chicken", description: "USD 9.00" },
+      { name: "Garlic Butter Chicken", description: "USD 9.00", image: "/images/menu/garlic-chicken.jpg" },
       { name: "Crispy Vegetable Spring Rolls", description: "USD 6.00", image: "/images/menu/spring-rolls.jpg" },
     ],
   },
@@ -536,7 +536,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
     category: "Snacks & Tea-Time Bites",
     items: [
       { name: "Hot Butter Cuttlefish", description: "USD 12.00", image: "/images/menu/cuttlefish.jpg" },
-      { name: "Spicy Devilled Sausages", description: "USD 8.00" },
+      { name: "Spicy Devilled Sausages", description: "USD 8.00", image: "/images/menu/sausages.jpg" },
       { name: "Basket of French Fries", description: "USD 5.00", image: "/images/menu/fries.jpg" },
       { name: "Sri Lankan Fried Cassava Chips", description: "USD 5.00", image: "/images/menu/cassava.jpg" },
     ],
@@ -555,9 +555,9 @@ export const menu: { category: string; items: MenuItem[] }[] = [
     items: [
       { name: "Fresh Tropical Fruit Juices", description: "USD 4.00", image: "/images/menu/fruit-juice.jpg" },
       { name: "Fresh King Coconut", description: "USD 2.00", image: "/images/menu/king-coconut.jpg" },
-      { name: "Ceylon Pure Tea / Spiced Chai / Green Tea", description: "USD 2.00" },
+      { name: "Ceylon Pure Tea / Spiced Chai / Green Tea", description: "USD 2.00", image: "/images/menu/tea.jpg" },
       { name: "Barista Coffee", description: "USD 4.00", image: "/images/menu/coffee.jpg" },
-      { name: "Soft Drinks & Chilled Mineral Water", description: "USD 2.00" },
+      { name: "Soft Drinks & Chilled Mineral Water", description: "USD 2.00", image: "/images/menu/soft-drinks.jpg" },
     ],
   },
 ];
