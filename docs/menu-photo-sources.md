@@ -26,3 +26,12 @@ All are CC0 or Public Domain Mark: free for commercial use, no credit required. 
 | Fresh Tropical Fruit Juices | `public/images/menu/fruit-juice.jpg` | CC0 | rawpixel | unknown | https://www.rawpixel.com/image/5926765/photo-image-background-public-domain-fruit |
 | Fresh King Coconut | `public/images/menu/king-coconut.jpg` | CC0 | rawpixel | unknown | https://www.rawpixel.com/image/5914368/image-background-public-domain-fruit |
 | Barista Coffee | `public/images/menu/coffee.jpg` | CC0 | stocksnap | Hello Goodbye | https://stocksnap.io/photo/coffee-cappuccino-UXO5P8KFS5 |
+| Devilled Dish | `public/images/menu/devilled.jpg` | CC0 | wordpress | Raju Alam | https://wordpress.org/photos/photo/1465c35b70/ |
+| Sri Lankan Spicy Chicken & Corn Soup | `public/images/menu/corn-soup.jpg` | PDM | flickr | tom.oeste | https://www.flickr.com/photos/133941717@N06/19252878790 |
+| Grilled Pork Chops with BBQ Glaze | `public/images/menu/pork-chops.jpg` | CC0 | flickr | roland | https://www.flickr.com/photos/35034347371@N01/64646807 |
+| Penne Arrabbiata | `public/images/menu/penne.jpg` | CC0 | rawpixel | Jakub Kapusnak | https://www.rawpixel.com/image/447639/free-photo-image-penne-tomato-sauce-spaghetti-food |
+| Vegetable Chopsuey Rice | `public/images/menu/chopsuey.jpg` | CC0 | wordpress | Faisal Ahammad | https://wordpress.org/photos/photo/67269d9d89/ |
+| Sri Lankan Fried Cassava Chips | `public/images/menu/cassava.jpg` | CC0 | flickr | roland | https://www.flickr.com/photos/35034347371@N01/31799513052 |
+| Traditional Curd & Kithul Treacle | `public/images/menu/curd-treacle.jpg` | CC0 | flickr | Dennis S. Hurd | https://www.flickr.com/photos/43296902@N00/4043861713 |
+| Sri Lankan Watalappan | `public/images/menu/watalappan.jpg` | CC0 | flickr | Dennis S. Hurd | https://www.flickr.com/photos/43296902@N00/150115694 |
+| Buffets (Dining page section) | `public/images/gallery/buffet.jpg` | CC0 | flickr | Lindner WTC Hotel & City Lounge Antwerp | https://www.flickr.com/photos/182083360@N03/48087877062 |
