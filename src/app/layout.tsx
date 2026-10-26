@@ -37,7 +37,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const jsonLd = await hotelJsonLd();
   return (
     <html lang="en" className={`${cormorant.variable} ${inter.variable}`}>
-      <body>
+      {/* Browser extensions (e.g. Grammarly) add attributes to <body> before React loads */}
+      <body suppressHydrationWarning>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <SmoothScroll>
           <Header />
