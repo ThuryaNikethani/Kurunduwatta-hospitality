@@ -38,7 +38,11 @@ export default async function WellnessPage() {
             note: "Free of charge for Full Board guests; USD 6 per person per day for Room Only, Bed & Breakfast and Half Board guests.",
             src: "/images/gallery/gym.jpg",
           },
-          { title: "Tennis, Badminton & Billiards", note: "Tennis court, badminton and a pool table. Book your time through Reception." },
+          {
+            title: "Tennis, Badminton & Billiards",
+            note: "Tennis court, badminton and a pool table. Book your time through Reception.",
+            src: "/images/gallery/tennis-court.jpg",
+          },
         ]}
       />
 
