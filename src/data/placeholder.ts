@@ -638,7 +638,7 @@ export const faqs: Faq[] = [
 
 // Gallery photos - add `src` to each when the real photos are uploaded.
 export const gallery: GalleryPhoto[] = [
-  { label: "The tea garden", category: "Tea", tall: true, src: "/images/gallery/tea-plantation.jpg" },
+  { label: "The tea garden", category: "Tea", tall: true, src: "/images/gallery/tea-pluckers.jpg" },
   { label: "Kurunduwatta Villa", category: "Stay", src: "/images/stays/full-villa-exterior.jpg" },
   { label: "Swimming pool", category: "Wellness", src: "/images/gallery/swimming-pool.jpg" },
   { label: "Athukorala Tea Factory", category: "Tea", tall: true, src: "/images/gallery/tea-factory.jpg" },
