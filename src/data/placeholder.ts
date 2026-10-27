@@ -30,26 +30,39 @@ const roomAmenities = [
 const mealPlanRates = (ro: number, bb: number, hb: number, fb: number) =>
   `Nightly rates by meal plan: Room Only USD ${ro} · Bed & Breakfast USD ${bb} · Half Board USD ${hb} · Full Board USD ${fb}.`;
 
-// Garden cottages 01 & 02: real photos of Cottage 01 (Cottage 02 photos still to come).
+// Garden cottage photos (Cottage 01 so far).
 const cottage = (n: string, file: string, alt: string) => ({ src: `/images/stays/cottage-${n}-${file}.jpg`, alt });
-const cottages0102 = {
-  image: cottage("01", "exterior", "Cottage 01, an A-frame cottage by the lake"),
-  rooms: [
-    {
-      name: "Cottage 01",
-      image: cottage("01", "exterior", "Cottage 01, an A-frame cottage by the lake"),
-      photos: [
-        cottage("01", "bedroom", "Cottage 01 bedroom with loft ladder"),
-        cottage("01", "door-view", "Lake view from the Cottage 01 doors"),
-        cottage("01", "stairs", "Stairs up to Cottage 01"),
-        cottage("01", "interior", "Inside Cottage 01, looking out to the garden"),
-        cottage("01", "lawn", "Cottage 01 across the lawn"),
-        cottage("01", "lake", "The lake beside Cottage 01"),
-      ],
-    },
-    { name: "Cottage 02", image: image("Cottage 02: bedroom") },
-  ],
-};
+const rates = (RO: number, BB: number, HB: number, FB: number) => ({ RO, BB, HB, FB });
+// Cottages 01 & 02 share one rate card, Cottages 03 & 04 another. The price follows the party size.
+const cottageRates0102 = [
+  { guests: 2, label: "Double", rates: rates(175, 200, 225, 250) },
+  { guests: 3, label: "Triple", rates: rates(185, 210, 235, 260) },
+  { guests: 4, label: "Family", rates: rates(225, 250, 275, 300) },
+];
+const cottageRates0304 = [
+  { guests: 2, label: "Double", rates: rates(150, 175, 200, 225) },
+  { guests: 3, label: "Triple", rates: rates(160, 185, 210, 235) },
+  { guests: 4, label: "Family", rates: rates(200, 225, 250, 275) },
+];
+const tierText = (tiers: typeof cottageRates0102) =>
+  tiers.map((t) => `${t.label} (${t.guests} guests): RO USD ${t.rates.RO} · BB USD ${t.rates.BB} · HB USD ${t.rates.HB} · FB USD ${t.rates.FB}`).join(". ");
+const standaloneCottage = (n: string, tiers: typeof cottageRates0102): Stay => ({
+  slug: `cottage-${n}`,
+  name: `Cottage ${n}`,
+  category: "cottage",
+  summary: "A standalone A-frame garden cottage for up to four guests.",
+  description: `Cottage ${n} is one of four standalone A-frame cottages at Kurunduwatta Cottages, set in the garden of the tea estate. The nightly rate follows the number of guests. ${tierText(tiers)}.`,
+  guests: 4,
+  size: "Cottage",
+  bed: "Double, triple or family",
+  view: "Tea garden",
+  priceFrom: tiers[0].rates.BB,
+  rates: tiers[0].rates,
+  occupancyRates: tiers,
+  amenities: roomAmenities,
+  image: image(`Cottage ${n}`),
+});
+
 
 // priceFrom = Bed & Breakfast rate per night
 export const stays: Stay[] = [
@@ -119,19 +132,16 @@ export const stays: Stay[] = [
     ],
   },
   {
-    slug: "cottage-01-02-double",
-    name: "Cottage 01 & 02 Double",
-    category: "cottage",
-    summary: "A garden cottage for two guests.",
-    description: `Cottages 01 and 02 at Kurunduwatta Cottages, booked as a double room. ${mealPlanRates(175, 200, 225, 250)}`,
-    guests: 2,
-    size: "Cottage",
-    bed: "Double",
-    view: "Tea garden",
-    priceFrom: 200,
-    rates: { RO: 175, BB: 200, HB: 225, FB: 250 },
-    amenities: roomAmenities,
-    ...cottages0102,
+    ...standaloneCottage("01", cottageRates0102),
+    image: cottage("01", "exterior", "Cottage 01, an A-frame cottage by the lake"),
+    photos: [
+      cottage("01", "bedroom", "Cottage 01 bedroom with loft ladder"),
+      cottage("01", "door-view", "Lake view from the Cottage 01 doors"),
+      cottage("01", "stairs", "Stairs up to Cottage 01"),
+      cottage("01", "interior", "Inside Cottage 01, looking out to the garden"),
+      cottage("01", "lawn", "Cottage 01 across the lawn"),
+      cottage("01", "lake", "The lake beside Cottage 01"),
+    ],
   },
   {
     slug: "villa-double-room",
@@ -188,83 +198,9 @@ export const stays: Stay[] = [
       { src: "/images/stays/single-room-garden-view.jpg", alt: "Garden view from the villa" },
     ],
   },
-  {
-    slug: "cottage-01-02-triple",
-    name: "Cottage 01 & 02 Triple",
-    category: "cottage",
-    summary: "A garden cottage for three guests.",
-    description: `Cottages 01 and 02 at Kurunduwatta Cottages, booked as a triple room. ${mealPlanRates(185, 210, 235, 260)}`,
-    guests: 3,
-    size: "Cottage",
-    bed: "Triple",
-    view: "Tea garden",
-    priceFrom: 210,
-    rates: { RO: 185, BB: 210, HB: 235, FB: 260 },
-    amenities: roomAmenities,
-    ...cottages0102,
-    image: cottage("01", "lawn", "Cottage 01 across the lawn"), // cover photo for this room type
-  },
-  {
-    slug: "cottage-01-02-family",
-    name: "Cottage 01 & 02 Family Room",
-    category: "cottage",
-    summary: "A garden cottage for families of up to four.",
-    description: `Cottages 01 and 02 at Kurunduwatta Cottages, booked as a family room for 4 persons. ${mealPlanRates(225, 250, 275, 300)}`,
-    guests: 4,
-    size: "Cottage",
-    bed: "Family room",
-    view: "Tea garden",
-    priceFrom: 250,
-    rates: { RO: 225, BB: 250, HB: 275, FB: 300 },
-    amenities: roomAmenities,
-    ...cottages0102,
-    image: cottage("01", "bedroom", "Cottage 01 bedroom with loft ladder"), // cover photo for this room type
-  },
-  {
-    slug: "cottage-03-04-double",
-    name: "Cottage 03 & 04 Double",
-    category: "cottage",
-    summary: "A garden cottage for two guests.",
-    description: `Cottages 03 and 04 at Kurunduwatta Cottages, booked as a double room. ${mealPlanRates(150, 175, 200, 225)}`,
-    guests: 2,
-    size: "Cottage",
-    bed: "Double",
-    view: "Tea garden",
-    priceFrom: 175,
-    rates: { RO: 150, BB: 175, HB: 200, FB: 225 },
-    amenities: roomAmenities,
-    image: image("Cottage 03 & 04"),
-  },
-  {
-    slug: "cottage-03-04-triple",
-    name: "Cottage 03 & 04 Triple",
-    category: "cottage",
-    summary: "A garden cottage for three guests.",
-    description: `Cottages 03 and 04 at Kurunduwatta Cottages, booked as a triple room. ${mealPlanRates(160, 185, 210, 235)}`,
-    guests: 3,
-    size: "Cottage",
-    bed: "Triple",
-    view: "Tea garden",
-    priceFrom: 185,
-    rates: { RO: 160, BB: 185, HB: 210, FB: 235 },
-    amenities: roomAmenities,
-    image: image("Cottage 03 & 04"),
-  },
-  {
-    slug: "cottage-03-04-family",
-    name: "Cottage 03 & 04 Family Room",
-    category: "cottage",
-    summary: "A garden cottage for families of up to four.",
-    description: `Cottages 03 and 04 at Kurunduwatta Cottages, booked as a family room for 4 persons. ${mealPlanRates(200, 225, 250, 275)}`,
-    guests: 4,
-    size: "Cottage",
-    bed: "Family room",
-    view: "Tea garden",
-    priceFrom: 225,
-    rates: { RO: 200, BB: 225, HB: 250, FB: 275 },
-    amenities: roomAmenities,
-    image: image("Cottage 03 & 04"),
-  },
+  standaloneCottage("02", cottageRates0102),
+  standaloneCottage("03", cottageRates0304),
+  standaloneCottage("04", cottageRates0304),
 ];
 
 export const experiences: Experience[] = [
