@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { mealPlans, type MealPlan, type Stay } from "@/lib/types";
-import { calculateQuote, countNights, formatPrice, mealPlanLabels } from "@/lib/pricing";
+import { calculateQuote, countNights, formatPrice, mealPlanLabels, ratesFor } from "@/lib/pricing";
 import { ErrorMessage, Field, inputClass } from "@/components/booking/fields";
 
 type Mode = "booking" | "block";
@@ -208,7 +208,7 @@ export default function ManualBookingForm({ stays, today, initialMode }: { stays
                 {mealPlans.map((p) => (
                   <option key={p} value={p}>
                     {mealPlanLabels[p]}
-                    {stay?.rates ? ` (${formatPrice(stay.rates[p])} / night)` : ""}
+                    {stay?.rates ? ` (${formatPrice(ratesFor(stay, adults + children)[p])} / night)` : ""}
                   </option>
                 ))}
               </select>
