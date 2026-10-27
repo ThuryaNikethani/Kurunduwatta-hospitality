@@ -76,11 +76,11 @@ export default function StepStay({
                   {available ? (
                     <>
                       <p>
-                        <span className="font-display text-2xl">{formatPrice(stay.priceFrom)}</span>
+                        <span className="font-display text-2xl">{formatPrice(result?.pricePerNight ?? stay.priceFrom)}</span>
                         <span className="text-sm text-muted"> / night</span>
                       </p>
                       <p className="text-sm text-muted">
-                        {formatPrice(stay.priceFrom * nights)} for {nights} night{nights === 1 ? "" : "s"}
+                        {formatPrice((result?.pricePerNight ?? stay.priceFrom) * nights)} for {nights} night{nights === 1 ? "" : "s"}
                       </p>
                     </>
                   ) : (
