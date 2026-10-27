@@ -4,8 +4,7 @@
 // - Kurunduwatta Villa has 4 rooms: 1 Single, 2 Double and 1 Double Suite room.
 //   Booking the Full Villa (up to 8 guests) uses all of them; booking any villa
 //   room blocks the Full Villa for those nights.
-// - The 4 garden cottages are two pools: Cottages 01 & 02 and Cottages 03 & 04.
-//   Each cottage can be booked as a double, triple or family room.
+// - The 4 garden cottages (01, 02, 03, 04) are standalone units, each booked on its own.
 
 export type Resource = { id: string; label: string; units: number };
 
@@ -13,8 +12,10 @@ export const resources: Resource[] = [
   { id: "villa-single", label: "Villa: Single Room", units: 1 },
   { id: "villa-double", label: "Villa: Double Rooms 01 & 02", units: 2 },
   { id: "villa-suite", label: "Villa: Double Suite Room", units: 1 },
-  { id: "cottages-01-02", label: "Cottages 01 & 02", units: 2 },
-  { id: "cottages-03-04", label: "Cottages 03 & 04", units: 2 },
+  { id: "cottage-01", label: "Cottage 01", units: 1 },
+  { id: "cottage-02", label: "Cottage 02", units: 1 },
+  { id: "cottage-03", label: "Cottage 03", units: 1 },
+  { id: "cottage-04", label: "Cottage 04", units: 1 },
 ];
 
 // Resources used by each stay option: one unit per entry, so the Full Villa
@@ -24,12 +25,10 @@ export const stayResources: Record<string, string[]> = {
   "villa-single-room": ["villa-single"],
   "villa-double-room": ["villa-double"],
   "villa-double-suite": ["villa-suite"],
-  "cottage-01-02-double": ["cottages-01-02"],
-  "cottage-01-02-triple": ["cottages-01-02"],
-  "cottage-01-02-family": ["cottages-01-02"],
-  "cottage-03-04-double": ["cottages-03-04"],
-  "cottage-03-04-triple": ["cottages-03-04"],
-  "cottage-03-04-family": ["cottages-03-04"],
+  "cottage-01": ["cottage-01"],
+  "cottage-02": ["cottage-02"],
+  "cottage-03": ["cottage-03"],
+  "cottage-04": ["cottage-04"],
 };
 
 export type BookedStay = { staySlug: string; checkIn: string; checkOut: string };
