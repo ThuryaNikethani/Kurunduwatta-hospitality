@@ -19,7 +19,9 @@ export type Stay = {
   bed: string;
   view: string;
   priceFrom: number; // Bed & Breakfast rate, shown as the "from" price
-  rates: Record<MealPlan, number>; // nightly rate for each meal plan
+  rates: Record<MealPlan, number>; // nightly rate for each meal plan (for occupancy-priced stays: the lowest tier)
+  // Price by party size, e.g. a cottage at the Double rate for 2, Triple for 3, Family for 4.
+  occupancyRates?: { guests: number; label: string; rates: Record<MealPlan, number> }[];
   amenities: string[];
   image: Media; // main photo (cards and the top of the room page)
   photos?: Media[]; // more photos for the room page
