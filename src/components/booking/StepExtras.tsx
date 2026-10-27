@@ -1,5 +1,5 @@
 import { mealPlans, type Experience, type Extra, type MealPlan, type Stay } from "@/lib/types";
-import { MAX_UNITS, formatPrice, mealPlanDetails, mealPlanLabels } from "@/lib/pricing";
+import { MAX_UNITS, formatPrice, mealPlanDetails, mealPlanLabels, ratesFor } from "@/lib/pricing";
 import { StepActions } from "./fields";
 
 // Step 3 - meal plan, then optional extras and experiences.
@@ -66,7 +66,7 @@ export default function StepExtras({
                 {mealPlanLabels[plan]} <span className="text-muted">({plan})</span>
               </span>
               <span className="mt-1 block text-sm text-muted">{mealPlanDetails[plan]}</span>
-              {stay?.rates && <span className="mt-2 block text-sm text-amber-deep">{formatPrice(stay.rates[plan])} per night</span>}
+              {stay?.rates && <span className="mt-2 block text-sm text-amber-deep">{formatPrice(ratesFor(stay, guests)[plan])} per night</span>}
             </span>
           </label>
         ))}
