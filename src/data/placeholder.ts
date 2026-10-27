@@ -278,7 +278,7 @@ export const experiences: Experience[] = [
     priceFrom: 5,
     perUnit: "kayak",
     includes: ["Single kayak, 30 min: USD 5.00", "Double kayak, 30 min: USD 7.50"],
-    image: { src: "/images/gallery/kayaking.jpg", alt: "Kayaking" },
+    image: { src: "/images/gallery/kayaking-lake.jpg", alt: "Kayaking on the lake at Kurunduwatta" },
   },
   {
     slug: "boat-rides",
@@ -622,7 +622,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Garden cottages", category: "Stay", src: "/images/gallery/garden-cottage.jpg" },
   { label: "Ayurveda spa", category: "Wellness", src: "/images/gallery/ayurveda-oil.jpg" },
   { label: "Sri Lankan rice & curry", category: "Dining", tall: true, src: "/images/menu/rice-curry.jpg" },
-  { label: "Kayaking & boat rides", category: "Activities", src: "/images/gallery/kayaking.jpg" },
+  { label: "Kayaking & boat rides", category: "Activities", src: "/images/gallery/kayaking-lake.jpg" },
   { label: "Live BBQ night", category: "Dining", src: "/images/gallery/bbq-grill-night.jpg" },
   { label: "Sri Lankan seafood curry pot", category: "Dining", src: "/images/menu/seafood-curry.jpg" },
   { label: "Kothu roti", category: "Dining", src: "/images/menu/kottu.jpg" },
