@@ -30,6 +30,61 @@ const roomAmenities = [
 const mealPlanRates = (ro: number, bb: number, hb: number, fb: number) =>
   `Nightly rates by meal plan: Room Only USD ${ro} · Bed & Breakfast USD ${bb} · Half Board USD ${hb} · Full Board USD ${fb}.`;
 
+// Garden cottages: real photos of each cottage, shown on every room type of the pair.
+const cottage = (n: string, file: string, alt: string) => ({ src: `/images/stays/cottage-${n}-${file}.jpg`, alt });
+const cottages0102 = {
+  image: cottage("01", "exterior", "Cottage 01, an A-frame cottage by the lake"),
+  rooms: [
+    {
+      name: "Cottage 01",
+      image: cottage("01", "exterior", "Cottage 01, an A-frame cottage by the lake"),
+      photos: [
+        cottage("01", "bedroom", "Cottage 01 bedroom with loft ladder"),
+        cottage("01", "door-view", "Lake view from the Cottage 01 doors"),
+        cottage("01", "stairs", "Stairs up to Cottage 01"),
+        cottage("01", "interior", "Inside Cottage 01, looking out to the garden"),
+        cottage("01", "lawn", "Cottage 01 across the lawn"),
+        cottage("01", "lake", "The lake beside Cottage 01"),
+      ],
+    },
+    {
+      name: "Cottage 02",
+      image: cottage("02", "bedroom", "Cottage 02 bedroom with loft ladder"),
+      photos: [
+        cottage("02", "balcony-view", "Garden view from the Cottage 02 balcony"),
+        cottage("02", "doors", "Doors into Cottage 02"),
+        cottage("02", "balcony", "Cottage 02 balcony"),
+      ],
+    },
+  ],
+};
+const cottages0304 = {
+  image: cottage("03", "exterior", "Cottage 03, an A-frame cottage by the pond"),
+  rooms: [
+    {
+      name: "Cottage 03",
+      image: cottage("03", "exterior", "Cottage 03, an A-frame cottage by the pond"),
+      photos: [
+        cottage("03", "bedroom", "Cottage 03 bedroom with loft ladder"),
+        cottage("03", "glass-doors", "Glass doors of Cottage 03"),
+        cottage("03", "pond", "The pond beside Cottage 03"),
+        cottage("03", "stairs", "Stairs up to Cottage 03"),
+        cottage("03", "loft-ladder", "Loft ladder inside Cottage 03"),
+        cottage("03", "palms", "Coconut palms around Cottage 03"),
+      ],
+    },
+    {
+      name: "Cottage 04",
+      image: cottage("04", "exterior", "Cottage 04, an A-frame cottage in the garden"),
+      photos: [
+        cottage("04", "bedroom", "Cottage 04 bedroom with loft ladder"),
+        cottage("04", "doors", "Doors into Cottage 04"),
+        cottage("04", "garden", "Cottage 04 among the palms"),
+      ],
+    },
+  ],
+};
+
 // priceFrom = Bed & Breakfast rate per night
 export const stays: Stay[] = [
   {
@@ -110,7 +165,7 @@ export const stays: Stay[] = [
     priceFrom: 200,
     rates: { RO: 175, BB: 200, HB: 225, FB: 250 },
     amenities: roomAmenities,
-    image: image("Cottage 01 & 02"),
+    ...cottages0102,
   },
   {
     slug: "villa-double-room",
@@ -180,7 +235,8 @@ export const stays: Stay[] = [
     priceFrom: 210,
     rates: { RO: 185, BB: 210, HB: 235, FB: 260 },
     amenities: roomAmenities,
-    image: image("Cottage 01 & 02"),
+    ...cottages0102,
+    image: cottage("01", "lawn", "Cottage 01 across the lawn"), // cover photo for this room type
   },
   {
     slug: "cottage-01-02-family",
@@ -195,7 +251,8 @@ export const stays: Stay[] = [
     priceFrom: 250,
     rates: { RO: 225, BB: 250, HB: 275, FB: 300 },
     amenities: roomAmenities,
-    image: image("Cottage 01 & 02"),
+    ...cottages0102,
+    image: cottage("02", "bedroom", "Cottage 02 bedroom with loft ladder"), // cover photo for this room type
   },
   {
     slug: "cottage-03-04-double",
@@ -210,7 +267,7 @@ export const stays: Stay[] = [
     priceFrom: 175,
     rates: { RO: 150, BB: 175, HB: 200, FB: 225 },
     amenities: roomAmenities,
-    image: image("Cottage 03 & 04"),
+    ...cottages0304,
   },
   {
     slug: "cottage-03-04-triple",
@@ -225,7 +282,8 @@ export const stays: Stay[] = [
     priceFrom: 185,
     rates: { RO: 160, BB: 185, HB: 210, FB: 235 },
     amenities: roomAmenities,
-    image: image("Cottage 03 & 04"),
+    ...cottages0304,
+    image: cottage("04", "exterior", "Cottage 04, an A-frame cottage in the garden"), // cover photo for this room type
   },
   {
     slug: "cottage-03-04-family",
@@ -240,7 +298,8 @@ export const stays: Stay[] = [
     priceFrom: 225,
     rates: { RO: 200, BB: 225, HB: 250, FB: 275 },
     amenities: roomAmenities,
-    image: image("Cottage 03 & 04"),
+    ...cottages0304,
+    image: cottage("03", "bedroom", "Cottage 03 bedroom with loft ladder"), // cover photo for this room type
   },
 ];
 
