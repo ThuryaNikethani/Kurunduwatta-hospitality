@@ -12,7 +12,7 @@ import { randomBytes } from "node:crypto";
 import { getExperiences, getExtras, getStays } from "./cms";
 import { getDb, type Query } from "./db";
 import { isNightFree, nightsBetween, usageByNight, type BookedStay } from "./inventory";
-import { calculateQuote, countNights } from "./pricing";
+import { calculateQuote, countNights, ratesFor } from "./pricing";
 import { mealPlans, type MealPlan, type Stay } from "./types";
 import {
   BookingError,
@@ -48,7 +48,7 @@ export async function checkAvailability(search: SearchInput): Promise<Availabili
     return {
       staySlug: stay.slug,
       available: fits && free,
-      pricePerNight: stay.priceFrom,
+      pricePerNight: ratesFor(stay, guests).BB,
       reason: !fits ? `Fits up to ${stay.guests} guests` : !free ? "Booked for your dates" : null,
     };
   });
