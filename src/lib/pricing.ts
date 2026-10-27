@@ -81,13 +81,25 @@ export function countNights(checkIn: string, checkOut: string) {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+// The rate tier that fits the party (the smallest tier with room for everyone).
+export function occupancyTier(stay: Stay, guests: number) {
+  const tiers = stay.occupancyRates;
+  if (!tiers?.length) return null;
+  return [...tiers].sort((a, b) => a.guests - b.guests).find((t) => guests <= t.guests) ?? tiers[tiers.length - 1];
+}
+
+// Nightly rates by meal plan for this party size.
+export const ratesFor = (stay: Stay, guests: number): Record<MealPlan, number> => occupancyTier(stay, guests)?.rates ?? stay.rates;
+
 export const unitsFor = (experience: Experience, units: Record<string, number> = {}) =>
   Math.min(MAX_UNITS, Math.max(1, Math.floor(units[experience.slug] ?? 1) || 1));
 
 export function calculateQuote({ stay, nights, guests, mealPlan = "BB", extras, experiences, experienceUnits, offer }: QuoteInput): Quote {
-  const nightlyRate = stay.rates?.[mealPlan] ?? stay.priceFrom;
+  const rates = ratesFor(stay, guests);
+  const tier = occupancyTier(stay, guests);
+  const nightlyRate = rates?.[mealPlan] ?? stay.priceFrom;
   let roomTotal = nightlyRate * nights;
-  let roomLabel = `${formatPrice(nightlyRate)} × ${plural(nights, "night")}`;
+  let roomLabel = `${formatPrice(nightlyRate)} × ${plural(nights, "night")}${tier ? ` (${tier.label})` : ""}`;
   let discount = 0;
   let discountLabel: string | null = null;
   let offerNote: string | null = null;
@@ -115,7 +127,7 @@ export function calculateQuote({ stay, nights, guests, mealPlan = "BB", extras, 
     } else {
       roomTotal = rule.price * nights;
       roomLabel = `${rule.label}: ${formatPrice(rule.price)} × ${plural(nights, "night")}`;
-      const supplement = rule.includesMeals ? 0 : Math.max(0, nightlyRate - (stay.rates?.RO ?? nightlyRate));
+      const supplement = rule.includesMeals ? 0 : Math.max(0, nightlyRate - (rates?.RO ?? nightlyRate));
       if (supplement > 0) {
         lines.push({ label: `${mealPlanLabels[mealPlan]} supplement × ${plural(nights, "night")}`, amount: supplement * nights });
       }
