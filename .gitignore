@@ -12,3 +12,6 @@ Thumbs.db
 npm-debug.log*
 # local development database (PGlite)
 .data/
+
+.vercel
+.env*
