@@ -73,7 +73,7 @@ export default async function AboutPage() {
           {
             title: "A Tea Garden Hotel",
             note: "Enjoy comfortable, relaxing accommodation while surrounded by a living tea estate and the natural beauty of the tea-growing environment.",
-            src: "/images/gallery/tea-plantation.jpg",
+            src: "/images/gallery/tea-pluckers.jpg",
           },
           {
             title: "Athukorala Tea Factory",
