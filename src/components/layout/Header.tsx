@@ -25,10 +25,10 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-4">
-          <Link href="/booking" className="hidden whitespace-nowrap bg-forest px-5 py-2.5 text-xs uppercase tracking-[0.2em] text-cream transition-colors hover:bg-moss md:inline-block">
+          <Link href="/booking" className="hidden whitespace-nowrap rounded-full bg-forest px-6 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-moss md:inline-block">
             Book Now
           </Link>
-          <button onClick={() => setOpen(!open)} className="text-xs uppercase tracking-[0.2em] text-forest xl:hidden" aria-expanded={open}>
+          <button onClick={() => setOpen(!open)} className="text-sm font-medium text-forest xl:hidden" aria-expanded={open}>
             {open ? "Close" : "Menu"}
           </button>
         </div>
