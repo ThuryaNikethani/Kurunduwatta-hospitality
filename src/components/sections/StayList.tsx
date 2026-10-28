@@ -7,13 +7,16 @@ import StayCard from "./StayCard";
 
 const types = [
   { value: "all", label: "All", match: () => true },
-  { value: "villa-rooms", label: "Villa rooms", match: (s: Stay) => s.category === "room" || s.category === "suite" },
   { value: "full-villa", label: "Full villa", match: (s: Stay) => s.category === "villa" },
+  { value: "villa-rooms", label: "Villa rooms", match: (s: Stay) => s.category === "room" || s.category === "suite" },
   { value: "cottages", label: "Cottages", match: (s: Stay) => s.category === "cottage" },
 ] as const;
 
+// Recommended order: the full villa, then villa rooms, then the cottages (01 to 04).
+const group: Record<Stay["category"], number> = { villa: 0, suite: 1, room: 1, cottage: 2 };
+
 const sorts = {
-  recommended: () => 0,
+  recommended: (a: Stay, b: Stay) => group[a.category] - group[b.category] || (a.category === "cottage" ? a.name.localeCompare(b.name) : 0),
   "price-low": (a: Stay, b: Stay) => a.priceFrom - b.priceFrom,
   "price-high": (a: Stay, b: Stay) => b.priceFrom - a.priceFrom,
 };
