@@ -200,12 +200,11 @@ export const stays: Stay[] = [
   },
   {
     ...standaloneCottage("02", cottageRates0102),
-    image: cottage("02", "entrance", "Cottage 02 bedroom seen through the glass doors"),
+    image: cottage("02", "front", "Cottage 02, an A-frame cottage with a balcony"),
     photos: [
       cottage("02", "bedroom", "Cottage 02 bedroom with loft ladder"),
       cottage("02", "balcony-view", "Tea garden view from the Cottage 02 balcony"),
-      cottage("02", "doors", "Doors into Cottage 02"),
-      cottage("02", "balcony", "Cottage 02 A-frame balcony"),
+      cottage("02", "entrance", "Cottage 02 bedroom seen through the glass doors"),
     ],
   },
   {
