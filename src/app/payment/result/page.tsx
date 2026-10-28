@@ -67,7 +67,7 @@ export default async function PaymentResultPage({ searchParams }: Props) {
               <a
                 href={`/api/payments/receipt?r=${encodeURIComponent(token)}`}
                 download={`Kurunduwatta-Receipt-${result.reference}.pdf`}
-                className="mt-8 inline-flex items-center gap-3 bg-amber px-8 py-4 text-sm uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber-light"
+                className="mt-8 inline-flex items-center gap-3 rounded-full bg-amber px-8 py-4 text-[0.95rem] font-medium text-forest transition-colors hover:bg-amber-light"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                   <path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16" strokeLinecap="round" strokeLinejoin="round" />
