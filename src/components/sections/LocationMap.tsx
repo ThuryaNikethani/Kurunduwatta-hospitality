@@ -23,7 +23,7 @@ export default function LocationMap() {
         <p className="text-muted">
           {site.location} · Plus code {site.plusCode}
         </p>
-        <div className="flex flex-wrap gap-6 uppercase tracking-[0.15em]">
+        <div className="flex flex-wrap gap-6 font-medium">
           <a href={site.googleReview} target="_blank" rel="noreferrer" className="text-leaf-deep hover:text-amber-deep">
             Open in Google Maps
           </a>
