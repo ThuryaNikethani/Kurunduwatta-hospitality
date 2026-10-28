@@ -3,6 +3,7 @@
 export type Media = {
   src: string;
   alt: string;
+  position?: string; // which part of the photo to keep when it is cropped, e.g. "object-top"
 };
 
 export const mealPlans = ["RO", "BB", "HB", "FB"] as const;
