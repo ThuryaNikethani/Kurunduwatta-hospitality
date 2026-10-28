@@ -6,20 +6,21 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import LogoMark from "@/components/ui/LogoMark";
 import BookingBar from "./BookingBar";
+import LeafFall from "./LeafFall";
 
 const HeroScene = dynamic(() => import("@/components/three/HeroScene"), { ssr: false });
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-// The falling leaves need WebGL. Some browsers can't create it (graphics turned off,
-// old phones, too many open tabs): then the leaves are skipped and the page still works.
-class SkipOnError extends Component<{ children: ReactNode }, { failed: boolean }> {
+// The 3D leaves need WebGL. Some browsers can't create it (graphics turned off,
+// old phones, too many open tabs): then simpler CSS leaves fall instead.
+class FallbackOnError extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
 
@@ -33,13 +34,16 @@ function hasWebGL() {
 }
 
 function Leaves() {
-  const [supported, setSupported] = useState(false);
-  useEffect(() => setSupported(hasWebGL()), []);
-  return supported ? (
-    <SkipOnError>
+  const [webgl, setWebgl] = useState<boolean | null>(null);
+  useEffect(() => setWebgl(hasWebGL()), []);
+  if (webgl === null) return null;
+  return webgl ? (
+    <FallbackOnError fallback={<LeafFall />}>
       <HeroScene />
-    </SkipOnError>
-  ) : null;
+    </FallbackOnError>
+  ) : (
+    <LeafFall />
+  );
 }
 
 // Full-screen hero: background video/3D scene, headline, booking search.
