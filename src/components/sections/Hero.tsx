@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import LogoMark from "@/components/ui/LogoMark";
 import BookingBar from "./BookingBar";
@@ -13,11 +14,20 @@ const ease = [0.22, 1, 0.36, 1] as const;
 export default function Hero() {
   return (
     <section className="theme-dark leaf-pattern relative flex min-h-svh flex-col justify-end overflow-hidden text-cream">
-      {/* Background: replace with Cloudinary hero video of the tea garden later */}
+      {/* Background: the villa at dusk, falling tea leaves on top */}
       <div className="absolute inset-0">
+        <Image
+          src="/images/gallery/villa-dusk-palms.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[78%_50%]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-forest/95 via-forest/70 to-forest/20" />
         <HeroScene />
       </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/40 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/30 to-transparent" />
 
       <div className="relative mx-auto w-full max-w-7xl px-4 pt-32 pb-24 md:px-8 md:pb-28">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 1 }}>
