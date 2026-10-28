@@ -41,7 +41,7 @@ export default async function WellnessPage() {
           {
             title: "Tennis, Badminton & Billiards",
             note: "Tennis court, badminton and a pool table. Book your time through Reception.",
-            src: "/images/gallery/tennis-court.jpg",
+            src: "/images/gallery/tennis-court-play.jpg",
           },
         ]}
       />
