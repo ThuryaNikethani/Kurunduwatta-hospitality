@@ -69,7 +69,7 @@ export function StepActions({
   return (
     <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
       {onBack ? (
-        <button type="button" onClick={onBack} className="text-sm uppercase tracking-[0.2em] text-muted hover:text-forest">
+        <button type="button" onClick={onBack} className="text-sm font-medium text-muted underline underline-offset-4 hover:text-forest">
           ← Back
         </button>
       ) : (
@@ -78,7 +78,7 @@ export function StepActions({
       <button
         type="submit"
         disabled={nextDisabled || busy}
-        className="bg-amber px-10 py-4 text-sm uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber-light disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded-full bg-amber px-10 py-4 text-[0.95rem] font-medium text-forest transition-colors hover:bg-amber-light disabled:cursor-not-allowed disabled:opacity-40"
       >
         {busy ? "Please wait…" : nextLabel}
       </button>
