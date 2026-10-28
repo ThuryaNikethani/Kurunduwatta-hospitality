@@ -67,6 +67,33 @@ html.lenis body {
   overflow: hidden;
 }
 
+/* Falling tea leaves without WebGL (see LeafFall) */
+.leaf-fall {
+  animation: leaf-fall linear infinite;
+}
+
+.leaf-sway {
+  animation: leaf-sway ease-in-out infinite alternate;
+}
+
+@keyframes leaf-fall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(8vw, 125vh, 0);
+  }
+}
+
+@keyframes leaf-sway {
+  from {
+    transform: translateX(-14px) rotate(-30deg);
+  }
+  to {
+    transform: translateX(14px) rotate(40deg);
+  }
+}
+
 /* Phones: iPhone Safari zooms into any field smaller than 16px when it is tapped */
 @media (max-width: 767px) {
   input,
