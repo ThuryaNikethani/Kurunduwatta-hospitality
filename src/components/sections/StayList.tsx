@@ -34,14 +34,14 @@ export default function StayList({ stays }: { stays: Stay[] }) {
   return (
     <div>
       <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2 text-xs uppercase tracking-[0.2em]" role="group" aria-label="Type of stay">
+        <div className="flex flex-wrap gap-2 text-sm" role="group" aria-label="Type of stay">
           {types.map((t) => (
             <button
               key={t.value}
               type="button"
               onClick={() => setType(t.value)}
               aria-pressed={type === t.value}
-              className={`border px-4 py-2 transition-colors ${
+              className={`rounded-full border px-4 py-2 transition-colors ${
                 type === t.value ? "border-forest bg-forest text-cream" : "border-forest/20 text-muted hover:border-forest/50"
               }`}
             >
@@ -101,7 +101,7 @@ export default function StayList({ stays }: { stays: Stay[] }) {
           <p className="mt-2 text-muted">
             For larger groups, book the Full Villa or contact us to combine villa rooms and cottages.
           </p>
-          <button type="button" onClick={() => { setGuests(0); setType("all"); }} className="mt-6 text-sm uppercase tracking-[0.2em] text-leaf-deep hover:text-amber-deep">
+          <button type="button" onClick={() => { setGuests(0); setType("all"); }} className="mt-6 text-sm font-medium text-leaf-deep underline underline-offset-4 hover:text-amber-deep">
             Show all stays
           </button>
         </div>
