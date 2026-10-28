@@ -58,7 +58,7 @@ export default function ContactForm() {
         <p className="mt-3 text-muted">
           Your message has been sent to our team. We&apos;ve emailed a copy to <strong className="text-forest">{sentTo}</strong>.
         </p>
-        <button type="button" onClick={() => setSentTo(null)} className="mt-6 text-sm uppercase tracking-[0.2em] text-leaf-deep hover:text-amber-deep">
+        <button type="button" onClick={() => setSentTo(null)} className="mt-6 text-sm font-medium text-leaf-deep underline underline-offset-4 hover:text-amber-deep">
           Send another message
         </button>
       </div>
@@ -108,7 +108,7 @@ export default function ContactForm() {
       <button
         type="submit"
         disabled={busy}
-        className="bg-forest px-8 py-3 text-sm uppercase tracking-[0.2em] text-cream transition-colors hover:bg-moss disabled:opacity-40"
+        className="rounded-full bg-forest px-8 py-3 text-[0.95rem] font-medium text-cream transition-colors hover:bg-moss disabled:opacity-40"
       >
         {busy ? "Sending…" : "Send enquiry"}
       </button>
