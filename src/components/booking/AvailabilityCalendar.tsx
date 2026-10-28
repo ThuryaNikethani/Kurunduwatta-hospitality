@@ -166,7 +166,7 @@ export default function AvailabilityCalendar({ staySlug, stayName }: { staySlug:
           </p>
           <Link
             href={`/booking?stay=${staySlug}&checkIn=${checkIn}&checkOut=${checkOut}`}
-            className="bg-amber px-6 py-3 text-center text-sm uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber-light"
+            className="rounded-full bg-amber px-6 py-3 text-center text-[0.95rem] font-medium text-forest transition-colors hover:bg-amber-light"
             aria-label={`Book ${stayName} for these dates`}
           >
             Book these dates
