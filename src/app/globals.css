@@ -85,12 +85,13 @@ html.lenis body {
   }
 }
 
+/* swing side to side and tumble, like a leaf turning as it falls */
 @keyframes leaf-sway {
   from {
-    transform: translateX(-14px) rotate(-30deg);
+    transform: translateX(-16px) rotate(-35deg) rotateY(0deg);
   }
   to {
-    transform: translateX(14px) rotate(40deg);
+    transform: translateX(16px) rotate(45deg) rotateY(70deg);
   }
 }
 
