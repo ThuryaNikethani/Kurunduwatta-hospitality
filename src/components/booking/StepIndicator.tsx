@@ -24,7 +24,7 @@ export default function StepIndicator({
               className="w-full text-left disabled:cursor-default"
             >
               <span className={`block h-1 ${done ? "bg-leaf-deep" : active ? "bg-amber" : "bg-forest/15"}`} />
-              <span className="eyebrow mt-3 block">Step {i + 1}</span>
+              <span className="eyebrow mt-3 block whitespace-nowrap text-[0.65rem] tracking-[0.12em] sm:text-xs sm:tracking-[0.3em]">Step {i + 1}</span>
               <span className={`mt-1 hidden font-display text-xl md:block ${active ? "" : "text-muted"}`}>{step}</span>
             </button>
           </li>
