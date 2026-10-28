@@ -1,6 +1,6 @@
 // Content for Kurunduwatta Villa & Cottages, used until the headless CMS is connected.
 // Source: Kurunduwatta Villa & Cottages - Property Information Report.
-// Still sample data (marked below): guest reviews, travel times and nearby destinations.
+// Still sample data (marked below): the spa treatment menu.
 import type {
   Destination,
   Experience,
@@ -565,22 +565,23 @@ export const treatments: Treatment[] = [
   { name: "Badminton", description: "Book a court through Reception.", duration: "1 hour", price: "$3" },
 ];
 
-// SAMPLE - approximate, not from the property report. Confirm before launch.
+// Road distance and driving time from the villa (Google Maps pin), from OpenStreetMap routing (OSRM),
+// plus about 25% for real traffic. Times are by car and can be longer in heavy traffic.
 export const destinations: Destination[] = [
-  { name: "Sinharaja Rainforest", description: "UNESCO World Heritage rainforest with endemic wildlife.", distance: "approx. 1 hr 30 min" },
-  { name: "Madu River", description: "Mangrove boat safaris and river islands.", distance: "approx. 1 hr" },
-  { name: "Bentota & Ahungalla beaches", description: "Golden beaches on the south-west coast.", distance: "approx. 1 hr" },
-  { name: "Galle Fort", description: "Historic Dutch fort, cafés and boutiques.", distance: "approx. 1 hr 15 min" },
-  { name: "Kanneliya Forest Reserve", description: "Waterfalls and rainforest trails.", distance: "approx. 1 hr 15 min" },
-];
+  { name: "Madu River", description: "Mangrove boat safaris and river islands.", distance: "30 km · about 50 min" },
+  { name: "Kanneliya Forest Reserve", description: "Waterfalls and rainforest trails.", distance: "33 km · about 1 hour" },
+  { name: "Bentota & Ahungalla beaches", description: "Golden beaches on the south-west coast.", distance: "35 to 40 km · about 1 hour" },
+  { name: "Galle Fort", description: "Historic Dutch fort, cafés and boutiques.", distance: "52 km · about 1 hr 10 min" },
+  { name: "Sinharaja Rainforest", description: "UNESCO World Heritage rainforest with endemic wildlife (Kudawa entrance).", distance: "73 km · about 2 hours" },
+]
 
-// SAMPLE - approximate, not from the property report. Confirm before launch.
+// Same source as above; the airport and Colombo times use the Southern Expressway.
 export const travelTimes = [
-  { from: "Bandaranaike International Airport", time: "approx. 3 hours" },
-  { from: "Colombo", time: "approx. 2 hr 30 min" },
-  { from: "Galle", time: "approx. 1 hr 15 min" },
-  { from: "Bentota", time: "approx. 1 hour" },
-];
+  { from: "Bandaranaike International Airport", time: "124 km · about 2 hr 30 min" },
+  { from: "Colombo", time: "93 km · about 2 hours" },
+  { from: "Galle", time: "52 km · about 1 hr 10 min" },
+  { from: "Bentota", time: "39 km · about 1 hour" },
+]
 
 // Bookable extras. "stay" = charged once per booking.
 export const extras: Extra[] = [
