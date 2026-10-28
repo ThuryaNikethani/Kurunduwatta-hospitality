@@ -1,5 +1,6 @@
 "use client";
 
+import { Component, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -9,6 +10,37 @@ import BookingBar from "./BookingBar";
 const HeroScene = dynamic(() => import("@/components/three/HeroScene"), { ssr: false });
 
 const ease = [0.22, 1, 0.36, 1] as const;
+
+// The falling leaves need WebGL. Some browsers can't create it (graphics turned off,
+// old phones, too many open tabs): then the leaves are skipped and the page still works.
+class SkipOnError extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+function hasWebGL() {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+function Leaves() {
+  const [supported, setSupported] = useState(false);
+  useEffect(() => setSupported(hasWebGL()), []);
+  return supported ? (
+    <SkipOnError>
+      <HeroScene />
+    </SkipOnError>
+  ) : null;
+}
 
 // Full-screen hero: background video/3D scene, headline, booking search.
 export default function Hero() {
@@ -25,7 +57,7 @@ export default function Hero() {
           className="object-cover object-[78%_50%]"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-forest/95 via-forest/70 to-forest/20" />
-        <HeroScene />
+        <Leaves />
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/30 to-transparent" />
 
