@@ -69,15 +69,15 @@ export default async function TestGatewayPage({ searchParams }: Props) {
                   type="submit"
                   name="outcome"
                   value="paid"
-                  className="w-full bg-forest px-6 py-4 text-sm uppercase tracking-[0.2em] text-cream hover:bg-moss"
+                  className="w-full rounded-full bg-forest px-6 py-4 text-[0.95rem] font-medium text-cream hover:bg-moss"
                 >
                   Pay {usd(order.amountCents)} (test)
                 </button>
                 <div className="grid grid-cols-2 gap-3">
-                  <button type="submit" name="outcome" value="failed" className="border border-forest/20 px-4 py-3 text-xs uppercase tracking-[0.15em] hover:border-forest/50">
+                  <button type="submit" name="outcome" value="failed" className="rounded-full border border-forest/20 px-4 py-3 text-sm font-medium hover:border-forest/50">
                     Simulate failure
                   </button>
-                  <button type="submit" name="outcome" value="cancelled" className="border border-forest/20 px-4 py-3 text-xs uppercase tracking-[0.15em] hover:border-forest/50">
+                  <button type="submit" name="outcome" value="cancelled" className="rounded-full border border-forest/20 px-4 py-3 text-sm font-medium hover:border-forest/50">
                     Cancel
                   </button>
                 </div>
