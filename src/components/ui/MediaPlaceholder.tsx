@@ -6,16 +6,18 @@ export default function MediaPlaceholder({
   className = "aspect-[4/3]",
   src,
   sizes = "(min-width: 768px) 50vw, 100vw",
+  position = "",
 }: {
   label: string;
   className?: string;
   src?: string;
   sizes?: string;
+  position?: string;
 }) {
   if (src) {
     return (
       <div className={`relative overflow-hidden bg-mist ${className}`}>
-        <Image src={src} alt={label} fill sizes={sizes} className="object-cover" />
+        <Image src={src} alt={label} fill sizes={sizes} className={`object-cover ${position}`} />
       </div>
     );
   }
