@@ -20,14 +20,14 @@ export default function ReviewList({ reviews, stayNames }: { reviews: Review[]; 
   return (
     <div>
       <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-2 text-xs uppercase tracking-[0.2em]">
+        <div className="flex flex-wrap gap-2 text-sm">
           {["All", ...tripTypes].map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTrip(t)}
               aria-pressed={trip === t}
-              className={`border px-4 py-2 transition-colors ${
+              className={`rounded-full border px-4 py-2 transition-colors ${
                 trip === t ? "border-forest bg-forest text-cream" : "border-forest/20 text-muted hover:border-forest/50"
               }`}
             >
