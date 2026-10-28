@@ -16,14 +16,14 @@ export default function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
 
   return (
     <>
-      <div className="mb-12 flex flex-wrap gap-2 text-xs uppercase tracking-[0.2em]" role="group" aria-label="Filter photos">
+      <div className="mb-12 flex flex-wrap gap-2 text-sm" role="group" aria-label="Filter photos">
         {["All", ...galleryCategories].map((c) => (
           <button
             key={c}
             type="button"
             onClick={() => setCategory(c)}
             aria-pressed={category === c}
-            className={`border px-4 py-2 transition-colors ${
+            className={`rounded-full border px-4 py-2 transition-colors ${
               category === c ? "border-forest bg-forest text-cream" : "border-forest/20 text-muted hover:border-forest/50"
             }`}
           >
