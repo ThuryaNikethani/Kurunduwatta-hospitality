@@ -198,7 +198,15 @@ export const stays: Stay[] = [
       { src: "/images/stays/single-room-garden-view.jpg", alt: "Garden view from the villa" },
     ],
   },
-  standaloneCottage("02", cottageRates0102),
+  {
+    ...standaloneCottage("02", cottageRates0102),
+    image: cottage("02", "bedroom", "Cottage 02 bedroom with loft ladder"),
+    photos: [
+      cottage("02", "balcony-view", "Tea garden view from the Cottage 02 balcony"),
+      cottage("02", "doors", "Doors into Cottage 02"),
+      cottage("02", "balcony", "Cottage 02 A-frame balcony"),
+    ],
+  },
   standaloneCottage("03", cottageRates0304),
   standaloneCottage("04", cottageRates0304),
 ];
