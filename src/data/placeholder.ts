@@ -220,7 +220,19 @@ export const stays: Stay[] = [
       cottage("03", "palms", "Coconut palms around Cottage 03"),
     ],
   },
-  standaloneCottage("04", cottageRates0304),
+  {
+    ...standaloneCottage("04", cottageRates0304),
+    image: cottage("04", "exterior", "Cottage 04, an A-frame cottage with a wooden deck"),
+    photos: [
+      cottage("04", "bedroom", "Cottage 04 bedroom with loft ladder"),
+      cottage("04", "doors", "Cottage 04 bedroom seen through the doors"),
+      cottage("04", "front", "Glass doors under the Cottage 04 A-frame"),
+      cottage("04", "canal", "Cottage 04 among coconut palms beside the water"),
+      cottage("04", "tea-garden", "Cottage 04 beside the tea garden"),
+      cottage("04", "side", "Cottage 04 deck and green roof"),
+      cottage("04", "back-balcony", "Rooftop balcony at the back of Cottage 04"),
+    ],
+  },
 ];
 
 export const experiences: Experience[] = [
