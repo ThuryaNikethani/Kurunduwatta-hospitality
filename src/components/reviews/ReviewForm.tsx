@@ -208,7 +208,7 @@ export default function ReviewForm({
         <button
           type="submit"
           disabled={busy}
-          className="bg-amber px-10 py-4 text-sm uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber-light disabled:opacity-40"
+          className="rounded-full bg-amber px-10 py-4 text-[0.95rem] font-medium text-forest transition-colors hover:bg-amber-light disabled:opacity-40"
         >
           {busy ? "Sending…" : isReview ? "Submit review" : "Send feedback"}
         </button>
@@ -232,7 +232,7 @@ function ThankYou({ kind, name }: { kind: Kind; name: string }) {
             <p className="font-display text-2xl">Would you share it with other travellers too?</p>
             <p className="mt-2 text-sm text-muted">Reviews on Google help other travellers discover Kurunduwatta.</p>
             <div className="mt-6 flex flex-wrap justify-center gap-4">
-              <a href={site.googleReview} target="_blank" rel="noreferrer" className="bg-forest px-8 py-3 text-sm uppercase tracking-[0.2em] text-cream hover:bg-moss">
+              <a href={site.googleReview} target="_blank" rel="noreferrer" className="rounded-full bg-forest px-8 py-3 text-[0.95rem] font-medium text-cream hover:bg-moss">
                 Review on Google
               </a>
             </div>
