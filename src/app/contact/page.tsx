@@ -40,7 +40,7 @@ export default async function ContactPage() {
           </ul>
           <a
             href={`https://wa.me/${site.whatsapp}`}
-            className="mt-10 inline-block bg-leaf px-8 py-3 text-sm uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber"
+            className="mt-10 inline-block rounded-full bg-leaf px-8 py-3 text-[0.95rem] font-medium text-forest transition-colors hover:bg-amber"
           >
             Chat on WhatsApp
           </a>
