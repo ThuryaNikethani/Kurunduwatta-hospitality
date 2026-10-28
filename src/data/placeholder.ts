@@ -290,7 +290,7 @@ export const experiences: Experience[] = [
     price: "From $5 per person",
     priceFrom: 5,
     includes: ["Half round: USD 5.00", "Full round: USD 10.00"],
-    image: { src: "/images/gallery/horse-riding.jpg", alt: "Horse riding" },
+    image: { src: "/images/gallery/horse-riding-grounds.jpg", alt: "Horse riding", position: "object-[50%_36%]" },
   },
   {
     slug: "atv-ride",
@@ -619,7 +619,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Hot butter cuttlefish", category: "Dining", src: "/images/menu/cuttlefish.jpg" },
   { label: "Tea tasting", category: "Tea", src: "/images/gallery/tea-tasting.jpg" },
   { label: "Double Suite Room", category: "Stay", tall: true, src: "/images/stays/suite-bedroom.jpg" },
-  { label: "Horse riding", category: "Activities", src: "/images/gallery/horse-riding.jpg" },
+  { label: "Horse riding", category: "Activities", src: "/images/gallery/horse-riding-grounds.jpg" },
   { label: "High Tea", category: "Dining", src: "/images/gallery/high-tea.jpg" },
   { label: "Gym & tennis court", category: "Wellness", src: "/images/gallery/gym-cardio.jpg" },
   { label: "ATV ride", category: "Activities", tall: true, src: "/images/gallery/atv-ride.jpg" },
