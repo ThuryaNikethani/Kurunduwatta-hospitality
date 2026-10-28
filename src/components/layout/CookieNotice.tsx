@@ -42,14 +42,14 @@ export default function CookieNotice() {
         <button
           type="button"
           onClick={() => choose("granted")}
-          className="bg-amber px-6 py-3 text-xs uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber-light"
+          className="rounded-full bg-amber px-6 py-3 text-sm font-medium text-forest transition-colors hover:bg-amber-light"
         >
           Accept
         </button>
         <button
           type="button"
           onClick={() => choose("denied")}
-          className="border border-cream/30 px-6 py-3 text-xs uppercase tracking-[0.2em] transition-colors hover:border-cream"
+          className="rounded-full border border-cream/30 px-6 py-3 text-sm font-medium transition-colors hover:border-cream"
         >
           Decline
         </button>
