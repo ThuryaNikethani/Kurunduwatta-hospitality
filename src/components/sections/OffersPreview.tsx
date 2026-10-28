@@ -19,7 +19,7 @@ export default async function OffersPreview() {
             >
               <h3 className="font-display text-3xl transition-colors group-hover:text-leaf-deep">{offer.title}</h3>
               <p className="text-muted">{offer.summary}</p>
-              <span className="text-sm uppercase tracking-[0.2em] text-amber-deep">{offer.saving} →</span>
+              <span className="text-sm font-medium text-amber-deep">{offer.saving} →</span>
             </Link>
           ))}
         </div>
