@@ -75,7 +75,7 @@ export default function Lightbox({
               ref={closeButton}
               type="button"
               onClick={onClose}
-              className="text-xs uppercase tracking-[0.2em] hover:text-leaf"
+              className="text-sm font-medium underline underline-offset-4 hover:text-leaf"
               aria-label="Close photo viewer"
             >
               Close ✕
