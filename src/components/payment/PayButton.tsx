@@ -53,7 +53,7 @@ export default function PayButton({ token, amountCents, label }: { token: string
         type="button"
         onClick={pay}
         disabled={busy}
-        className="w-full bg-amber px-8 py-4 text-sm uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber-light disabled:opacity-50 sm:w-auto"
+        className="w-full rounded-full bg-amber px-8 py-4 text-[0.95rem] font-medium text-forest transition-colors hover:bg-amber-light disabled:opacity-50 sm:w-auto"
       >
         {busy ? "Opening secure payment…" : (label ?? `Pay ${amount} now`)}
       </button>
