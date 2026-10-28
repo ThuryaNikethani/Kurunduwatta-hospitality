@@ -228,7 +228,6 @@ export const stays: Stay[] = [
       cottage("04", "front", "Glass doors under the Cottage 04 A-frame"),
       cottage("04", "canal", "Cottage 04 among coconut palms beside the water"),
       cottage("04", "tea-garden", "Cottage 04 beside the tea garden"),
-      cottage("04", "side", "Cottage 04 deck and green roof"),
       cottage("04", "back-balcony", "Rooftop balcony at the back of Cottage 04"),
     ],
   },
