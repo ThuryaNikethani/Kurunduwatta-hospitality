@@ -509,7 +509,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
       { name: "Grilled Fresh Catch of the Day", description: "USD 14.00", image: "/images/menu/grilled-fish.jpg" },
       { name: "Pan-Seared Chicken Breast", description: "USD 13.00", image: "/images/menu/chicken-breast.jpg" },
       { name: "Villa Gourmet Beef / Chicken Burger", description: "USD 10.00", image: "/images/menu/burger.jpg" },
-      { name: "Grilled Pork Chops with BBQ Glaze", description: "USD 14.00", image: "/images/menu/pork-chops.jpg" },
+      { name: "Grilled Pork Chops with BBQ Glaze", description: "USD 14.00", image: "/images/menu/grilled-pork-chops.jpg" },
     ],
   },
   {
