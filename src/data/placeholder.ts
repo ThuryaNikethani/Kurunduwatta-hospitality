@@ -527,7 +527,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
       { name: "Hot Butter Cuttlefish", description: "USD 12.00", image: "/images/menu/cuttlefish.jpg" },
       { name: "Spicy Devilled Sausages", description: "USD 8.00", image: "/images/menu/sausages.jpg" },
       { name: "Basket of French Fries", description: "USD 5.00", image: "/images/menu/fries.jpg" },
-      { name: "Sri Lankan Fried Cassava Chips", description: "USD 5.00", image: "/images/menu/cassava.jpg" },
+      { name: "Sri Lankan Fried Cassava Chips", description: "USD 5.00", image: "/images/menu/cassava-chips.jpg" },
     ],
   },
   {
