@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AvailabilityResult, BookingConfirmation, GuestDetails, SearchInput } from "@/lib/booking";
 import { validateSearch } from "@/lib/booking";
 import type { Experience, Extra, MealPlan, Stay } from "@/lib/types";
@@ -26,6 +26,30 @@ const emptyGuest: GuestDetails = {
   requests: "",
   payment: "pay-at-hotel",
 };
+
+// Progress is kept in this tab so going back from the payment gateway (or reloading)
+// returns the guest to where they were instead of an empty form.
+const SAVED_KEY = "kv-booking";
+
+type SavedBooking = {
+  step: number;
+  search: SearchInput;
+  staySlug: string | null;
+  mealPlan: MealPlan;
+  extraIds: string[];
+  experienceSlugs: string[];
+  experienceUnits: Record<string, number>;
+  guest: GuestDetails;
+  acceptedTerms: boolean;
+  availability: AvailabilityResult[];
+  confirmation: BookingConfirmation | null;
+};
+
+// Only restore when the guest came back to this page (Back button or reload), not on a fresh visit.
+function returningVisit() {
+  const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return nav?.type === "back_forward" || nav?.type === "reload";
+}
 
 // The five-step booking flow:
 // dates & guests -> choose stay -> extras -> guest details -> confirmation
@@ -58,6 +82,42 @@ export default function BookingFlow({
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const restored = useRef(false);
+
+  useEffect(() => {
+    if (!restored.current) {
+      restored.current = true;
+      try {
+        const raw = returningVisit() ? sessionStorage.getItem(SAVED_KEY) : null;
+        if (raw) {
+          const saved: SavedBooking = JSON.parse(raw);
+          setSearch(saved.search);
+          setStaySlug(saved.staySlug);
+          setMealPlan(saved.mealPlan);
+          setExtraIds(saved.extraIds);
+          setExperienceSlugs(saved.experienceSlugs);
+          setExperienceUnits(saved.experienceUnits);
+          setGuest(saved.guest);
+          setAcceptedTerms(saved.acceptedTerms);
+          setAvailability(saved.availability);
+          setConfirmation(saved.confirmation);
+          setStep(saved.step === 4 && !saved.confirmation ? 3 : saved.step);
+          return;
+        }
+      } catch {
+        // storage blocked or unreadable: start a fresh booking
+      }
+    }
+    try {
+      const saved: SavedBooking = {
+        step, search, staySlug, mealPlan, extraIds, experienceSlugs, experienceUnits, guest, acceptedTerms, availability, confirmation,
+      };
+      sessionStorage.setItem(SAVED_KEY, JSON.stringify(saved));
+    } catch {
+      // storage blocked: the booking still works, it just isn't remembered
+    }
+  }, [step, search, staySlug, mealPlan, extraIds, experienceSlugs, experienceUnits, guest, acceptedTerms, availability, confirmation]);
 
   const guests = search.adults + search.children;
   const nights = countNights(search.checkIn, search.checkOut);
