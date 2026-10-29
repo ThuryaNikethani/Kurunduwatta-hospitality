@@ -29,15 +29,8 @@ export default async function ExperienceDetailPage({ params }: Props) {
     <>
       <PageHero eyebrow={experience.duration} title={experience.title} intro={experience.summary} />
       <Container className="py-16">
-        {experience.photos?.length ? (
-          <div className="grid gap-4">
-            <MediaPlaceholder label={experience.photos[0].alt} src={experience.photos[0].src} position={experience.photos[0].position} className="aspect-[1600/548]" sizes="100vw" />
-            <div className="grid gap-4 sm:grid-cols-3">
-              {experience.photos.slice(1).map((photo) => (
-                <MediaPlaceholder key={photo.src} label={photo.alt} src={photo.src} position={photo.position} className="aspect-square" sizes="(min-width: 640px) 33vw, 100vw" />
-              ))}
-            </div>
-          </div>
+        {experience.wideImage ? (
+          <MediaPlaceholder label={experience.wideImage.alt} src={experience.wideImage.src} className="aspect-[1600/548]" sizes="100vw" />
         ) : (
           <MediaPlaceholder label={experience.image.alt} src={experience.image.src} position={experience.image.position} className="aspect-[16/9]" sizes="100vw" />
         )}
