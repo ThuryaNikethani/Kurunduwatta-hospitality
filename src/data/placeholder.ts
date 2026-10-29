@@ -303,12 +303,7 @@ export const experiences: Experience[] = [
     perUnit: "bike",
     includes: ["ATV Bike 01, 15 or 30 min: USD 12 / 20", "ATV Bikes 02, 03 & 04, 15 or 30 min: USD 10 / 15"],
     image: { src: "/images/gallery/atv-bike-01.jpg", alt: "ATV Bike 01", position: "object-[50%_35%]" },
-    photos: [
-      { src: "/images/gallery/atv-bikes-lineup.jpg", alt: "The four ATV bikes at Kurunduwatta Villa" },
-      { src: "/images/gallery/atv-bike-01.jpg", alt: "ATV Bike 01" },
-      { src: "/images/gallery/atv-bike-02.jpg", alt: "ATV Bike 02" },
-      { src: "/images/gallery/atv-bike-04.jpg", alt: "ATV Bike 04" },
-    ],
+    wideImage: { src: "/images/gallery/atv-bikes-lineup.jpg", alt: "The four ATV bikes at Kurunduwatta Villa" },
   },
 ];
 
