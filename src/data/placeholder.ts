@@ -454,7 +454,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
       { name: "Sri Lankan Seafood Curry Pot", description: "USD 15.00", image: "/images/menu/seafood-curry.jpg" },
       { name: "Devilled Dish", description: "USD 11.00", image: "/images/menu/devilled.jpg" },
       { name: "Live Style Kothu Roti", description: "USD 9.00", image: "/images/menu/kottu.jpg" },
-      { name: "Pol Roti Platter", description: "USD 7.00", image: "/images/menu/pol-roti.jpg" },
+      { name: "Pol Roti Platter", description: "USD 7.00", image: "/images/menu/pol-roti-platter.jpg" },
     ],
   },
   {
