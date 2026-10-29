@@ -302,7 +302,7 @@ export const experiences: Experience[] = [
     priceFrom: 10,
     perUnit: "bike",
     includes: ["ATV Bike 01, 15 or 30 min: USD 12 / 20", "ATV Bikes 02, 03 & 04, 15 or 30 min: USD 10 / 15"],
-    image: { src: "/images/gallery/atv-ride.jpg", alt: "ATV ride" },
+    image: { src: "/images/gallery/atv-bikes-villa.jpg", alt: "ATV ride" },
   },
 ];
 
@@ -622,7 +622,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Horse riding", category: "Activities", src: "/images/gallery/horse-riding-grounds.jpg" },
   { label: "High Tea", category: "Dining", src: "/images/gallery/high-tea.jpg" },
   { label: "Gym & tennis court", category: "Wellness", src: "/images/gallery/gym-cardio.jpg" },
-  { label: "ATV ride", category: "Activities", tall: true, src: "/images/gallery/atv-ride.jpg" },
+  { label: "ATV ride", category: "Activities", tall: true, src: "/images/gallery/atv-bikes-villa.jpg" },
 ];
 
 export const facilities = [
