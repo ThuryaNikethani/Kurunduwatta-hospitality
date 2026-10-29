@@ -302,7 +302,13 @@ export const experiences: Experience[] = [
     priceFrom: 10,
     perUnit: "bike",
     includes: ["ATV Bike 01, 15 or 30 min: USD 12 / 20", "ATV Bikes 02, 03 & 04, 15 or 30 min: USD 10 / 15"],
-    image: { src: "/images/gallery/atv-bikes-villa.jpg", alt: "ATV ride" },
+    image: { src: "/images/gallery/atv-bike-01.jpg", alt: "ATV Bike 01", position: "object-[50%_35%]" },
+    photos: [
+      { src: "/images/gallery/atv-bikes-lineup.jpg", alt: "The four ATV bikes at Kurunduwatta Villa" },
+      { src: "/images/gallery/atv-bike-01.jpg", alt: "ATV Bike 01" },
+      { src: "/images/gallery/atv-bike-02.jpg", alt: "ATV Bike 02" },
+      { src: "/images/gallery/atv-bike-04.jpg", alt: "ATV Bike 04" },
+    ],
   },
 ];
 
@@ -622,7 +628,7 @@ export const gallery: GalleryPhoto[] = [
   { label: "Horse riding", category: "Activities", src: "/images/gallery/horse-riding-grounds.jpg" },
   { label: "High Tea", category: "Dining", src: "/images/gallery/high-tea.jpg" },
   { label: "Gym & tennis court", category: "Wellness", src: "/images/gallery/gym-cardio.jpg" },
-  { label: "ATV ride", category: "Activities", tall: true, src: "/images/gallery/atv-bikes-villa.jpg" },
+  { label: "ATV ride", category: "Activities", tall: true, src: "/images/gallery/atv-bike-01.jpg" },
 ];
 
 export const facilities = [
