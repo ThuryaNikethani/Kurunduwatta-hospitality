@@ -516,7 +516,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
     category: "Pasta & Rice",
     items: [
       { name: "Spaghetti Carbonara / Bolognese", description: "USD 11.00", image: "/images/menu/spaghetti.jpg" },
-      { name: "Penne Arrabbiata", description: "USD 10.00", image: "/images/menu/penne.jpg" },
+      { name: "Penne Arrabbiata", description: "USD 10.00", image: "/images/menu/penne-arrabbiata.jpg" },
       { name: "Villa Special Mixed Fried Rice / Noodles", description: "USD 11.00", image: "/images/menu/fried-rice.jpg" },
       { name: "Vegetable Chopsuey Rice", description: "USD 9.00", image: "/images/menu/chopsuey.jpg" },
     ],
