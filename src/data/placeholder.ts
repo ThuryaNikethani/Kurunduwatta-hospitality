@@ -450,7 +450,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
   {
     category: "Sri Lankan Signature Dishes",
     items: [
-      { name: "Traditional Sri Lankan Rice & Curry Set", description: "USD 12.00", image: "/images/menu/rice-curry.jpg" },
+      { name: "Traditional Sri Lankan Rice & Curry Set", description: "USD 12.00", image: "/images/menu/rice-curry-banana-leaf.jpg" },
       { name: "Sri Lankan Seafood Curry Pot", description: "USD 15.00", image: "/images/menu/seafood-curry.jpg" },
       { name: "Devilled Dish", description: "USD 11.00", image: "/images/menu/devilled.jpg" },
       { name: "Live Style Kothu Roti", description: "USD 9.00", image: "/images/menu/kottu.jpg" },
