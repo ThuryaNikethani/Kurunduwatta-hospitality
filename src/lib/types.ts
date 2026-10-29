@@ -39,9 +39,8 @@ export type Experience = {
   priceFrom: number; // per person (or per unit, see below), used for booking totals
   perUnit?: string; // priced per kayak / boat / bike instead of per person, e.g. "kayak"
   includes: string[];
-  image: Media; // card and gallery photo
-  // Detail page photos instead of `image`: the first runs full width (a wide photo), the rest sit in a row below
-  photos?: Media[];
+  image: Media;
+  wideImage?: Media; // a panorama shown instead of `image` at the top of the detail page
 };
 
 export type Offer = {
