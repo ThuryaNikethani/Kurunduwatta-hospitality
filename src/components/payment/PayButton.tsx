@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CheckoutAction } from "@/lib/payments/types";
 import { trackEvent } from "@/lib/analytics";
 
@@ -10,6 +10,14 @@ export default function PayButton({ token, amountCents, label }: { token: string
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const amount = `USD ${(amountCents / 100).toFixed(2)}`;
+
+  // Coming back from the gateway with the Back button can show this page from the browser's
+  // cache, still saying "Opening secure payment…"; make the button usable again.
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => e.persisted && setBusy(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   async function pay() {
     setBusy(true);
