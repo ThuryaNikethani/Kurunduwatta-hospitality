@@ -489,7 +489,7 @@ export const menu: { category: string; items: MenuItem[] }[] = [
     category: "Soups & Appetizers",
     items: [
       { name: "Cream of Wild Mushroom Soup", description: "USD 6.00", image: "/images/menu/mushroom-soup.jpg" },
-      { name: "Roasted Tomato & Basil Soup", description: "USD 5.00", image: "/images/menu/tomato-soup.jpg" },
+      { name: "Roasted Tomato & Basil Soup", description: "USD 5.00", image: "/images/menu/tomato-basil-soup.jpg" },
       { name: "Sri Lankan Spicy Chicken & Corn Soup", description: "USD 7.00", image: "/images/menu/corn-soup.jpg" },
       { name: "Garlic Butter Chicken", description: "USD 9.00", image: "/images/menu/garlic-chicken.jpg" },
       { name: "Crispy Vegetable Spring Rolls", description: "USD 6.00", image: "/images/menu/spring-rolls.jpg" },
