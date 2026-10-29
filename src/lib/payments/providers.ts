@@ -11,9 +11,10 @@
 //   2. verifyNotification(): checks the gateway's server-to-server callback
 //      (signature / hash from the guide) and returns the result.
 // Then set PAYMENT_PROVIDER to its name and add its keys to .env.local.
-import { createHash } from "node:crypto";
+import { constants, createHash, publicDecrypt, publicEncrypt } from "node:crypto";
 import { getStay } from "@/lib/cms";
-import { getBooking } from "@/lib/reservations";
+import { getBooking, type BookingRow } from "@/lib/reservations";
+import { site } from "@/lib/site";
 import type { CheckoutAction, PaymentOrder, PaymentStatus } from "./types";
 import { signToken } from "./token";
 
@@ -31,6 +32,9 @@ export interface PaymentProvider {
   label: string;
   createCheckout(order: PaymentOrder, urls: CheckoutUrls): Promise<CheckoutAction>;
   verifyNotification?(request: Request): Promise<VerifiedNotification | null>;
+  // For gateways that send the guest's browser back with the signed result instead of
+  // calling notify_url (see /api/payments/return/{provider}). `order` is always set.
+  verifyReturn?(request: Request): Promise<VerifiedNotification | null>;
 }
 
 // Built-in test gateway - no real card is charged.
@@ -102,24 +106,93 @@ const payhereProvider: PaymentProvider = {
     // PayHere may send the same notification more than once: record a payment only once.
     const booking = await getBooking(orderId);
     if (status !== "paid" || currency !== "USD" || !booking || booking.paymentStatus === "paid") return result;
-    const stay = await getStay(booking.staySlug);
-    result.order = {
-      reference: booking.reference,
-      amountCents,
-      currency: "USD",
-      totalCents: booking.totalCents,
-      guestName: booking.guestName,
-      guestEmail: booking.guestEmail,
-      guestPhone: booking.guestPhone,
-      stayName: stay?.name ?? booking.staySlug,
-      checkIn: booking.checkIn,
-      checkOut: booking.checkOut,
-    };
+    result.order = await orderForBooking(booking, amountCents);
     return result;
   },
 };
 
-const providers: Record<string, PaymentProvider> = { test: testProvider, payhere: payhereProvider };
+async function orderForBooking(booking: BookingRow, amountCents: number): Promise<PaymentOrder> {
+  const stay = await getStay(booking.staySlug);
+  return {
+    reference: booking.reference,
+    amountCents,
+    currency: "USD",
+    totalCents: booking.totalCents,
+    guestName: booking.guestName,
+    guestEmail: booking.guestEmail,
+    guestPhone: booking.guestPhone,
+    stayName: stay?.name ?? booking.staySlug,
+    checkIn: booking.checkIn,
+    checkOut: booking.checkOut,
+  };
+}
+
+// WebXPay (webxpay.com). Uses its staging site until PAYMENT_SANDBOX is set to "false".
+// Keys: WEBXPAY_SECRET_KEY and WEBXPAY_PUBLIC_KEY (WebXPay > Settings > Integrations).
+// In the WebXPay dashboard, set the return URL to {site}/api/payments/return/webxpay.
+// WebXPay has no server-to-server notification: the guest's browser posts the signed result back.
+function webxpayKeys() {
+  const secretKey = process.env.WEBXPAY_SECRET_KEY;
+  // Vercel may store the PEM's line breaks as "\n"
+  const publicKey = process.env.WEBXPAY_PUBLIC_KEY?.replace(/\\n/g, "\n");
+  if (!secretKey || !publicKey) throw new Error("WEBXPAY_SECRET_KEY and WEBXPAY_PUBLIC_KEY must be set for WebXPay.");
+  return { secretKey, publicKey: { key: publicKey, padding: constants.RSA_PKCS1_PADDING } };
+}
+
+const webxpayProvider: PaymentProvider = {
+  name: "webxpay",
+  label: "WebXPay",
+  async createCheckout(order) {
+    const { secretKey, publicKey } = webxpayKeys();
+    const amount = (order.amountCents / 100).toFixed(2);
+    // A new order id for every attempt, so a failed payment can be tried again
+    const orderId = `${order.reference}-${Date.now().toString(36).toUpperCase()}`;
+    const [firstName, ...rest] = order.guestName.trim().split(/\s+/);
+    const phone = order.guestPhone.replace(/[^\d+]/g, "");
+    const host = process.env.PAYMENT_SANDBOX === "false" ? "https://webxpay.com" : "https://stagingxpay.info";
+    return {
+      type: "form",
+      action: `${host}/index.php?route=checkout/billing`,
+      fields: {
+        first_name: (firstName || "Guest").slice(0, 30),
+        last_name: (rest.join(" ") || "-").slice(0, 30),
+        email: order.guestEmail,
+        contact_number: phone.length >= 9 && phone.length <= 20 ? phone : site.phone.replace(/[^\d+]/g, ""),
+        address_line_one: "Kurunduwatta Villa & Cottages",
+        city: "Pitigala",
+        country: "Sri Lanka",
+        process_currency: order.currency,
+        cms: "PHP", // the value used in WebXPay's integration samples
+        secret_key: secretKey,
+        payment: publicEncrypt(publicKey, Buffer.from(`${orderId}|${amount}`)).toString("base64"),
+      },
+    };
+  },
+  async verifyReturn(request) {
+    const { publicKey } = webxpayKeys();
+    const form = await request.formData();
+    const payment = Buffer.from(String(form.get("payment") ?? ""), "base64").toString();
+    let signed = "";
+    try {
+      signed = publicDecrypt(publicKey, Buffer.from(String(form.get("signature") ?? ""), "base64")).toString();
+    } catch {
+      return null;
+    }
+    if (!payment || signed !== payment) return null;
+
+    // order_id|order_reference_number|date_time|status_code|comment|payment_gateway_used
+    const [orderId, transactionId, , statusCode, comment] = payment.split("|").map((v) => v.trim());
+    const booking = await getBooking(orderId.slice(0, orderId.lastIndexOf("-"))).catch(() => null);
+    if (!booking) return null;
+
+    const status: PaymentStatus = statusCode === "0" || statusCode === "00" ? "paid" : "failed";
+    if (status !== "paid") console.warn("WebXPay payment not approved", orderId, statusCode, comment);
+    // WebXPay doesn't send the amount back; the advance we asked for is the booking's.
+    return { reference: transactionId || orderId, status, amountCents: booking.advanceCents, order: await orderForBooking(booking, booking.advanceCents) };
+  },
+};
+
+const providers: Record<string, PaymentProvider> = { test: testProvider, payhere: payhereProvider, webxpay: webxpayProvider };
 
 export function getPaymentProvider(name = process.env.PAYMENT_PROVIDER || "test"): PaymentProvider | null {
   return providers[name] ?? null;
