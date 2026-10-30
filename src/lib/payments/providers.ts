@@ -192,7 +192,104 @@ const webxpayProvider: PaymentProvider = {
   },
 };
 
-const providers: Record<string, PaymentProvider> = { test: testProvider, payhere: payhereProvider, webxpay: webxpayProvider };
+// PayPal (Orders API). Uses the sandbox until PAYMENT_SANDBOX is set to "false".
+// Keys: PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET (developer.paypal.com > Apps & Credentials).
+// The guest approves on PayPal and comes back to /api/payments/return/paypal, where the
+// payment is captured server to server, so the amount comes straight from PayPal.
+const paypalHost = () => (process.env.PAYMENT_SANDBOX === "false" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com");
+
+type PaypalOrder = {
+  id: string;
+  status: string;
+  links?: { rel: string; href: string }[];
+  purchase_units?: {
+    reference_id?: string;
+    payments?: { captures?: { id: string; status: string; amount: { currency_code: string; value: string } }[] };
+  }[];
+};
+
+async function paypal<T>(path: string, init: { method: "GET" | "POST"; body?: unknown }): Promise<{ ok: boolean; data: T }> {
+  const id = process.env.PAYPAL_CLIENT_ID;
+  const secret = process.env.PAYPAL_CLIENT_SECRET;
+  if (!id || !secret) throw new Error("PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET must be set for PayPal.");
+
+  const auth = await fetch(`${paypalHost()}/v1/oauth2/token`, {
+    method: "POST",
+    headers: { Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=client_credentials",
+  });
+  if (!auth.ok) throw new Error(`PayPal sign-in failed (${auth.status})`);
+  const { access_token } = await auth.json();
+
+  const res = await fetch(`${paypalHost()}${path}`, {
+    method: init.method,
+    headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    cache: "no-store",
+  });
+  return { ok: res.ok, data: await res.json().catch(() => ({})) };
+}
+
+const paypalProvider: PaymentProvider = {
+  name: "paypal",
+  label: "PayPal",
+  async createCheckout(order, urls) {
+    const { ok, data } = await paypal<PaypalOrder>("/v2/checkout/orders", {
+      method: "POST",
+      body: {
+        intent: "CAPTURE",
+        purchase_units: [
+          {
+            reference_id: order.reference,
+            description: `${order.stayName}, 50% advance (${order.reference})`.slice(0, 127),
+            amount: { currency_code: order.currency, value: (order.amountCents / 100).toFixed(2) },
+          },
+        ],
+        payment_source: {
+          paypal: {
+            experience_context: {
+              brand_name: "Kurunduwatta Villa & Cottages",
+              shipping_preference: "NO_SHIPPING",
+              user_action: "PAY_NOW",
+              return_url: new URL("/api/payments/return/paypal", urls.returnUrl).toString(),
+              cancel_url: urls.cancelUrl,
+            },
+          },
+        },
+      },
+    });
+    const approve = data.links?.find((l) => l.rel === "payer-action" || l.rel === "approve")?.href;
+    if (!ok || !approve) throw new Error(`Creating the PayPal order failed: ${JSON.stringify(data)}`);
+    return { type: "redirect", url: approve };
+  },
+  async verifyReturn(request) {
+    const orderId = new URL(request.url).searchParams.get("token");
+    if (!orderId) return null;
+    const path = `/v2/checkout/orders/${encodeURIComponent(orderId)}`;
+
+    // Take the payment. If the guest reloads, it's already captured, so read the order instead.
+    let { ok, data } = await paypal<PaypalOrder>(`${path}/capture`, { method: "POST", body: {} });
+    if (!ok) ({ ok, data } = await paypal<PaypalOrder>(path, { method: "GET" }));
+    if (!ok) return null;
+
+    const unit = data.purchase_units?.[0];
+    const booking = unit?.reference_id ? await getBooking(unit.reference_id).catch(() => null) : null;
+    if (!booking) return null;
+
+    const capture = unit?.payments?.captures?.find((c) => c.status === "COMPLETED");
+    const amountCents = capture ? Math.round(Number(capture.amount.value) * 100) : booking.advanceCents;
+    const paid = data.status === "COMPLETED" && !!capture && capture.amount.currency_code === "USD" && amountCents >= booking.advanceCents;
+    if (!paid) console.warn("PayPal payment not completed", orderId, data.status, capture?.amount);
+    return { reference: capture?.id ?? orderId, status: paid ? "paid" : "failed", amountCents, order: await orderForBooking(booking, amountCents) };
+  },
+};
+
+const providers: Record<string, PaymentProvider> = {
+  test: testProvider,
+  payhere: payhereProvider,
+  webxpay: webxpayProvider,
+  paypal: paypalProvider,
+};
 
 export function getPaymentProvider(name = process.env.PAYMENT_PROVIDER || "test"): PaymentProvider | null {
   return providers[name] ?? null;
