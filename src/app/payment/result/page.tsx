@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { readResult } from "@/lib/payments";
+import { getBooking } from "@/lib/reservations";
 import { site } from "@/lib/site";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
@@ -19,11 +20,17 @@ export default async function PaymentResultPage({ searchParams }: Props) {
   const query = await searchParams;
   const token = first(query.r);
   const result = readResult(token);
-  const status = result?.status ?? (first(query.status) === "cancelled" ? "cancelled" : null);
+  const cancelled = first(query.status) === "cancelled";
+  // PayHere sends the guest back with just ?order_id=; its server notification marks the booking paid.
+  const orderId = !result && !cancelled ? first(query.order_id) : undefined;
+  const booking = orderId ? await getBooking(orderId).catch(() => null) : null;
+  const status =
+    result?.status ?? (cancelled ? "cancelled" : booking ? (booking.paymentStatus === "paid" ? "paid" : "processing") : null);
 
   const copy = {
     paid: { eyebrow: "Payment successful", title: "Advance received", intro: "Thank you! Your 50% advance has been paid and your reservation is being confirmed." },
     failed: { eyebrow: "Payment not completed", title: "Payment didn't go through", intro: "No money was taken. You can try again, or pay the advance by bank transfer." },
+    processing: { eyebrow: "Payment received", title: "Confirming your payment", intro: "This usually takes a few seconds. Refresh this page in a moment; we'll also email you once it's confirmed." },
     cancelled: { eyebrow: "Payment cancelled", title: "Payment cancelled", intro: "No money was taken. Your booking request is still with our team." },
     unknown: { eyebrow: "Payment", title: "We couldn't read this payment", intro: "If you completed a payment, our team will confirm it by email. For help, contact us below." },
   }[status ?? "unknown"];
@@ -58,6 +65,26 @@ export default async function PaymentResultPage({ searchParams }: Props) {
                 </dd>
               </div>
             </dl>
+          </div>
+        )}
+
+        {booking && (
+          <div className="mt-10 border border-forest/15 bg-mist/50 p-8 text-left">
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Booking reference</dt>
+                <dd className="font-display text-2xl tracking-wider">{booking.reference}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Advance</dt>
+                <dd>{usd(booking.advanceCents)}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Status</dt>
+                <dd className={status === "paid" ? "text-leaf-deep" : "text-amber-deep"}>{status === "paid" ? "✓ Paid" : "Confirming…"}</dd>
+              </div>
+            </dl>
+            {status === "paid" && <p className="mt-6 text-muted">We&apos;ve emailed your payment receipt. The remaining balance is settled on arrival.</p>}
           </div>
         )}
 
