@@ -5,10 +5,13 @@ import { getBooking } from "@/lib/reservations";
 
 type Props = { params: Promise<{ provider: string }> };
 
-// POST /api/payments/return/{provider} - for gateways (WebXPay) that send the guest's
-// browser back with the signed result instead of notifying the server. The adapter
-// checks the signature, then the guest is shown /payment/result.
-export async function POST(request: Request, { params }: Props) {
+// /api/payments/return/{provider} - where gateways that don't notify our server send the
+// guest back: WebXPay posts its signed result, PayPal links back with the order to capture.
+// The adapter checks the result with the gateway, then the guest is shown /payment/result.
+export const GET = handleReturn;
+export const POST = handleReturn;
+
+async function handleReturn(request: Request, { params }: Props) {
   const origin = siteOrigin(request);
   const provider = getPaymentProvider((await params).provider);
   if (!provider?.verifyReturn) return NextResponse.json({ error: "Not found." }, { status: 404 });
