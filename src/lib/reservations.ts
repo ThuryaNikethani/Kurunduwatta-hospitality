@@ -258,6 +258,10 @@ export async function createManualBooking(input: ManualBookingInput) {
   if (input.adults + children > stay.guests) throw new BookingError(`${stay.name} fits up to ${stay.guests} guests.`);
   if (!input.guestName.trim()) throw new BookingError("Please enter the guest's name.");
   if (!input.guestPhone.trim() && !input.guestEmail.trim()) throw new BookingError("Please enter a phone number or email.");
+  const tooLong =
+    input.guestName.length > 100 || input.guestPhone.length > 40 || input.guestEmail.length > 254 || input.guestCountry.length > 100;
+  if (tooLong) throw new BookingError("Please check the guest details - some are longer than expected.");
+  if (input.notes.length > 2000) throw new BookingError("Please keep the notes under 2,000 characters.");
   if (input.guestEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.guestEmail.trim())) {
     throw new BookingError("Please check the email address.");
   }
@@ -310,6 +314,7 @@ export async function createBlock(input: BlockInput) {
   if (dateError) throw new BookingError(dateError);
   const stay = (await getStays()).find((s) => s.slug === input.staySlug);
   if (!stay) throw new BookingError("Please choose what to block.");
+  if (input.reason.length > 200) throw new BookingError("Please keep the reason under 200 characters.");
   const reason = input.reason.trim() || "Blocked";
 
   const reference = newReference("BLK");
