@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { stayResources } from "@/lib/inventory";
 import { unavailableNights } from "@/lib/reservations";
 import { countNights } from "@/lib/pricing";
+import { rateLimit } from "@/lib/rate-limit";
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
 // GET /api/availability/calendar?stay=villa-double-suite&from=2026-10-01&to=2026-12-01
 // Nights (YYYY-MM-DD) in [from, to) when the stay is fully booked. Up to ~13 months at a time.
 export async function GET(request: Request) {
+  const limited = rateLimit(request, "calendar", 120, 60);
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
   const stay = searchParams.get("stay") ?? "";
   const from = searchParams.get("from") ?? "";
