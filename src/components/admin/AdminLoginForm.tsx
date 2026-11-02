@@ -8,6 +8,8 @@ export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [needCode, setNeedCode] = useState(false); // account has two-step verification
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -18,13 +20,15 @@ export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(withEmail ? { email, password } : { password }),
+      body: JSON.stringify(withEmail ? { email, password, code } : { password }),
     });
     if (res.ok) {
       router.replace("/admin");
       router.refresh();
     } else {
-      setError((await res.json()).error ?? "Couldn't sign in.");
+      const data = await res.json();
+      if (data.needCode) setNeedCode(true);
+      setError(data.error ?? "Couldn't sign in.");
       setBusy(false);
     }
   }
@@ -55,10 +59,24 @@ export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
           autoFocus={!withEmail}
         />
       </label>
+      {needCode && (
+        <label className="block">
+          <span className="eyebrow">6-digit code from your authenticator app</span>
+          <input
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            className="mt-2 w-full border-b border-forest/25 bg-transparent py-2 tracking-[0.4em] outline-none focus:border-leaf-deep"
+            autoFocus
+          />
+        </label>
+      )}
       {error && <p role="alert" className="border-l-2 border-amber-deep bg-amber/10 px-4 py-3 text-sm">{error}</p>}
       <button
         type="submit"
-        disabled={busy || !password || (withEmail && !email)}
+        disabled={busy || !password || (withEmail && !email) || (needCode && code.length !== 6)}
         className="w-full bg-forest px-8 py-3 text-sm uppercase tracking-[0.2em] text-cream hover:bg-moss disabled:opacity-40"
       >
         {busy ? "Signing in…" : "Sign in"}
