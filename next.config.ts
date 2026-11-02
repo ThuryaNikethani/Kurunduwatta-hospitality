@@ -13,6 +13,22 @@ const nextConfig: NextConfig = {
       { source: `/stay/cottage-03-04-${type}`, destination: "/stay/cottage-03", permanent: true },
     ]);
   },
+  // Basic browser protections. No full Content-Security-Policy: it would also have to allow
+  // the payment gateways' forms, the map, Turnstile and analytics.
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }, // no framing by other sites
+          { key: "X-Frame-Options", value: "SAMEORIGIN" }, // the same, for older browsers
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }, // payment links stay out of other sites' logs
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
   experimental: {
     agentUpgrade: "security", // only remind about upgrades that fix security issues
   },
