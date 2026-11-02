@@ -85,6 +85,20 @@ CREATE TABLE IF NOT EXISTS staff (
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Two-step verification (authenticator app). totp_last_step stops a code being used twice.
+ALTER TABLE staff ADD COLUMN IF NOT EXISTS totp_secret TEXT;
+ALTER TABLE staff ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE staff ADD COLUMN IF NOT EXISTS totp_last_step BIGINT NOT NULL DEFAULT 0;
+
+-- One row per admin sign-in, so signing out ends that session on the server too.
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  id          TEXT PRIMARY KEY,
+  staff_id    INT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at  TIMESTAMPTZ NOT NULL,
+  revoked_at  TIMESTAMPTZ
+);
+
 -- Who did what in /admin. target: a booking reference, "review:<id>" or a staff email.
 CREATE TABLE IF NOT EXISTS activity_log (
   id          SERIAL PRIMARY KEY,
