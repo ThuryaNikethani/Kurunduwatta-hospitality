@@ -154,6 +154,21 @@ export function enquiryToHotel(e: EnquiryEmailData): Omit<EmailMessage, "to"> {
   };
 }
 
+// ---------- Staff ----------
+
+export function passwordResetToStaff(name: string, url: string): Omit<EmailMessage, "to"> {
+  return {
+    subject: `Reset your admin password | ${site.name}`,
+    ...compose(
+      `Hello ${name},`,
+      "Someone asked to reset the password for your Kurunduwatta Villa admin account. If it was you, use the button below to choose a new password.",
+      [],
+      "If you didn't ask for this, you can ignore this email - your password stays the same.",
+      { label: "Choose a new password", url, note: "This link works once and expires in 1 hour." },
+    ),
+  };
+}
+
 export function enquiryToGuest(e: EnquiryEmailData): Omit<EmailMessage, "to"> {
   return {
     subject: `We received your enquiry | ${site.name}`,
