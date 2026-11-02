@@ -4,9 +4,13 @@ import { inbox, sendEmail } from "@/lib/email";
 import { enquiryToGuest, enquiryToHotel } from "@/lib/email-templates";
 import { site } from "@/lib/site";
 import { spamCheckFailed, verifyTurnstile } from "@/lib/turnstile";
+import { rateLimit } from "@/lib/rate-limit";
 
 // POST /api/contact - emails a contact-form enquiry to the villa and a copy to the guest.
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "contact", 5, 600);
+  if (limited) return limited;
+
   let body: Enquiry & { turnstileToken?: string };
   try {
     body = await request.json();
