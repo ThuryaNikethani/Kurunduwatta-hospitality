@@ -145,6 +145,12 @@ export async function createBooking(request: BookingRequest): Promise<BookingCon
   if (!guest.firstName.trim() || !guest.lastName.trim()) throw new BookingError("Please enter your name.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guest.email)) throw new BookingError("Please enter a valid email address.");
   if (!guest.phone.trim()) throw new BookingError("Please enter a phone number.");
+  // Generous limits, only to stop oversized input being saved and emailed
+  const tooLong =
+    guest.firstName.length > 100 || guest.lastName.length > 100 || guest.email.length > 254 ||
+    guest.phone.length > 40 || guest.country.length > 100 || guest.arrivalTime.length > 40;
+  if (tooLong) throw new BookingError("Please check your details - some are longer than expected.");
+  if (guest.requests.length > 3000) throw new BookingError("Please keep special requests under 3,000 characters.");
 
   const [stays, extras, experiences] = await Promise.all([getStays(), getExtras(), getExperiences()]);
   const stay = stays.find((s) => s.slug === request.staySlug);
