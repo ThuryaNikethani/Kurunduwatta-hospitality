@@ -5,10 +5,14 @@ import { getStay } from "@/lib/cms";
 import { inbox, sendEmail } from "@/lib/email";
 import { reviewToHotel } from "@/lib/email-templates";
 import { spamCheckFailed, verifyTurnstile } from "@/lib/turnstile";
+import { rateLimit } from "@/lib/rate-limit";
 
 // POST /api/reviews - submit a public review (saved for approval in /admin/reviews)
 // or private feedback (saved for the team). Both are also emailed to the team.
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "reviews", 5, 600);
+  if (limited) return limited;
+
   let body: ReviewSubmission & { turnstileToken?: string };
   try {
     body = await request.json();
