@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 // withEmail: staff accounts exist, so everyone signs in with their own email.
@@ -81,6 +82,11 @@ export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
       >
         {busy ? "Signing in…" : "Sign in"}
       </button>
+      {withEmail && (
+        <Link href="/admin/forgot-password" className="block text-center text-xs text-muted hover:text-forest">
+          Forgot password?
+        </Link>
+      )}
     </form>
   );
 }
