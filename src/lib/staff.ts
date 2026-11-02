@@ -107,6 +107,13 @@ export async function findStaffByLogin(email: string, password: string): Promise
   return member;
 }
 
+// For "Forgot password?": an active account with this email, or null.
+export async function findActiveStaffByEmail(email: string): Promise<StaffMember | null> {
+  const db = await getDb();
+  const [row] = await db.query<StaffMember>(`SELECT ${COLUMNS} FROM staff WHERE email = $1 AND active`, [normalEmail(email)]);
+  return row ?? null;
+}
+
 // ---------- Two-step verification ----------
 
 // Checks a code from the person's authenticator app and marks it used.
