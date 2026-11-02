@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
-import { isAdmin } from "@/lib/admin-auth";
+import { getAdmin } from "@/lib/admin-auth";
 import { getStay } from "@/lib/cms";
 import { getBooking } from "@/lib/reservations";
 import { paymentOfferForBooking, payUrl, siteOrigin } from "@/lib/payments";
+import { logActivity } from "@/lib/staff";
 
 // POST /api/admin/payment-link { reference } - a fresh 48-hour link the team can
 // send to a guest (e.g. on WhatsApp) to pay the 50% advance by card.
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  const admin = await getAdmin();
+  if (!admin) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
 
   let reference: string | undefined;
   try {
@@ -24,5 +26,6 @@ export async function POST(request: Request) {
 
   const stay = await getStay(booking.staySlug);
   const offer = paymentOfferForBooking(booking, stay?.name ?? booking.staySlug);
+  await logActivity(admin.name, "Created card payment link", booking.reference);
   return NextResponse.json({ url: payUrl(siteOrigin(request), offer), amountCents: offer.amountCents });
 }
