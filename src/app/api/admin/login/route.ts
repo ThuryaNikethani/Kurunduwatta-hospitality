@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ADMIN_COOKIE, checkPassword, createSession, sessionMaxAge } from "@/lib/admin-auth";
+import { countStaff, findStaffByLogin, logActivity, type StaffMember } from "@/lib/staff";
 
 // Wrong passwords per address. Kept in this server's memory only, so it slows guessing
 // down rather than stopping it; a Vercel Firewall rate limit is the stronger guard.
@@ -11,7 +12,8 @@ function clientIp(request: Request) {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
-// POST /api/admin/login { password } - starts a staff session.
+// POST /api/admin/login { email?, password } - starts a staff session. Email and password
+// once staff accounts exist; before that, the shared ADMIN_PASSWORD on its own.
 export async function POST(request: Request) {
   const ip = clientIp(request);
   const now = Date.now();
@@ -21,25 +23,38 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many attempts. Please wait 15 minutes and try again." }, { status: 429 });
   }
 
+  let email = "";
   let password = "";
   try {
-    password = String((await request.json()).password ?? "");
+    const body = await request.json();
+    email = String(body.email ?? "");
+    password = String(body.password ?? "");
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  if (!checkPassword(password)) {
+  let staff: StaffMember | null = null;
+  let ok = false;
+  if ((await countStaff()) > 0) {
+    staff = email && password ? await findStaffByLogin(email, password) : null;
+    ok = staff !== null;
+  } else {
+    ok = checkPassword(password);
+  }
+
+  if (!ok) {
     const current = failures.get(ip);
     failures.set(ip, current ? { ...current, count: current.count + 1 } : { count: 1, since: now });
     if (failures.size > 5000) failures.clear(); // don't let the list grow without end
     await new Promise((resolve) => setTimeout(resolve, 600)); // slow down guessing
-    return NextResponse.json({ error: "Incorrect password." }, { status: 401 });
+    return NextResponse.json({ error: email ? "Incorrect email or password." : "Incorrect password." }, { status: 401 });
   }
 
   failures.delete(ip);
+  if (staff) await logActivity(staff.name, "Signed in");
 
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(ADMIN_COOKIE, createSession(), {
+  response.cookies.set(ADMIN_COOKIE, createSession(staff ?? undefined), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
