@@ -1,9 +1,10 @@
 // Staff accounts and the admin activity log (server only).
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
+import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from "node:crypto";
 import { getDb } from "./db";
+import { checkTotp } from "./totp";
 
-const scryptAsync = promisify(scrypt) as (password: string, salt: Buffer, keylen: number) => Promise<Buffer>;
+const scryptAsync = (password: string, salt: Buffer, keylen: number, options: ScryptOptions) =>
+  new Promise<Buffer>((resolve, reject) => scrypt(password, salt, keylen, options, (error, key) => (error ? reject(error) : resolve(key))));
 
 export const staffRoles = ["owner", "staff"] as const;
 export type StaffRole = (typeof staffRoles)[number];
@@ -15,6 +16,7 @@ export type StaffMember = {
   role: StaffRole;
   active: boolean;
   sessionVersion: number;
+  totpEnabled: boolean;
   createdAt: string;
 };
 
@@ -24,20 +26,39 @@ export const MIN_PASSWORD = 10;
 
 // ---------- Passwords ----------
 
-// Stored as "scrypt$<salt>$<hash>", never the password itself.
+// Stored as "scrypt$<N>$<salt>$<hash>", never the password itself. Hashes made before
+// the cost was raised ("scrypt$<salt>$<hash>", N = 16384) still work and are upgraded
+// at the next sign-in.
+const COST = 32768;
+const OLD_COST = 16384;
+const options = (N: number): ScryptOptions => ({ N, r: 8, p: 1, maxmem: 128 * N * 8 * 2 });
+
 export async function hashPassword(password: string) {
   const salt = randomBytes(16);
-  const hash = await scryptAsync(password, salt, 64);
-  return `scrypt$${salt.toString("base64")}$${hash.toString("base64")}`;
+  const hash = await scryptAsync(password, salt, 64, options(COST));
+  return `scrypt$${COST}$${salt.toString("base64")}$${hash.toString("base64")}`;
+}
+
+function parseHash(stored: string) {
+  const parts = stored.split("$");
+  if (parts[0] !== "scrypt") return null;
+  if (parts.length === 3) return { N: OLD_COST, salt: parts[1], hash: parts[2] };
+  if (parts.length === 4 && Number.isInteger(Number(parts[1]))) return { N: Number(parts[1]), salt: parts[2], hash: parts[3] };
+  return null;
 }
 
 export async function verifyPassword(password: string, stored: string) {
-  const [scheme, salt, hash] = stored.split("$");
-  if (scheme !== "scrypt" || !salt || !hash) return false;
-  const expected = Buffer.from(hash, "base64");
-  const given = await scryptAsync(password, Buffer.from(salt, "base64"), expected.length);
+  const parsed = parseHash(stored);
+  if (!parsed) return false;
+  const expected = Buffer.from(parsed.hash, "base64");
+  const given = await scryptAsync(password, Buffer.from(parsed.salt, "base64"), expected.length, options(parsed.N));
   return timingSafeEqual(expected, given);
 }
+
+const needsRehash = (stored: string) => parseHash(stored)?.N !== COST;
+
+// Checked against when the email is unknown, so a wrong email takes as long as a wrong password.
+let dummyHash: Promise<string> | null = null;
 
 function checkNewPassword(password: string) {
   if (password.length < MIN_PASSWORD) throw new StaffError(`Please use a password of at least ${MIN_PASSWORD} characters.`);
@@ -46,7 +67,7 @@ function checkNewPassword(password: string) {
 
 // ---------- Accounts ----------
 
-const COLUMNS = `id, name, email, role, active, session_version AS "sessionVersion", created_at::text AS "createdAt"`;
+const COLUMNS = `id, name, email, role, active, session_version AS "sessionVersion", totp_enabled AS "totpEnabled", created_at::text AS "createdAt"`;
 const normalEmail = (email: string) => email.trim().toLowerCase();
 
 export async function countStaff() {
@@ -73,9 +94,77 @@ export async function findStaffByLogin(email: string, password: string): Promise
     `SELECT ${COLUMNS}, password_hash AS "passwordHash" FROM staff WHERE email = $1`,
     [normalEmail(email)],
   );
-  if (!row || !row.active || !(await verifyPassword(password, row.passwordHash))) return null;
+  if (!row) {
+    dummyHash ??= hashPassword(randomBytes(16).toString("hex"));
+    await verifyPassword(password, await dummyHash);
+    return null;
+  }
+  if (!(await verifyPassword(password, row.passwordHash)) || !row.active) return null;
+  if (needsRehash(row.passwordHash)) {
+    await db.query("UPDATE staff SET password_hash = $2 WHERE id = $1", [row.id, await hashPassword(password)]);
+  }
   const { passwordHash: _, ...member } = row;
   return member;
+}
+
+// ---------- Two-step verification ----------
+
+// Checks a code from the person's authenticator app and marks it used.
+export async function checkStaffCode(id: number, code: string): Promise<boolean> {
+  const db = await getDb();
+  const [row] = await db.query<{ secret: string | null; lastStep: string }>(
+    `SELECT totp_secret AS secret, totp_last_step::text AS "lastStep" FROM staff WHERE id = $1`,
+    [id],
+  );
+  if (!row?.secret) return false;
+  const step = checkTotp(row.secret, code, Number(row.lastStep));
+  if (step === null) return false;
+  await db.query("UPDATE staff SET totp_last_step = $2 WHERE id = $1", [id, step]);
+  return true;
+}
+
+// Setting up: the secret is saved first and only switched on once a code from it is confirmed.
+export async function savePendingTotp(id: number, secret: string) {
+  const db = await getDb();
+  await db.query("UPDATE staff SET totp_secret = $2, totp_enabled = false, totp_last_step = 0, updated_at = now() WHERE id = $1", [id, secret]);
+}
+
+export async function setTotpEnabled(id: number, enabled: boolean) {
+  const db = await getDb();
+  await db.query(
+    `UPDATE staff SET totp_enabled = $2, ${enabled ? "" : "totp_secret = NULL, totp_last_step = 0, "}updated_at = now() WHERE id = $1`,
+    [id, enabled],
+  );
+}
+
+// ---------- Sessions ----------
+
+export const SESSION_HOURS = 12;
+
+export async function createSessionRecord(staffId: number) {
+  const id = randomBytes(24).toString("base64url");
+  const db = await getDb();
+  await db.query("DELETE FROM admin_sessions WHERE expires_at < now() - interval '1 day'");
+  await db.query(`INSERT INTO admin_sessions (id, staff_id, expires_at) VALUES ($1, $2, now() + interval '${SESSION_HOURS} hours')`, [id, staffId]);
+  return id;
+}
+
+// The staff member for a live session: not signed out, not expired, account active.
+export async function getSessionStaff(sessionId: string, staffId: number): Promise<StaffMember | null> {
+  const db = await getDb();
+  const [row] = await db.query<StaffMember>(
+    `SELECT s.id, s.name, s.email, s.role, s.active, s.session_version AS "sessionVersion", s.totp_enabled AS "totpEnabled",
+            s.created_at::text AS "createdAt"
+       FROM admin_sessions a JOIN staff s ON s.id = a.staff_id
+      WHERE a.id = $1 AND a.staff_id = $2 AND a.revoked_at IS NULL AND a.expires_at > now()`,
+    [sessionId, staffId],
+  );
+  return row ?? null;
+}
+
+export async function revokeSession(sessionId: string) {
+  const db = await getDb();
+  await db.query("UPDATE admin_sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL", [sessionId]);
 }
 
 export async function createStaff(input: { name: string; email: string; role: StaffRole; password: string }) {
