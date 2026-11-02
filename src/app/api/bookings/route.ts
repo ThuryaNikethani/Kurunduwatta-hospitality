@@ -7,10 +7,14 @@ import { bookingToGuest, bookingToHotel, type BookingEmailData } from "@/lib/ema
 import { site } from "@/lib/site";
 import { createPaymentOffer, payUrl, siteOrigin, toCents } from "@/lib/payments";
 import { spamCheckFailed, verifyTurnstile } from "@/lib/turnstile";
+import { rateLimit } from "@/lib/rate-limit";
 
 // POST /api/bookings - creates a reservation request, emails the villa team
 // and sends the guest a copy, then returns a reference.
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "bookings", 10, 600);
+  if (limited) return limited;
+
   let body: BookingRequest;
   try {
     body = await request.json();
