@@ -2,18 +2,31 @@ import { NextResponse } from "next/server";
 import { ADMIN_COOKIE, createSession, getAdmin, sessionMaxAge } from "@/lib/admin-auth";
 import {
   StaffError,
+  checkStaffCode,
   createStaff,
   findStaffByLogin,
   getStaff,
   logActivity,
+  savePendingTotp,
   setStaffActive,
   setStaffPassword,
   setStaffRole,
+  setTotpEnabled,
   type StaffRole,
 } from "@/lib/staff";
+import { newTotpSecret, totpLink } from "@/lib/totp";
 
 type Body = {
-  action?: "create" | "set-active" | "set-role" | "reset-password" | "change-own-password";
+  action?:
+    | "create"
+    | "set-active"
+    | "set-role"
+    | "reset-password"
+    | "change-own-password"
+    | "totp-start"
+    | "totp-enable"
+    | "totp-disable"
+    | "totp-reset";
   id?: number;
   name?: string;
   email?: string;
@@ -21,12 +34,14 @@ type Body = {
   active?: boolean;
   password?: string;
   currentPassword?: string;
+  code?: string;
 };
 
 // POST /api/admin/staff - manage staff accounts.
 // Owners add staff, disable / enable them, change roles and reset passwords.
-// Everyone can change their own password. While only the shared password exists,
-// the one thing allowed is creating the first owner account.
+// Everyone can change their own password and turn two-step verification on or off;
+// owners can also turn it off for someone who lost their phone. While only the shared
+// password exists, the one thing allowed is creating the first owner account.
 export async function POST(request: Request) {
   const admin = await getAdmin();
   if (!admin) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
@@ -39,6 +54,25 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Two-step verification for your own account
+    if (body.action === "totp-start" || body.action === "totp-enable" || body.action === "totp-disable") {
+      if (admin.shared) return NextResponse.json({ error: "Create your owner account first." }, { status: 400 });
+      if (body.action === "totp-start") {
+        if (admin.totpEnabled) return NextResponse.json({ error: "Two-step verification is already on." }, { status: 400 });
+        const secret = newTotpSecret();
+        await savePendingTotp(admin.id, secret);
+        return NextResponse.json({ secret, link: totpLink(secret, admin.email) });
+      }
+      // Turning it on or off both need a current code from the app.
+      if (!(await checkStaffCode(admin.id, String(body.code ?? "")))) {
+        return NextResponse.json({ error: "That code didn't work. Use the newest code in your authenticator app." }, { status: 400 });
+      }
+      const enable = body.action === "totp-enable";
+      await setTotpEnabled(admin.id, enable);
+      await logActivity(admin.name, enable ? "Turned on two-step verification" : "Turned off two-step verification", admin.email);
+      return NextResponse.json({ ok: true });
+    }
+
     if (body.action === "change-own-password") {
       if (admin.shared) return NextResponse.json({ error: "Create your owner account first." }, { status: 400 });
       if (!(await findStaffByLogin(admin.email, String(body.currentPassword ?? "")))) {
@@ -50,7 +84,7 @@ export async function POST(request: Request) {
       const response = NextResponse.json({ ok: true });
       const me = await getStaff(admin.id);
       if (me) {
-        response.cookies.set(ADMIN_COOKIE, createSession(me), {
+        response.cookies.set(ADMIN_COOKIE, await createSession(me), {
           httpOnly: true,
           sameSite: "lax",
           secure: process.env.NODE_ENV === "production",
@@ -85,6 +119,9 @@ export async function POST(request: Request) {
     } else if (body.action === "set-role") {
       await setStaffRole(target.id, body.role as StaffRole);
       await logActivity(admin.name, `Changed role to ${body.role}`, target.email, target.name);
+    } else if (body.action === "totp-reset") {
+      await setTotpEnabled(target.id, false);
+      await logActivity(admin.name, "Turned off two-step verification", target.email, target.name);
     } else if (body.action === "reset-password") {
       if (target.id === admin.id) return NextResponse.json({ error: "Use 'Change my password' instead." }, { status: 400 });
       await setStaffPassword(target.id, String(body.password ?? ""));
