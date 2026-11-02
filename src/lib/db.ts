@@ -70,6 +70,31 @@ CREATE TABLE IF NOT EXISTS reviews (
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Staff accounts for /admin. role: 'owner' (can manage staff) or 'staff'.
+-- session_version goes up on a password reset, which signs that person out everywhere.
+CREATE TABLE IF NOT EXISTS staff (
+  id              SERIAL PRIMARY KEY,
+  name            TEXT NOT NULL,
+  email           TEXT UNIQUE NOT NULL,
+  password_hash   TEXT NOT NULL,
+  role            TEXT NOT NULL DEFAULT 'staff',
+  active          BOOLEAN NOT NULL DEFAULT true,
+  session_version INT NOT NULL DEFAULT 1,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Who did what in /admin. target: a booking reference, "review:<id>" or a staff email.
+CREATE TABLE IF NOT EXISTS activity_log (
+  id          SERIAL PRIMARY KEY,
+  staff_name  TEXT NOT NULL,
+  action      TEXT NOT NULL,
+  target      TEXT NOT NULL DEFAULT '',
+  details     TEXT NOT NULL DEFAULT '',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS activity_log_target_idx ON activity_log (target);
 `;
 
 async function createDb(): Promise<Db> {
