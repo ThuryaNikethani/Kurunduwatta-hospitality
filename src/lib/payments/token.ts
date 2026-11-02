@@ -12,20 +12,31 @@ function secret() {
   return "dev-only-insecure-payment-secret";
 }
 
-const encode = (data: string) => Buffer.from(data).toString("base64url");
-const decode = (data: string) => Buffer.from(data, "base64url").toString("utf8");
-const hmac = (data: string) => createHmac("sha256", secret()).update(data).digest("base64url");
+// Each kind of token gets its own key, so a token made for one purpose (e.g. a payment
+// link) can never be accepted as another (e.g. an admin session). Admin sessions use
+// ADMIN_SESSION_SECRET when it is set.
+export type TokenPurpose = "payment" | "admin";
 
-export function signToken<T extends object>(payload: T, ttlSeconds: number): string {
-  const body = encode(JSON.stringify({ ...payload, exp: Math.floor(Date.now() / 1000) + ttlSeconds }));
-  return `${body}.${hmac(body)}`;
+function keyFor(purpose: TokenPurpose) {
+  if (purpose === "payment") return secret();
+  const base = process.env.ADMIN_SESSION_SECRET || secret();
+  return createHmac("sha256", base).update(`kv-${purpose}-tokens`).digest();
 }
 
-export function verifyToken<T extends object>(token: string | null | undefined): (T & { exp: number }) | null {
+const encode = (data: string) => Buffer.from(data).toString("base64url");
+const decode = (data: string) => Buffer.from(data, "base64url").toString("utf8");
+const hmac = (data: string, purpose: TokenPurpose) => createHmac("sha256", keyFor(purpose)).update(data).digest("base64url");
+
+export function signToken<T extends object>(payload: T, ttlSeconds: number, purpose: TokenPurpose = "payment"): string {
+  const body = encode(JSON.stringify({ ...payload, exp: Math.floor(Date.now() / 1000) + ttlSeconds }));
+  return `${body}.${hmac(body, purpose)}`;
+}
+
+export function verifyToken<T extends object>(token: string | null | undefined, purpose: TokenPurpose = "payment"): (T & { exp: number }) | null {
   if (!token) return null;
   const [body, signature] = token.split(".");
   if (!body || !signature) return null;
-  const expected = Buffer.from(hmac(body));
+  const expected = Buffer.from(hmac(body, purpose));
   const given = Buffer.from(signature);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   try {
