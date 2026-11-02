@@ -5,6 +5,7 @@ import { isAdmin } from "@/lib/admin-auth";
 import { getOffers, getStays } from "@/lib/cms";
 import { HOLD_HOURS, listBookings, type BookingRow } from "@/lib/reservations";
 import { mealPlanLabels } from "@/lib/pricing";
+import { activityFor, type Activity } from "@/lib/staff";
 import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
 import AdminNav from "@/components/admin/AdminNav";
@@ -51,6 +52,21 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
   const view = views.find((v) => v.value === viewParam)?.value ?? "upcoming";
   const [bookings, stays, offers] = await Promise.all([listBookings(view), getStays(), getOffers()]);
   const stayName = (slug: string) => stays.find((s) => s.slug === slug)?.name ?? slug;
+  // Who did what on each booking (confirmed, marked paid, ...)
+  const history = new Map<string, Activity[]>();
+  for (const a of await activityFor(bookings.map((b) => b.reference))) history.set(a.target, [...(history.get(a.target) ?? []), a]);
+  const historyLine = (reference: string) => {
+    const items = history.get(reference);
+    if (!items?.length) return null;
+    return (
+      <p className="mt-3 text-xs text-muted/80">
+        History:{" "}
+        {items
+          .map((a) => `${a.action} by ${a.staffName}, ${new Date(a.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" })}`)
+          .join(" · ")}
+      </p>
+    );
+  };
 
   const live = bookings.filter((b) => b.status !== "cancelled" && b.kind === "booking");
   const stats = [
@@ -113,6 +129,7 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                     </div>
                     <div className="mt-4 border-t border-forest/10 pt-4">
                       <BookingActions reference={b.reference} status={b.status} paymentStatus={b.paymentStatus} holdExpired={false} isBlock />
+                      {historyLine(b.reference)}
                     </div>
                   </article>
                 );
@@ -181,6 +198,7 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                       guestPhone={b.guestPhone}
                       guestEmail={b.guestEmail}
                     />
+                    {historyLine(b.reference)}
                   </div>
                 </article>
               );
