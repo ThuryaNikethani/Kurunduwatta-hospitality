@@ -1,18 +1,21 @@
 import { NextResponse } from "next/server";
-import { isAdmin } from "@/lib/admin-auth";
+import { getAdmin } from "@/lib/admin-auth";
 import { BookingError } from "@/lib/booking";
 import { getStay } from "@/lib/cms";
 import { sendEmail } from "@/lib/email";
 import { bookingCancelledToGuest, bookingConfirmedToGuest } from "@/lib/email-templates";
 import { paymentOfferForBooking, payUrl, siteOrigin } from "@/lib/payments";
 import { getBooking, updateBooking, type AdminAction } from "@/lib/reservations";
+import { logActivity } from "@/lib/staff";
 
 const actions: AdminAction[] = ["confirm", "cancel", "mark-paid", "reopen"];
+const actionLabels: Record<AdminAction, string> = { confirm: "Confirmed", cancel: "Cancelled", "mark-paid": "Marked advance paid", reopen: "Reopened" };
 
 // POST /api/admin/bookings { reference, action, notes?, notifyGuest? } - staff actions on a booking.
 // Confirming or cancelling also emails the guest, unless notifyGuest is false.
 export async function POST(request: Request) {
-  if (!(await isAdmin())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  const admin = await getAdmin();
+  if (!admin) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
 
   let body: { reference?: string; action?: AdminAction; notes?: string; notifyGuest?: boolean };
   try {
@@ -26,6 +29,7 @@ export async function POST(request: Request) {
 
   try {
     await updateBooking(body.reference, body.action, body.notes);
+    await logActivity(admin.name, actionLabels[body.action], body.reference, body.notes ?? "");
   } catch (error) {
     if (error instanceof BookingError) return NextResponse.json({ error: error.message }, { status: 409 });
     console.error("Admin update failed", error);
