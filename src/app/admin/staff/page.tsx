@@ -27,7 +27,7 @@ export default async function AdminStaffPage() {
         </p>
         <AdminNav />
         <StaffManager
-          me={{ id: admin.id, role: admin.role, shared: admin.shared }}
+          me={{ id: admin.id, role: admin.role, shared: admin.shared, totpEnabled: admin.totpEnabled }}
           staff={staff}
           activity={activity}
           minPassword={MIN_PASSWORD}
