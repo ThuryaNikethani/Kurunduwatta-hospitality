@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Activity, StaffMember, StaffRole } from "@/lib/staff";
 
 type Props = {
-  me: { id: number; role: StaffRole; shared: boolean };
+  me: { id: number; role: StaffRole; shared: boolean; totpEnabled: boolean };
   staff: StaffMember[];
   activity: Activity[];
   minPassword: number;
@@ -23,7 +23,7 @@ async function send(body: Record<string, unknown>) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? "Couldn't save. Please try again.");
-  return data as { signInAgain?: boolean };
+  return data as { signInAgain?: boolean; secret?: string; link?: string };
 }
 
 export default function StaffManager({ me, staff, activity, minPassword }: Props) {
@@ -34,6 +34,7 @@ export default function StaffManager({ me, staff, activity, minPassword }: Props
       {(manage || me.shared) && <AddStaff firstOwner={me.shared} minPassword={minPassword} />}
       {manage && <StaffList me={me} staff={staff} minPassword={minPassword} />}
       {!me.shared && <ChangeMyPassword minPassword={minPassword} />}
+      {!me.shared && <TwoStep enabled={me.totpEnabled} />}
       {manage && <ActivityList activity={activity} />}
     </div>
   );
@@ -143,7 +144,7 @@ function StaffList({ me, staff, minPassword }: { me: Props["me"]; staff: StaffMe
                 {m.name} {m.id === me.id && <span className="text-xs text-muted">(you)</span>}
               </p>
               <p className="text-sm text-muted">
-                {m.email} · {m.role === "owner" ? "Owner" : "Staff"} · {m.active ? "Active" : "Disabled"}
+                {m.email} · {m.role === "owner" ? "Owner" : "Staff"} · {m.active ? "Active" : "Disabled"} · 2-step {m.totpEnabled ? "on" : "off"}
               </p>
             </div>
             {m.id !== me.id && (
@@ -151,6 +152,16 @@ function StaffList({ me, staff, minPassword }: { me: Props["me"]; staff: StaffMe
                 <button type="button" disabled={busy !== null} onClick={() => resetPassword(m)} className={`${button} border-forest/30 hover:border-forest`}>
                   Reset password
                 </button>
+                {m.totpEnabled && (
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => run(m, { action: "totp-reset" }, `Turn off two-step verification for ${m.name}? Use this if they lost their phone; they can set it up again.`)}
+                    className={`${button} border-forest/30 hover:border-forest`}
+                  >
+                    Turn off 2-step
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={busy !== null}
@@ -222,6 +233,109 @@ function ChangeMyPassword({ minPassword }: { minPassword: number }) {
         {busy ? "Saving…" : "Change password"}
       </button>
     </form>
+  );
+}
+
+function TwoStep({ enabled }: { enabled: boolean }) {
+  const router = useRouter();
+  const [setup, setSetup] = useState<{ secret: string; link: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function act(body: Record<string, unknown>, done: (data: Awaited<ReturnType<typeof send>>) => void) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      done(await send(body));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save.");
+    }
+    setBusy(false);
+  }
+
+  const codeInput = (
+    <label className="block max-w-xs">
+      <span className="eyebrow">6-digit code from the app</span>
+      <input
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        value={code}
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+        className={`${field} tracking-[0.4em]`}
+      />
+    </label>
+  );
+
+  return (
+    <div className="border border-forest/10 bg-cream p-6">
+      <h2 className="font-display text-3xl">Two-step verification</h2>
+      <p className="mt-2 text-sm text-muted">
+        {enabled
+          ? "On. Signing in asks for your password and a code from your authenticator app."
+          : "Off. Turn it on so that a stolen password alone can't open admin. You need an authenticator app such as Google Authenticator or Microsoft Authenticator."}
+      </p>
+
+      {!enabled && !setup && (
+        <button type="button" disabled={busy} onClick={() => act({ action: "totp-start" }, (d) => setSetup({ secret: d.secret!, link: d.link! }))} className={`${button} mt-6 border-forest/30 hover:border-forest`}>
+          {busy ? "…" : "Set up two-step verification"}
+        </button>
+      )}
+
+      {!enabled && setup && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            act({ action: "totp-enable", code }, () => {
+              setSetup(null);
+              setCode("");
+              setNotice("Two-step verification is on.");
+              router.refresh();
+            });
+          }}
+          className="mt-6 space-y-5 text-sm"
+        >
+          <ol className="space-y-2">
+            <li>1. Open your authenticator app and add an account (on a phone you can tap the link below).</li>
+            <li>
+              2. Choose &quot;Enter a setup key&quot; and type this key (time-based):
+              <span className="mt-2 block break-all bg-mist px-3 py-2 font-mono text-base tracking-wider">{setup.secret.match(/.{1,4}/g)!.join(" ")}</span>
+            </li>
+            <li>3. Type the 6-digit code the app shows to finish.</li>
+          </ol>
+          <a href={setup.link} className="inline-block text-leaf-deep underline">Open in authenticator app</a>
+          {codeInput}
+          <button type="submit" disabled={busy || code.length !== 6} className={`${button} border-forest bg-forest text-cream hover:bg-moss`}>
+            {busy ? "…" : "Turn on"}
+          </button>
+        </form>
+      )}
+
+      {enabled && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            act({ action: "totp-disable", code }, () => {
+              setCode("");
+              setNotice("Two-step verification is off.");
+              router.refresh();
+            });
+          }}
+          className="mt-6 space-y-5"
+        >
+          {codeInput}
+          <button type="submit" disabled={busy || code.length !== 6} className={`${button} border-amber-deep/40 text-amber-deep hover:bg-amber/10`}>
+            {busy ? "…" : "Turn off"}
+          </button>
+        </form>
+      )}
+
+      {error && <p role="alert" className="mt-4 text-xs text-amber-deep">{error}</p>}
+      {notice && <p className="mt-4 text-xs text-leaf-deep">✓ {notice}</p>}
+    </div>
   );
 }
 
