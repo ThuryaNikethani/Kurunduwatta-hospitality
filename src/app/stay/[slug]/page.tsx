@@ -8,6 +8,8 @@ import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 import StayCard from "@/components/sections/StayCard";
+import Carousel from "@/components/ui/Carousel";
+import MoreLink from "@/components/ui/MoreLink";
 import AvailabilityCalendar from "@/components/booking/AvailabilityCalendar";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -29,7 +31,7 @@ export default async function StayDetailPage({ params }: Props) {
   // Villa pages suggest only other villa options, not the cottages.
   const others = (await getStays())
     .filter((s) => s.slug !== slug && (stay.category === "cottage" || s.category !== "cottage"))
-    .slice(0, 3);
+    .slice(0, 6);
 
   const details = [
     ["Guests", `Up to ${stay.guests}`],
@@ -42,7 +44,7 @@ export default async function StayDetailPage({ params }: Props) {
 
   return (
     <>
-      <PageHero eyebrow={stay.category} title={stay.name} intro={stay.summary} />
+      <PageHero eyebrow={stay.category} title={stay.name} intro={stay.summary} crumbs={[{ label: "Stay", href: "/stay" }, { label: stay.name }]} />
 
       {/* Photos - one set per room when the listing covers several rooms */}
       {stay.rooms ? (
@@ -76,7 +78,7 @@ export default async function StayDetailPage({ params }: Props) {
           </ul>
         </div>
 
-        <aside className="h-fit border border-forest/10 bg-mist/50 p-8 md:sticky md:top-28">
+        <aside className="h-fit rounded-2xl border border-forest/10 bg-mist/50 p-8 md:sticky md:top-28">
           <p className="eyebrow">From</p>
           <p className="mt-2 font-display text-5xl">
             ${stay.priceFrom}
@@ -107,11 +109,11 @@ export default async function StayDetailPage({ params }: Props) {
       <section className="bg-mist py-24">
         <Container>
           <h2 className="mb-12 font-display text-4xl">You may also like</h2>
-          <div className="grid gap-10 md:grid-cols-3">
+          <Carousel label="Other stays" footer={<MoreLink href="/stay">See all stays</MoreLink>}>
             {others.map((s) => (
               <StayCard key={s.slug} stay={s} />
             ))}
-          </div>
+          </Carousel>
         </Container>
       </section>
     </>
@@ -125,8 +127,8 @@ function PhotoGrid({ image, photos, fallbackLabel }: { image: Media; photos?: Me
   if (image.src && photos?.length === 1) {
     return (
       <div className="grid gap-4 md:grid-cols-3">
-        <MediaPlaceholder label={image.alt} src={image.src} className="aspect-[4/3] md:col-span-2" sizes="(min-width: 768px) 66vw, 100vw" />
-        <MediaPlaceholder label={photos[0].alt} src={photos[0].src} className="aspect-[4/3] md:aspect-auto" sizes="(min-width: 768px) 33vw, 100vw" />
+        <MediaPlaceholder label={image.alt} src={image.src} className="aspect-[4/3] rounded-2xl md:col-span-2" sizes="(min-width: 768px) 66vw, 100vw" />
+        <MediaPlaceholder label={photos[0].alt} src={photos[0].src} className="aspect-[4/3] rounded-2xl md:aspect-auto" sizes="(min-width: 768px) 33vw, 100vw" />
       </div>
     );
   }
@@ -135,13 +137,13 @@ function PhotoGrid({ image, photos, fallbackLabel }: { image: Media; photos?: Me
       <MediaPlaceholder
         label={image.src ? image.alt : fallbackLabel}
         src={image.src}
-        className={`aspect-[4/3] md:col-span-2 md:aspect-auto ${(photos?.length ?? 0) >= 3 ? "md:row-span-3" : "md:row-span-2"}`}
+        className={`aspect-[4/3] rounded-2xl md:col-span-2 md:aspect-auto ${(photos?.length ?? 0) >= 3 ? "md:row-span-3" : "md:row-span-2"}`}
         sizes="(min-width: 768px) 66vw, 100vw"
       />
-      <MediaPlaceholder label={photos?.[0]?.alt ?? "Bathroom"} src={photos?.[0]?.src} sizes="(min-width: 768px) 33vw, 100vw" />
-      <MediaPlaceholder label={photos?.[1]?.alt ?? "View"} src={photos?.[1]?.src} sizes="(min-width: 768px) 33vw, 100vw" />
+      <MediaPlaceholder label={photos?.[0]?.alt ?? "Bathroom"} src={photos?.[0]?.src} className="aspect-[4/3] rounded-2xl" sizes="(min-width: 768px) 33vw, 100vw" />
+      <MediaPlaceholder label={photos?.[1]?.alt ?? "View"} src={photos?.[1]?.src} className="aspect-[4/3] rounded-2xl" sizes="(min-width: 768px) 33vw, 100vw" />
       {photos?.slice(2).map((photo) => (
-        <MediaPlaceholder key={photo.src} label={photo.alt} src={photo.src} sizes="(min-width: 768px) 33vw, 100vw" />
+        <MediaPlaceholder key={photo.src} label={photo.alt} src={photo.src} className="aspect-[4/3] rounded-2xl" sizes="(min-width: 768px) 33vw, 100vw" />
       ))}
     </div>
   );
