@@ -154,22 +154,6 @@ export function enquiryToHotel(e: EnquiryEmailData): Omit<EmailMessage, "to"> {
   };
 }
 
-// Sent to the villa when a guest changes their arrival time or requests on /my-booking.
-export function guestDetailsToHotel(d: { reference: string; guestName: string; guestEmail: string; stayName: string; checkIn: string; arrivalTime: string; requests: string }): Omit<EmailMessage, "to"> {
-  return {
-    subject: `Guest updated booking ${d.reference}: arrival details`,
-    replyTo: d.guestEmail,
-    ...compose("Arrival details updated", "A guest updated their arrival time or special requests on the website (My booking).", [
-      ["Reference", d.reference],
-      ["Guest", d.guestName],
-      ["Stay", d.stayName],
-      ["Check-in", d.checkIn],
-      ["Arrival time", d.arrivalTime || "Not sure yet"],
-      ["Special requests", d.requests || "None"],
-    ]),
-  };
-}
-
 // ---------- Staff ----------
 
 export function passwordResetToStaff(name: string, url: string): Omit<EmailMessage, "to"> {
