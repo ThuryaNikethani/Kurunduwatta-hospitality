@@ -2,54 +2,129 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { navigation, site } from "@/lib/site";
 
+// Menu button and logo on the left, quick links and Book Now on the right.
+// On the homepage it sits see-through over the hero photo until the page is scrolled.
 export default function Header() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const overHero = pathname === "/" && !scrolled;
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-forest/10 bg-cream/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 md:px-8">
-        <Link href="/" onClick={() => setOpen(false)}>
-          <Image src="/images/logo.png" alt={site.name} width={160} height={84} priority className="h-12 w-auto md:h-14" />
-        </Link>
-
-        <nav className="hidden gap-7 whitespace-nowrap text-xs uppercase tracking-[0.18em] text-forest xl:flex">
-          {navigation.map((item) => (
-            <Link key={item.href} href={item.href} className="transition-colors hover:text-amber-deep">
-              {item.label}
+    <>
+      <header
+        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
+          overHero ? "bg-gradient-to-b from-black/45 to-transparent text-cream" : "border-b border-forest/10 bg-cream/95 text-forest backdrop-blur-md"
+        }`}
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-8">
+          <div className="flex items-center gap-3 md:gap-5">
+            <button type="button" onClick={() => setOpen(true)} className="-ml-2 p-2" aria-label="Open menu" aria-expanded={open}>
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
+              </svg>
+            </button>
+            <Link href="/" className={overHero ? "rounded-lg bg-cream/90 px-2 py-1" : ""}>
+              <Image src="/images/logo.png" alt={site.name} width={160} height={84} priority className="h-10 w-auto md:h-12" />
             </Link>
-          ))}
-        </nav>
+          </div>
 
-        <div className="flex items-center gap-4">
-          <Link href="/booking" className="hidden whitespace-nowrap rounded-full bg-forest px-6 py-2.5 text-sm font-medium text-cream transition-colors hover:bg-moss md:inline-block">
-            Book Now
-          </Link>
-          <button onClick={() => setOpen(!open)} className="text-sm font-medium text-forest xl:hidden" aria-expanded={open}>
-            {open ? "Close" : "Menu"}
-          </button>
+          <div className="flex items-center gap-5 text-sm font-medium md:gap-7">
+            <Link href="/offers" className="hidden hover:opacity-70 lg:inline">Offers</Link>
+            <Link href="/contact" className="hidden hover:opacity-70 lg:inline">Contact</Link>
+            <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="hidden hover:opacity-70 md:inline">{site.phone}</a>
+            <Link
+              href="/booking"
+              className={`whitespace-nowrap rounded-full px-5 py-2.5 transition-colors md:px-6 ${
+                overHero ? "bg-amber text-forest hover:bg-amber-light" : "bg-forest text-cream hover:bg-moss"
+              }`}
+            >
+              Book Now
+            </Link>
+          </div>
         </div>
-      </div>
+      </header>
 
       <AnimatePresence>
         {open && (
-          <motion.nav
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="flex h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-5 bg-cream font-display text-3xl text-forest xl:hidden"
-          >
-            {[...navigation, { label: "Book Now", href: "/booking" }].map((item) => (
-              <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="hover:text-amber-deep">
-                {item.label}
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setOpen(false)}
+              className="fixed inset-0 z-[60] bg-forest/50 backdrop-blur-sm"
+              aria-hidden
+            />
+            <motion.nav
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "tween", duration: 0.3 }}
+              data-lenis-prevent
+              aria-label="Main menu"
+              className="fixed inset-y-0 left-0 z-[70] flex w-full max-w-md flex-col overflow-y-auto bg-cream px-8 py-6 text-forest"
+            >
+              <div className="flex items-center justify-between">
+                <Image src="/images/logo.png" alt={site.name} width={160} height={84} className="h-10 w-auto" />
+                <button type="button" onClick={() => setOpen(false)} className="-mr-2 p-2" aria-label="Close menu">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                    <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+
+              <ul className="mt-10 space-y-1">
+                {[{ label: "Home", href: "/" }, ...navigation, { label: "Reviews", href: "/reviews" }, { label: "Contact", href: "/contact" }].map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className={`flex items-center justify-between border-b border-forest/10 py-3 font-display text-2xl transition-colors hover:text-leaf-deep ${
+                        pathname === item.href ? "text-leaf-deep" : ""
+                      }`}
+                    >
+                      {item.label}
+                      <span aria-hidden className="text-base">→</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+
+              <Link href="/booking" className="mt-8 rounded-full bg-amber px-6 py-3 text-center font-medium text-forest hover:bg-amber-light">
+                Book your stay
               </Link>
-            ))}
-          </motion.nav>
+
+              <div className="mt-auto space-y-1 pt-10 text-sm text-muted">
+                <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="block hover:text-forest">{site.phone}</a>
+                <a href={`mailto:${site.email}`} className="block hover:text-forest">{site.email}</a>
+                <a href={`https://wa.me/${site.whatsapp}`} className="block hover:text-forest">WhatsApp us</a>
+              </div>
+            </motion.nav>
+          </>
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 }
