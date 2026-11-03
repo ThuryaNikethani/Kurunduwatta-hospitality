@@ -1,21 +1,21 @@
 import { getFacilities } from "@/lib/cms";
 import Container from "@/components/ui/Container";
-import SectionHeading from "@/components/ui/SectionHeading";
 import Reveal from "@/components/motion/Reveal";
 
+// Compact strip of what the villa offers.
 export default async function Facilities() {
   const facilities = await getFacilities();
 
   return (
-    <section className="theme-dark bg-forest py-32 text-cream">
+    <section className="theme-dark bg-forest py-16 text-cream">
       <Container>
-        <SectionHeading eyebrow="At the villa" title="Everything you need to slow down" />
-        <div className="grid gap-px bg-cream/10 sm:grid-cols-2 lg:grid-cols-3">
+        <p className="eyebrow mb-8">At the villa</p>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
           {facilities.map((f, i) => (
-            <Reveal key={f.title} className="bg-forest p-10">
-              <span className={`mb-6 block h-3 w-3 ${i % 2 ? "bg-amber" : "bg-leaf"}`} />
-              <h3 className="font-display text-3xl">{f.title}</h3>
-              <p className="mt-2 text-cream/60">{f.text}</p>
+            <Reveal key={f.title} className="rounded-xl border border-cream/10 p-5">
+              <span className={`mb-4 block h-2.5 w-2.5 ${i % 2 ? "bg-amber" : "bg-leaf"}`} />
+              <h3 className="font-display text-xl leading-tight">{f.title}</h3>
+              <p className="mt-1 text-xs text-cream/60">{f.text}</p>
             </Reveal>
           ))}
         </div>
