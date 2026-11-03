@@ -1,12 +1,8 @@
 // Email content for the villa team and for guests (server only).
 import { site } from "./site";
-import { siteUrl } from "./seo";
 import { formatPrice, mealPlanLabels, type Quote } from "./pricing";
 import type { EmailMessage } from "./email";
 import type { PaymentOrder } from "./payments/types";
-
-// Where guests can see their booking, pay the advance and update arrival details.
-const manageBooking: Row = ["Manage your booking", `${siteUrl}/my-booking`];
 
 const escape = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -35,7 +31,7 @@ function compose(heading: string, intro: string, rows: Row[], footer = "", actio
     ${filled
       .map(
         ([l, v]) =>
-          `<tr><td style="padding:6px 12px 6px 0;color:#5b685c;vertical-align:top;white-space:nowrap">${escape(l)}</td><td style="padding:6px 0;white-space:pre-wrap">${/^https?:\/\/\S+$/.test(String(v)) ? `<a href="${escape(String(v))}" style="color:#5f7d14">${escape(String(v))}</a>` : escape(String(v))}</td></tr>`,
+          `<tr><td style="padding:6px 12px 6px 0;color:#5b685c;vertical-align:top;white-space:nowrap">${escape(l)}</td><td style="padding:6px 0;white-space:pre-wrap">${escape(String(v))}</td></tr>`,
       )
       .join("")}
   </table>
@@ -119,8 +115,8 @@ export function bookingToGuest(b: BookingEmailData): Omit<EmailMessage, "to"> {
     ...compose(
       `Thank you, ${b.guest.firstName}!`,
       "We have received your booking request. Our team will check availability and confirm by email. A 50% advance payment confirms your reservation; the balance is settled on arrival.",
-      [...bookingRows(b), manageBooking],
-      `Questions? Call or WhatsApp ${site.phone}, or reply to this email. To see your booking later, open the link above and enter your reference and email.`,
+      bookingRows(b),
+      `Questions? Call or WhatsApp ${site.phone}, or reply to this email.`,
       b.payUrl
         ? {
             label: card ? `Pay your ${advance} advance` : `Prefer to pay by card? Pay ${advance} online`,
@@ -280,7 +276,7 @@ export function paymentReceiptToGuest(order: PaymentOrder, transactionId: string
     ...compose(
       `Thank you, ${order.guestName.split(" ")[0]}!`,
       "We have received your 50% advance payment. Your receipt is attached as a PDF. The remaining balance is settled on arrival.",
-      [...paymentRows(order, transactionId), manageBooking],
+      paymentRows(order, transactionId),
       `Questions? Call or WhatsApp ${site.phone}, or reply to this email.`,
     ),
   };
@@ -331,7 +327,6 @@ export function bookingConfirmedToGuest(b: BookingStatusEmailData): Omit<EmailMe
         ["Address", site.location],
         ["Map", site.googleReview],
         ["Free for you", "A visit to the Athukorala Tea Factory with tea tasting. Ask at Reception."],
-        manageBooking,
       ],
       `Questions or a change of plans? Call or WhatsApp ${site.phone}, or reply to this email.`,
       !b.advancePaid && b.payUrl
