@@ -13,7 +13,7 @@ function formatMonth(yearMonth: string) {
 
 export default function ReviewCard({ review, stayName }: { review: Review; stayName: string | null }) {
   return (
-    <article className="border border-forest/10 bg-cream p-8">
+    <article className="rounded-2xl border border-forest/10 bg-cream p-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Stars rating={review.rating} />
         <p className="text-xs uppercase tracking-[0.15em] text-muted">Stayed {formatMonth(review.stayedOn)}</p>
