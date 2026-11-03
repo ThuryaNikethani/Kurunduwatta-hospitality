@@ -4,7 +4,7 @@ import LogoMark from "@/components/ui/LogoMark";
 
 export default function BookingCTA() {
   return (
-    <section className="theme-dark leaf-pattern py-32 text-cream">
+    <section className="theme-dark leaf-pattern py-20 text-cream md:py-24">
       <Container className="flex flex-col items-center text-center">
         <LogoMark className="mb-8 h-8" />
         <p className="eyebrow mb-6">Reserve</p>
