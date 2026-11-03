@@ -79,7 +79,7 @@ export default function StayList({ stays }: { stays: Stay[] }) {
       </p>
 
       {shown.length ? (
-        <motion.div layout className="grid gap-x-10 gap-y-16 md:grid-cols-2 lg:grid-cols-3">
+        <motion.div layout className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           <AnimatePresence mode="popLayout">
             {shown.map((stay) => (
               <motion.div
@@ -89,6 +89,7 @@ export default function StayList({ stays }: { stays: Stay[] }) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3 }}
+                className="h-full"
               >
                 <StayCard stay={stay} />
               </motion.div>
@@ -96,7 +97,7 @@ export default function StayList({ stays }: { stays: Stay[] }) {
           </AnimatePresence>
         </motion.div>
       ) : (
-        <div className="border border-forest/15 bg-mist/50 p-10 text-center">
+        <div className="rounded-2xl border border-forest/15 bg-mist/50 p-10 text-center">
           <p className="font-display text-2xl">No single room or cottage fits {guests} guests.</p>
           <p className="mt-2 text-muted">
             For larger groups, book the Full Villa or contact us to combine villa rooms and cottages.
