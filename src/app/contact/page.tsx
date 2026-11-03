@@ -18,6 +18,7 @@ export default async function ContactPage() {
       <PageHero
         eyebrow="Contact"
         title="Get in touch"
+        image="/images/stays/villa-lounge.jpg"
         intro="For bookings and enquiries, call or WhatsApp us, or send an email to our booking team."
       />
       <Container className="grid gap-16 py-24 md:grid-cols-2">
@@ -53,7 +54,7 @@ export default async function ContactPage() {
         <Container className="max-w-3xl">
           <p className="eyebrow mb-4">FAQ</p>
           <h2 className="mb-10 font-display text-5xl">Good to know</h2>
-          <div className="divide-y divide-forest/10 border-y border-forest/10">
+          <div className="divide-y divide-forest/10 rounded-2xl bg-cream px-6">
             {faqs.map((faq) => (
               <details key={faq.question} className="group py-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-2xl">
