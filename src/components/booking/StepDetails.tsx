@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { GuestDetails } from "@/lib/booking";
+import { arrivalTimes, type GuestDetails } from "@/lib/booking";
 import Turnstile from "@/components/forms/Turnstile";
 import { ErrorMessage, Field, StepActions, inputClass } from "./fields";
 
@@ -59,7 +59,7 @@ export default function StepDetails({
         <Field label="Estimated arrival time">
           <select value={guest.arrivalTime} onChange={set("arrivalTime")} className={inputClass}>
             <option value="">Not sure yet</option>
-            {["Before 12:00 PM", "12:00 to 2:00 PM", "2:00 to 5:00 PM", "5:00 to 8:00 PM", "After 8:00 PM"].map((t) => (
+            {arrivalTimes.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
