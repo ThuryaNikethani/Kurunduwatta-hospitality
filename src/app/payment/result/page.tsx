@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { readResult } from "@/lib/payments";
 import { getBooking } from "@/lib/reservations";
 import { site } from "@/lib/site";
@@ -82,9 +81,6 @@ export default async function PaymentResultPage({ searchParams }: Props) {
               </div>
             </dl>
             {status === "paid" && <p className="mt-6 text-muted">We&apos;ve emailed your payment receipt. The remaining balance is settled on arrival.</p>}
-            <p className="mt-4 text-sm text-muted">
-              See your booking details any time on <Link href="/my-booking" className="text-leaf-deep underline">My booking</Link>.
-            </p>
           </div>
         )}
 
