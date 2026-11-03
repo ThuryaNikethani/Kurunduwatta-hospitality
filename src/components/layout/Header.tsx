@@ -53,6 +53,7 @@ export default function Header() {
 
           <div className="flex items-center gap-5 text-sm font-medium md:gap-7">
             <Link href="/offers" className="hidden hover:opacity-70 lg:inline">Offers</Link>
+            <Link href="/my-booking" className="hidden hover:opacity-70 sm:inline">My booking</Link>
             <Link href="/contact" className="hidden hover:opacity-70 lg:inline">Contact</Link>
             <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="hidden hover:opacity-70 md:inline">{site.phone}</a>
             <Link
@@ -97,7 +98,7 @@ export default function Header() {
               </div>
 
               <ul className="mt-10 space-y-1">
-                {[{ label: "Home", href: "/" }, ...navigation, { label: "Reviews", href: "/reviews" }, { label: "Contact", href: "/contact" }].map((item) => (
+                {[{ label: "Home", href: "/" }, ...navigation, { label: "Reviews", href: "/reviews" }, { label: "My booking", href: "/my-booking" }, { label: "Contact", href: "/contact" }].map((item) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}
