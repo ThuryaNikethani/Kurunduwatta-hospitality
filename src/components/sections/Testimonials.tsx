@@ -1,18 +1,19 @@
+import Link from "next/link";
 import { getGoogleRating, getReviews } from "@/lib/cms";
 import { summarizeReviews, withOverallRating } from "@/lib/reviews";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
-import Button from "@/components/ui/Button";
-import Reveal from "@/components/motion/Reveal";
+import Carousel from "@/components/ui/Carousel";
+import MoreLink from "@/components/ui/MoreLink";
 import Stars from "@/components/reviews/Stars";
 
 export default async function Testimonials() {
   const [reviews, googleRating] = await Promise.all([getReviews(), getGoogleRating()]);
   const summary = withOverallRating(summarizeReviews(reviews), googleRating);
-  const featured = reviews.filter((r) => r.rating === 5).slice(0, 3);
+  const featured = reviews.filter((r) => r.rating === 5).slice(0, 6);
 
   return (
-    <section className="bg-mist py-32">
+    <section className="bg-mist py-20 md:py-24">
       <Container>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionHeading eyebrow="Guest stories" title="Kind words from our guests" />
@@ -22,23 +23,25 @@ export default async function Testimonials() {
             <p className="text-sm text-muted">{summary.count} Google reviews</p>
           </div>
         </div>
-        <div className="grid gap-8 md:grid-cols-3">
+        <Carousel
+          label="Guest reviews"
+          footer={
+            <div className="flex flex-wrap items-center gap-6">
+              <MoreLink href="/reviews">Read all reviews</MoreLink>
+              <Link href="/reviews/write" className="rounded-full bg-forest px-5 py-2 text-sm font-medium text-cream hover:bg-moss">Write a review</Link>
+            </div>
+          }
+        >
           {featured.map((t) => (
-            <Reveal key={t.id} className="flex h-full flex-col bg-cream p-10">
+            <figure key={t.id} className="flex h-full flex-col rounded-2xl bg-cream p-7">
               <Stars rating={t.rating} />
-              <blockquote className="mt-6 flex-1 font-display text-2xl leading-snug">
-                &ldquo;{t.text}&rdquo;
-              </blockquote>
-              <p className="mt-8 text-sm uppercase tracking-[0.2em] text-muted">
+              <blockquote className="mt-5 line-clamp-5 flex-1 font-display text-xl leading-snug">&ldquo;{t.text}&rdquo;</blockquote>
+              <figcaption className="mt-6 text-xs uppercase tracking-[0.2em] text-muted">
                 {t.author} · {t.origin}
-              </p>
-            </Reveal>
+              </figcaption>
+            </figure>
           ))}
-        </div>
-        <div className="mt-12 flex flex-wrap gap-4">
-          <Button href="/reviews" variant="outline">Read all reviews</Button>
-          <Button href="/reviews/write" variant="dark">Write a review</Button>
-        </div>
+        </Carousel>
       </Container>
     </section>
   );
