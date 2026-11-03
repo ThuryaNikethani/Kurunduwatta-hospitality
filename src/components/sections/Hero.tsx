@@ -1,10 +1,10 @@
 "use client";
 
-import { Component, useEffect, useState, type ReactNode } from "react";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { motion } from "framer-motion";
-import LogoMark from "@/components/ui/LogoMark";
+import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import BookingBar from "./BookingBar";
 import LeafFall from "./LeafFall";
 
@@ -46,10 +46,25 @@ function Leaves() {
   );
 }
 
-// Full-screen hero: background video/3D scene, headline, booking search.
+// Full-screen hero: background photo with falling leaves, one short headline, and the
+// booking search along the bottom edge. Once the search scrolls away, a slim copy sticks
+// under the header (tablets and larger); phones get a single button instead.
 export default function Hero() {
+  const barSpot = useRef<HTMLDivElement>(null);
+  const [sticky, setSticky] = useState(false);
+
+  useEffect(() => {
+    const el = barSpot.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setSticky(!entry.isIntersecting && entry.boundingClientRect.top < 0), {
+      rootMargin: "-80px 0px 0px 0px",
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section className="theme-dark leaf-pattern relative flex min-h-svh flex-col justify-end overflow-hidden text-cream">
+    <section className="theme-dark leaf-pattern relative flex min-h-svh flex-col overflow-hidden text-cream">
       {/* Background: the villa at dusk, falling tea leaves on top */}
       <div className="absolute inset-0">
         <Image
@@ -60,16 +75,15 @@ export default function Hero() {
           sizes="100vw"
           className="object-cover object-[78%_50%]"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-forest/95 via-forest/70 to-forest/20" />
+        <div className="absolute inset-0 bg-forest/45" />
         <Leaves />
       </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/30 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-forest/80 via-transparent to-forest/30" />
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 pt-32 pb-24 md:px-8 md:pb-28">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 1 }}>
-          <LogoMark className="mb-8 h-6" />
-          <p className="eyebrow mb-6">Tea Garden Hotel · Pitigala, Sri Lanka</p>
-        </motion.div>
+      <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-4 pt-28 pb-10 text-center md:px-8">
+        <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 1 }} className="eyebrow mb-6">
+          Tea Garden Hotel · Pitigala, Sri Lanka
+        </motion.p>
         <motion.h1
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
@@ -78,19 +92,39 @@ export default function Hero() {
         >
           Wake up in the heart of a <span className="italic text-leaf">tea garden</span>
         </motion.h1>
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.9, duration: 1 }}
-          className="mt-6 max-w-xl text-lg text-cream/75"
-        >
-          Comfortable villa rooms and cottages within a living tea estate, with a free visit to the
-          Athukorala Tea Factory to discover how Ceylon Tea is made.
-        </motion.p>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1, duration: 1 }} className="mt-12">
-          <BookingBar />
-        </motion.div>
       </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.9, duration: 1 }}
+        className="relative mx-auto w-full max-w-7xl px-4 pb-8 md:px-8 md:pb-12"
+      >
+        <div ref={barSpot} className="hidden md:block">
+          <BookingBar />
+        </div>
+        <Link
+          href="/booking"
+          className="block rounded-xl bg-amber py-4 text-center font-medium text-forest transition-colors hover:bg-amber-light md:hidden"
+        >
+          Check availability
+        </Link>
+      </motion.div>
+
+      <AnimatePresence>
+        {sticky && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            className="fixed inset-x-0 top-[4.5rem] z-40 hidden md:block"
+          >
+            <div className="mx-auto max-w-7xl px-4 pt-3 md:px-8">
+              <BookingBar compact />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
