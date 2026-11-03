@@ -19,7 +19,8 @@ export default async function ExperiencesPage() {
       <PageHero
         eyebrow="Experiences"
         title="Things to do"
-        image="/images/gallery/tea-tasting.jpg"
+        image="/images/gallery/kayaking-lake.jpg"
+        imagePosition="object-[50%_25%]"
         intro="From the tea factory visit to kayaking, boat rides, horse riding and ATV rides. All activities are coordinated through Reception."
       />
       <Container className="grid gap-6 py-20 md:grid-cols-2 lg:grid-cols-3">
