@@ -31,6 +31,7 @@ export default async function AboutPage() {
       <PageHero
         eyebrow="Our Story"
         title="A unique Tea Garden Hotel"
+        image="/images/stays/full-villa-exterior-night.jpg"
         intro="Kurunduwatta Villa & Cottages is operated by Athukorala Group (Pvt) Ltd, offering a relaxing stay within a working tea estate and its surrounding natural beauty."
       />
 
@@ -48,7 +49,7 @@ export default async function AboutPage() {
             </p>
           </Reveal>
           <Reveal>
-            <MediaPlaceholder label="Kurunduwatta Villa" src="/images/stays/full-villa-exterior.jpg" className="aspect-[4/3]" />
+            <MediaPlaceholder label="Kurunduwatta Villa" src="/images/stays/full-villa-exterior.jpg" className="aspect-[4/3] rounded-2xl" />
           </Reveal>
         </Container>
       </section>
@@ -56,9 +57,9 @@ export default async function AboutPage() {
       {/* Key facts */}
       <section className="bg-mist py-20">
         <Container>
-          <div className="grid grid-cols-2 gap-px bg-forest/10 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {stats.map((s) => (
-              <Reveal key={s.label} className="bg-cream p-5 sm:p-8">
+              <Reveal key={s.label} className="rounded-xl bg-cream p-5 sm:p-8">
                 <p className="font-display text-4xl text-leaf-deep sm:text-5xl">{s.value}</p>
                 <p className="mt-2 text-xs uppercase tracking-[0.15em] text-muted sm:text-sm">{s.label}</p>
               </Reveal>
@@ -98,9 +99,9 @@ export default async function AboutPage() {
         <Container>
           <p className="eyebrow mb-4">Your stay</p>
           <h2 className="mb-14 max-w-2xl font-display text-4xl md:text-5xl">Four things every guest takes home</h2>
-          <div className="grid gap-px bg-cream/10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {promises.map((p, i) => (
-              <Reveal key={p.title} className="bg-forest p-8">
+              <Reveal key={p.title} className="rounded-2xl border border-cream/10 p-8">
                 <p className="font-display text-5xl text-amber">0{i + 1}</p>
                 <h3 className="mt-4 font-display text-2xl">{p.title}</h3>
                 <p className="mt-3 text-cream/70">{p.text}</p>
