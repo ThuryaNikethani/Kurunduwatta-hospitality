@@ -6,6 +6,8 @@ import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 import ExperienceCard from "@/components/sections/ExperienceCard";
+import Carousel from "@/components/ui/Carousel";
+import MoreLink from "@/components/ui/MoreLink";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -23,16 +25,21 @@ export default async function ExperienceDetailPage({ params }: Props) {
   const { slug } = await params;
   const experience = await getExperience(slug);
   if (!experience) notFound();
-  const others = (await getExperiences()).filter((e) => e.slug !== slug).slice(0, 3);
+  const others = (await getExperiences()).filter((e) => e.slug !== slug).slice(0, 6);
 
   return (
     <>
-      <PageHero eyebrow={experience.duration} title={experience.title} intro={experience.summary} />
+      <PageHero
+        eyebrow={experience.duration}
+        title={experience.title}
+        intro={experience.summary}
+        crumbs={[{ label: "Experiences", href: "/experiences" }, { label: experience.title }]}
+      />
       <Container className="py-16">
         {experience.wideImage ? (
-          <MediaPlaceholder label={experience.wideImage.alt} src={experience.wideImage.src} className="aspect-[1600/548]" sizes="100vw" />
+          <MediaPlaceholder label={experience.wideImage.alt} src={experience.wideImage.src} className="aspect-[1600/548] rounded-2xl" sizes="100vw" />
         ) : (
-          <MediaPlaceholder label={experience.image.alt} src={experience.image.src} position={experience.image.position} className="aspect-[16/9]" sizes="100vw" />
+          <MediaPlaceholder label={experience.image.alt} src={experience.image.src} position={experience.image.position} className="aspect-[16/9] rounded-2xl" sizes="100vw" />
         )}
       </Container>
 
@@ -41,7 +48,7 @@ export default async function ExperienceDetailPage({ params }: Props) {
           <h2 className="font-display text-4xl">About the experience</h2>
           <p className="mt-4 text-lg leading-relaxed text-muted">{experience.description}</p>
         </div>
-        <aside className="h-fit border border-forest/10 bg-mist/50 p-8">
+        <aside className="h-fit rounded-2xl border border-forest/10 bg-mist/50 p-8">
           <p className="eyebrow">Price</p>
           <p className="mt-2 font-display text-3xl">{experience.price}</p>
           <p className="eyebrow mt-8">Includes</p>
@@ -62,11 +69,11 @@ export default async function ExperienceDetailPage({ params }: Props) {
       <section className="bg-mist py-24">
         <Container>
           <h2 className="mb-12 font-display text-4xl">More experiences</h2>
-          <div className="grid gap-10 md:grid-cols-3">
+          <Carousel label="More experiences" footer={<MoreLink href="/experiences">See all experiences</MoreLink>}>
             {others.map((e) => (
               <ExperienceCard key={e.slug} experience={e} />
             ))}
-          </div>
+          </Carousel>
         </Container>
       </section>
     </>
