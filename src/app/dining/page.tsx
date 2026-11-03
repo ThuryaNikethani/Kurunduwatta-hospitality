@@ -20,6 +20,7 @@ export default async function DiningPage() {
       <PageHero
         eyebrow="Dining"
         title="Sri Lankan & international cuisine"
+        image="/images/gallery/dining-highlight.jpg"
         intro="Buffets, live BBQ nights, High Tea and an à la carte menu, served at Kurunduwatta Villa."
       />
       <PlannedSections
@@ -34,15 +35,15 @@ export default async function DiningPage() {
         <Container>
           <p className="eyebrow mb-4">Menu</p>
           <h2 className="mb-16 font-display text-5xl">Our menu</h2>
-          <div className="grid gap-12 md:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-3">
             {menu.map((section) => (
-              <Reveal key={section.category}>
+              <Reveal key={section.category} className="rounded-2xl bg-cream p-6">
                 <h3 className="border-b border-forest/15 pb-4 font-display text-3xl text-leaf-deep">{section.category}</h3>
                 <ul className="mt-6 space-y-6">
                   {section.items.map((item) => (
                     <li key={item.name} className="flex items-start gap-4">
                       {item.image && (
-                        <div className="relative h-16 w-16 shrink-0 overflow-hidden bg-cream">
+                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-cream">
                           <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" />
                         </div>
                       )}
