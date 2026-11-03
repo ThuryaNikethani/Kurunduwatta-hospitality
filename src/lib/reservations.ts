@@ -16,7 +16,6 @@ import { calculateQuote, countNights, ratesFor } from "./pricing";
 import { mealPlans, type MealPlan, type Stay } from "./types";
 import {
   BookingError,
-  arrivalTimes,
   validateSearch,
   type AvailabilityResult,
   type BookingConfirmation,
@@ -359,14 +358,6 @@ export async function markAdvancePaid(reference: string, transactionId: string) 
     `UPDATE bookings SET payment_status = 'paid', payment_method = 'card', transaction_id = $2, updated_at = now() WHERE reference = $1`,
     [reference, transactionId],
   );
-}
-
-// Guest edits from /my-booking: arrival time and special requests only.
-export async function updateGuestDetails(reference: string, arrivalTime: string, requests: string) {
-  if (arrivalTime && !arrivalTimes.includes(arrivalTime)) throw new BookingError("Please choose an arrival time from the list.");
-  if (requests.length > 3000) throw new BookingError("Please keep special requests under 3,000 characters.");
-  const db = await getDb();
-  await db.query(`UPDATE bookings SET arrival_time = $2, requests = $3, updated_at = now() WHERE reference = $1`, [reference, arrivalTime, requests.trim()]);
 }
 
 // ---------- Admin ----------
