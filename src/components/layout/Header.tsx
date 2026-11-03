@@ -46,8 +46,15 @@ export default function Header() {
                 <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
               </svg>
             </button>
-            <Link href="/" className={overHero ? "rounded-lg bg-cream/90 px-2 py-1" : ""}>
-              <Image src="/images/logo.png" alt={site.name} width={160} height={84} priority className="h-10 w-auto md:h-12" />
+            <Link href="/">
+              <Image
+                src={overHero ? "/images/logo-light.png" : "/images/logo.png"}
+                alt={site.name}
+                width={160}
+                height={84}
+                priority
+                className={`h-10 w-auto md:h-12 ${overHero ? "drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]" : ""}`}
+              />
             </Link>
           </div>
 
