@@ -14,8 +14,8 @@ function secret() {
 
 // Each kind of token gets its own key, so a token made for one purpose (e.g. a payment
 // link) can never be accepted as another (e.g. an admin session). Admin sessions and
-// password reset links use ADMIN_SESSION_SECRET when it is set; "guest" opens a booking on /my-booking.
-export type TokenPurpose = "payment" | "admin" | "reset" | "guest";
+// password reset links use ADMIN_SESSION_SECRET when it is set.
+export type TokenPurpose = "payment" | "admin" | "reset";
 
 function keyFor(purpose: TokenPurpose) {
   if (purpose === "payment") return secret();
