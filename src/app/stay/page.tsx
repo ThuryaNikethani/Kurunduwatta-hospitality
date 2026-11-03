@@ -18,9 +18,10 @@ export default async function StayPage() {
       <PageHero
         eyebrow="Stay"
         title="Villa rooms & cottages"
+        image="/images/stays/suite-pool-view.jpg"
         intro="Prices shown are Bed & Breakfast rates per night. Room Only, Half Board and Full Board are also available. Every guest enjoys a free visit to the Athukorala Tea Factory."
       />
-      <Container className="py-24">
+      <Container className="py-20">
         <StayList stays={stays} />
       </Container>
       <BookingCTA />
