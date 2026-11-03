@@ -44,7 +44,7 @@ export default function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.3 }}
               onClick={() => setOpen(i)}
-              className={`group relative block overflow-hidden text-left ${photo.tall ? "sm:row-span-2" : ""}`}
+              className={`group relative block overflow-hidden rounded-2xl text-left ${photo.tall ? "sm:row-span-2" : ""}`}
               aria-label={`Open photo: ${photo.label}`}
             >
               <div className="h-full transition-transform duration-700 group-hover:scale-105">
