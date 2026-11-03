@@ -19,11 +19,12 @@ export default async function ExperiencesPage() {
       <PageHero
         eyebrow="Experiences"
         title="Things to do"
+        image="/images/gallery/tea-tasting.jpg"
         intro="From the tea factory visit to kayaking, boat rides, horse riding and ATV rides. All activities are coordinated through Reception."
       />
-      <Container className="grid gap-x-10 gap-y-16 py-24 md:grid-cols-2 lg:grid-cols-3">
+      <Container className="grid gap-6 py-20 md:grid-cols-2 lg:grid-cols-3">
         {experiences.map((experience) => (
-          <Reveal key={experience.slug}>
+          <Reveal key={experience.slug} className="h-full">
             <ExperienceCard experience={experience} />
           </Reveal>
         ))}
