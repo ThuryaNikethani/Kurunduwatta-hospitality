@@ -19,6 +19,7 @@ export default async function WellnessPage() {
       <PageHero
         eyebrow="Wellness"
         title="Spa, Ayurveda & fitness"
+        image="/images/gallery/swimming-pool-mountain-view.jpg"
         intro="Unwind with traditional Ayurvedic treatments, cool off in the pool or stay active in the tea garden. The gym, billiards and tennis court are complimentary for Full Board guests."
       />
       <PlannedSections
@@ -50,9 +51,9 @@ export default async function WellnessPage() {
         <Container>
           <p className="eyebrow mb-4">Treatments & rates</p>
           <h2 className="mb-16 font-display text-5xl">Spa menu & facility rates</h2>
-          <div className="grid gap-px bg-forest/10 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             {treatments.map((t) => (
-              <Reveal key={t.name} className="bg-cream p-8">
+              <Reveal key={t.name} className="rounded-2xl border border-forest/10 bg-cream p-8">
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="font-display text-3xl">{t.name}</h3>
                   <p className="text-amber-deep">{t.price}</p>
