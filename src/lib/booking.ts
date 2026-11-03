@@ -22,9 +22,6 @@ export type GuestDetails = {
   payment: "pay-at-hotel" | "deposit";
 };
 
-// Choices for "Estimated arrival time" (booking form and My booking).
-export const arrivalTimes = ["Before 12:00 PM", "12:00 to 2:00 PM", "2:00 to 5:00 PM", "5:00 to 8:00 PM", "After 8:00 PM"];
-
 export type BookingRequest = SearchInput & {
   staySlug: string;
   mealPlan: MealPlan;
