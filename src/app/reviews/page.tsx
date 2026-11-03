@@ -23,7 +23,12 @@ export default async function ReviewsPage() {
 
   return (
     <>
-      <PageHero eyebrow="Guest Reviews" title="Kind words from our guests" intro="Honest reviews from travellers who stayed with us. Every review is read by our team before it's published." />
+      <PageHero
+        eyebrow="Guest Reviews"
+        title="Kind words from our guests"
+        intro="Honest reviews from travellers who stayed with us. Every review is read by our team before it's published."
+        image="/images/stays/villa-living-dining.jpg"
+      />
 
       <section className="py-20">
         <Container>
