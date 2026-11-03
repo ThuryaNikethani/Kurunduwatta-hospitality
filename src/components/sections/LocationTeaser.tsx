@@ -1,7 +1,7 @@
 import { getTravelTimes } from "@/lib/cms";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
-import Button from "@/components/ui/Button";
+import MoreLink from "@/components/ui/MoreLink";
 import Reveal from "@/components/motion/Reveal";
 import LocationMap from "./LocationMap";
 
@@ -9,24 +9,20 @@ export default async function LocationTeaser() {
   const travelTimes = await getTravelTimes();
 
   return (
-    <section className="py-32">
-      <Container className="grid gap-12 md:grid-cols-[1fr_1.6fr]">
+    <section className="py-20 md:py-24">
+      <Container className="grid items-center gap-12 md:grid-cols-[1fr_1.4fr]">
         <div>
-          <SectionHeading
-            eyebrow="Location"
-            title="Find us in Pitigala"
-            intro="In the green interior of Galle District. Close enough to the beaches, far enough for peace and quiet."
-          />
-          <ul className="divide-y divide-forest/10 border-y border-forest/10">
+          <SectionHeading eyebrow="Location" title="Find us in Pitigala" />
+          <div className="grid grid-cols-2 gap-3">
             {travelTimes.map((t) => (
-              <li key={t.from} className="flex justify-between gap-4 py-3 text-sm">
-                <span>{t.from}</span>
-                <span className="text-muted">{t.time}</span>
-              </li>
+              <div key={t.from} className="rounded-xl bg-mist p-4">
+                <p className="text-sm font-medium leading-tight">{t.from}</p>
+                <p className="mt-1 text-xs text-muted">{t.time}</p>
+              </div>
             ))}
-          </ul>
-          <div className="mt-10">
-            <Button href="/location" variant="outline">Getting here</Button>
+          </div>
+          <div className="mt-8">
+            <MoreLink href="/location">Getting here</MoreLink>
           </div>
         </div>
         <Reveal>
