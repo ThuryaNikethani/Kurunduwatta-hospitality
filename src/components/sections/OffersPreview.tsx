@@ -2,27 +2,33 @@ import Link from "next/link";
 import { getOffers } from "@/lib/cms";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Carousel from "@/components/ui/Carousel";
+import MoreLink from "@/components/ui/MoreLink";
 
+// Offer cards: name, price and a button; what's included is on /offers.
 export default async function OffersPreview() {
   const offers = await getOffers();
 
   return (
-    <section className="py-32">
+    <section className="py-20 md:py-24">
       <Container>
-        <SectionHeading eyebrow="Offers" title="Special offers" intro="Book direct for our best rates and exclusive packages." />
-        <div className="divide-y divide-forest/10 border-y border-forest/10">
+        <SectionHeading eyebrow="Offers" title="Special offers" />
+        <Carousel label="Special offers" footer={<MoreLink href="/offers">See all offers</MoreLink>}>
           {offers.map((offer) => (
             <Link
               key={offer.slug}
               href="/offers"
-              className="group grid gap-2 py-8 md:grid-cols-[1fr_1.4fr_auto] md:items-center md:gap-8"
+              className="group theme-dark leaf-pattern flex h-full min-h-64 flex-col rounded-2xl p-6 text-cream transition-shadow hover:shadow-xl"
             >
-              <h3 className="font-display text-3xl transition-colors group-hover:text-leaf-deep">{offer.title}</h3>
-              <p className="text-muted">{offer.summary}</p>
-              <span className="text-sm font-medium text-amber-deep">{offer.saving} →</span>
+              <span className="w-fit rounded-full bg-cream/15 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.12em]">Book direct</span>
+              <h3 className="mt-5 font-display text-3xl leading-tight">{offer.title}</h3>
+              <div className="mt-auto flex items-end justify-between gap-4 pt-8">
+                <p className="text-lg font-medium text-amber">{offer.saving}</p>
+                <span className="shrink-0 rounded-full bg-amber px-5 py-2 text-sm font-medium text-forest transition-colors group-hover:bg-amber-light">View offer</span>
+              </div>
             </Link>
           ))}
-        </div>
+        </Carousel>
       </Container>
     </section>
   );
