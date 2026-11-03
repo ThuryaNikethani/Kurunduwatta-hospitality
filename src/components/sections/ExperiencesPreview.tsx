@@ -1,31 +1,43 @@
+import Link from "next/link";
 import { getExperiences } from "@/lib/cms";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
-import Reveal from "@/components/motion/Reveal";
-import Button from "@/components/ui/Button";
-import ExperienceCard from "./ExperienceCard";
+import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
+import Carousel from "@/components/ui/Carousel";
+import MoreLink from "@/components/ui/MoreLink";
 
+// Photo tiles with the activity name on the photo; details are on each activity's page.
 export default async function ExperiencesPreview() {
-  const experiences = (await getExperiences()).slice(0, 3);
+  const experiences = await getExperiences();
 
   return (
-    <section className="bg-mist py-32">
+    <section className="bg-mist py-20 md:py-24">
       <Container>
-        <SectionHeading
-          eyebrow="Experiences"
-          title="Things to do"
-          intro="Visit the Athukorala Tea Factory for free, enjoy High Tea, or try kayaking, boat rides, horse riding and ATV rides."
-        />
-        <div className="grid gap-10 md:grid-cols-3">
+        <SectionHeading eyebrow="Experiences" title="Things to do" />
+        <Carousel
+          label="Experiences"
+          itemClassName="w-[72%] sm:w-[40%] lg:w-[calc((100%-3.75rem)/4)]"
+          footer={<MoreLink href="/experiences">Discover all experiences</MoreLink>}
+        >
           {experiences.map((experience) => (
-            <Reveal key={experience.slug}>
-              <ExperienceCard experience={experience} />
-            </Reveal>
+            <Link key={experience.slug} href={`/experiences/${experience.slug}`} className="group relative block overflow-hidden rounded-2xl">
+              <div className="transition-transform duration-700 group-hover:scale-105">
+                <MediaPlaceholder
+                  label={experience.image.alt}
+                  src={experience.image.src}
+                  position={experience.image.position}
+                  className="aspect-[4/5]"
+                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 40vw, 72vw"
+                />
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-forest/85 via-forest/10 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-5 text-cream">
+                <h3 className="font-display text-2xl leading-tight">{experience.title}</h3>
+                <p className="mt-1 text-sm text-cream/80">{experience.price}</p>
+              </div>
+            </Link>
           ))}
-        </div>
-        <div className="mt-16">
-          <Button href="/experiences" variant="outline">All experiences</Button>
-        </div>
+        </Carousel>
       </Container>
     </section>
   );
