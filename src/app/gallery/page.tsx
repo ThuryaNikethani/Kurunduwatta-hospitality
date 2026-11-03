@@ -14,8 +14,13 @@ export default async function GalleryPage() {
 
   return (
     <>
-      <PageHero eyebrow="Gallery" title="Moments at Kurunduwatta" intro="A glimpse of life on the estate. Tap any photo to view it full screen." />
-      <Container className="py-24">
+      <PageHero
+        eyebrow="Gallery"
+        title="Moments at Kurunduwatta"
+        intro="A glimpse of life on the estate. Tap any photo to view it full screen."
+        image="/images/gallery/tea-pluckers.jpg"
+      />
+      <Container className="py-20">
         <GalleryGrid photos={photos} />
       </Container>
     </>
