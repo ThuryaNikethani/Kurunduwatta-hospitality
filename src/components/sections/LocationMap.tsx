@@ -9,7 +9,7 @@ export default function LocationMap() {
 
   return (
     <div>
-      <div className="aspect-[16/9] w-full overflow-hidden border border-forest/10 bg-mist">
+      <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl border border-forest/10 bg-mist">
         <iframe
           src={embed}
           title={`Map of ${site.name}, ${site.location}`}
