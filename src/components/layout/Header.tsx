@@ -6,13 +6,37 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { navigation, site } from "@/lib/site";
+import { sriLankaToday } from "@/lib/booking";
+import type { Offer } from "@/lib/types";
+
+export type FeaturedOffer = Pick<Offer, "slug" | "title" | "saving" | "featuredUntil">;
 
 // Menu button and logo on the left, quick links and Book Now on the right.
 // On the homepage it sits see-through over the hero photo until the page is scrolled.
-export default function Header() {
+// A featured offer (set in /admin/prices) is announced in a strip above it while at the top of the page.
+export default function Header({ featured }: { featured: FeaturedOffer | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [stripClosed, setStripClosed] = useState(false);
+
+  // Closed for the rest of this visit, or past its last day
+  const stripKey = featured ? `kv-offer-strip-${featured.slug}` : "";
+  useEffect(() => {
+    if (!featured) return;
+    let closed = false;
+    try {
+      closed = sessionStorage.getItem(stripKey) === "closed";
+    } catch {}
+    if (closed || (featured.featuredUntil && featured.featuredUntil < sriLankaToday())) setStripClosed(true);
+  }, [featured, stripKey]);
+
+  function closeStrip() {
+    setStripClosed(true);
+    try {
+      sessionStorage.setItem(stripKey, "closed");
+    } catch {}
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -31,6 +55,7 @@ export default function Header() {
   }, [open]);
 
   const overHero = pathname === "/" && !scrolled;
+  const showStrip = featured && !stripClosed && !scrolled && !pathname.startsWith("/admin");
 
   return (
     <>
@@ -39,6 +64,32 @@ export default function Header() {
           overHero ? "bg-gradient-to-b from-black/45 to-transparent text-cream" : "border-b border-forest/10 bg-cream/95 text-forest backdrop-blur-md"
         }`}
       >
+        {featured && (
+          <div
+            className={`grid bg-amber text-forest transition-[grid-template-rows] duration-300 ${showStrip ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+            aria-hidden={!showStrip}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className="relative mx-auto flex max-w-7xl items-center justify-center gap-3 px-10 py-2 text-center text-xs md:text-sm">
+                <span className="rounded-full bg-forest px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber">New</span>
+                <Link href="/offers" tabIndex={showStrip ? 0 : -1} className="line-clamp-2 font-medium hover:underline md:truncate">
+                  {featured.title} · {featured.saving} <span aria-hidden>→</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={closeStrip}
+                  tabIndex={showStrip ? 0 : -1}
+                  aria-label="Close offer announcement"
+                  className="absolute right-2 p-2 hover:opacity-70 md:right-6"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                    <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-8">
           <div className="flex items-center gap-3 md:gap-5">
             <button type="button" onClick={() => setOpen(true)} className="-ml-2 p-2" aria-label="Open menu" aria-expanded={open}>
