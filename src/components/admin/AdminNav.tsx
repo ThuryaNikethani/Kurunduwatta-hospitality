@@ -8,6 +8,7 @@ const links = [
   { href: "/admin/calendar", label: "Occupancy calendar" },
   { href: "/admin/new", label: "+ Add booking / block" },
   { href: "/admin/reviews", label: "Reviews" },
+  { href: "/admin/prices", label: "Prices & offers" },
   { href: "/admin/staff", label: "Staff" },
 ];
 
