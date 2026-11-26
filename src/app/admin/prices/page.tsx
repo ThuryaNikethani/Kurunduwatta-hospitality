@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getAdmin } from "@/lib/admin-auth";
+import { getExperiences, getExtras, getOffers, getStays } from "@/lib/cms";
+import { siteContentChanges } from "@/lib/content-store";
+import Container from "@/components/ui/Container";
+import AdminNav from "@/components/admin/AdminNav";
+import PricesEditor from "@/components/admin/PricesEditor";
+
+export const metadata: Metadata = { title: "Prices & offers", robots: { index: false } };
+
+// Room rates, offers & packages, extras and experience prices. Changes show on the website straight away.
+export default async function AdminPricesPage() {
+  const admin = await getAdmin();
+  if (!admin) redirect("/admin/login");
+
+  const [stays, offers, extras, experiences, changes] = await Promise.all([
+    getStays(),
+    getOffers(),
+    getExtras(),
+    getExperiences(),
+    siteContentChanges(),
+  ]);
+
+  return (
+    <section className="min-h-svh bg-mist pt-32 pb-24">
+      <Container>
+        <h1 className="font-display text-5xl">Prices & offers</h1>
+        <p className="mt-2 mb-8 text-sm text-muted">
+          Prices are in USD. Saved changes show on the website and in new bookings straight away. Bookings already made keep their price.
+        </p>
+        <AdminNav />
+        <PricesEditor
+          stays={stays.map((s) => ({ slug: s.slug, name: s.name, rates: s.rates, tiers: s.occupancyRates?.map((t) => ({ label: `${t.label} (${t.guests} guests)`, rates: t.rates })) }))}
+          offers={offers}
+          extras={extras.map((e) => ({ id: e.id, name: e.name, unit: e.unit, price: e.price, description: e.description }))}
+          experiences={experiences.map((e) => ({
+            slug: e.slug,
+            title: e.title,
+            perUnit: e.perUnit,
+            price: e.price,
+            priceFrom: e.priceFrom,
+            description: e.description,
+            includes: e.includes,
+          }))}
+          changes={changes}
+        />
+      </Container>
+    </section>
+  );
+}
