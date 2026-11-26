@@ -9,9 +9,10 @@ const sectionLabels: Record<ContentSection, string> = {
   offers: "offers & packages",
   extras: "extras prices",
   experiences: "experience prices",
+  homepage: "homepage text and photos",
 };
 
-// POST /api/admin/prices { section, value } - save one section of /admin/prices.
+// POST /api/admin/prices { section, value } - save one section of /admin/prices or /admin/homepage.
 // { section, restore: true } puts that section back to the original prices.
 export async function POST(request: Request) {
   const admin = await getAdmin();
