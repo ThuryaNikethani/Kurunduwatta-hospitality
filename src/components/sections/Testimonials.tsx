@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getGoogleRating, getReviews } from "@/lib/cms";
+import { getGoogleRating, getHomepage, getReviews } from "@/lib/cms";
 import { summarizeReviews, withOverallRating } from "@/lib/reviews";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -8,7 +8,7 @@ import MoreLink from "@/components/ui/MoreLink";
 import Stars from "@/components/reviews/Stars";
 
 export default async function Testimonials() {
-  const [reviews, googleRating] = await Promise.all([getReviews(), getGoogleRating()]);
+  const [reviews, googleRating, { headings }] = await Promise.all([getReviews(), getGoogleRating(), getHomepage()]);
   const summary = withOverallRating(summarizeReviews(reviews), googleRating);
   const featured = reviews.filter((r) => r.rating === 5).slice(0, 6);
 
@@ -16,7 +16,7 @@ export default async function Testimonials() {
     <section className="bg-mist py-20 md:py-24">
       <Container>
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionHeading eyebrow="Guest stories" title="Kind words from our guests" />
+          <SectionHeading {...headings.reviews} />
           <div className="mb-12 text-right">
             <p className="font-display text-5xl">{summary.average.toFixed(1)}</p>
             <Stars rating={summary.average} />
