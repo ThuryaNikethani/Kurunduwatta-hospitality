@@ -7,6 +7,8 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import BookingBar from "./BookingBar";
 import LeafFall from "./LeafFall";
+import Emphasis from "@/components/ui/Emphasis";
+import type { HomeContent } from "@/lib/types";
 
 const HeroScene = dynamic(() => import("@/components/three/HeroScene"), { ssr: false });
 
@@ -49,7 +51,7 @@ function Leaves() {
 // Full-screen hero: background photo with falling leaves, one short headline, and the
 // booking search along the bottom edge. Once the search scrolls away, a slim copy sticks
 // under the header (tablets and larger); phones get a single button instead.
-export default function Hero() {
+export default function Hero({ eyebrow, title, photo, photoPosition }: HomeContent["hero"]) {
   const barSpot = useRef<HTMLDivElement>(null);
   const [sticky, setSticky] = useState(false);
 
@@ -65,15 +67,15 @@ export default function Hero() {
 
   return (
     <section className="theme-dark leaf-pattern relative flex min-h-svh flex-col overflow-hidden text-cream">
-      {/* Background: the villa at dusk, falling tea leaves on top */}
+      {/* Background photo, falling tea leaves on top */}
       <div className="absolute inset-0">
         <Image
-          src="/images/gallery/villa-dusk-palms.jpg"
+          src={photo}
           alt=""
           fill
           priority
           sizes="100vw"
-          className="object-cover object-[78%_50%]"
+          className={`object-cover ${photoPosition}`}
         />
         <div className="absolute inset-0 bg-forest/45" />
         <Leaves />
@@ -82,7 +84,7 @@ export default function Hero() {
 
       <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-4 pt-28 pb-10 text-center md:px-8">
         <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 1 }} className="eyebrow mb-6">
-          Tea Garden Hotel · Pitigala, Sri Lanka
+          {eyebrow}
         </motion.p>
         <motion.h1
           initial={{ opacity: 0, y: 40 }}
@@ -90,7 +92,7 @@ export default function Hero() {
           transition={{ delay: 0.4, duration: 1.2, ease }}
           className="max-w-4xl font-display text-5xl leading-[1.05] md:text-8xl"
         >
-          Wake up in the heart of a <span className="italic text-leaf">tea garden</span>
+          <Emphasis text={title} className="italic text-leaf" />
         </motion.h1>
       </div>
 
