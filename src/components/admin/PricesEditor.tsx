@@ -4,14 +4,14 @@ import { useState } from "react";
 import { mealPlans, type MealPlan, type Offer } from "@/lib/types";
 import { mealPlanLabels } from "@/lib/pricing";
 import type { ContentSection } from "@/lib/content-store";
-import { Section, button, field, useSection, type Changes } from "./ContentSection";
+import { PhotoPicker, Section, button, field, useSection, type Changes } from "./ContentSection";
 
 type Rates = Record<MealPlan, number>;
 type StayRow = { slug: string; name: string; rates: Rates; tiers?: { label: string; rates: Rates }[] };
 type ExtraRow = { id: string; name: string; unit: "stay" | "person-night"; price: number; description: string };
 type ExperienceRow = { slug: string; title: string; perUnit?: string; price: string; priceFrom: number; description: string; includes: string[] };
 
-type Props = { stays: StayRow[]; offers: Offer[]; extras: ExtraRow[]; experiences: ExperienceRow[]; changes: Changes };
+type Props = { stays: StayRow[]; offers: Offer[]; extras: ExtraRow[]; experiences: ExperienceRow[]; changes: Changes; images: string[] };
 
 const money = "w-24 border-b border-forest/25 bg-transparent py-1 text-right outline-none focus:border-leaf-deep";
 
@@ -19,11 +19,11 @@ const money = "w-24 border-b border-forest/25 bg-transparent py-1 text-right out
 type RateText = Record<MealPlan, string>;
 const toText = (rates: Rates): RateText => Object.fromEntries(mealPlans.map((m) => [m, String(rates[m])])) as RateText;
 
-export default function PricesEditor({ stays, offers, extras, experiences, changes }: Props) {
+export default function PricesEditor({ stays, offers, extras, experiences, changes, images }: Props) {
   return (
     <div className="space-y-12">
       <StayPrices stays={stays} change={changes.stays} />
-      <OfferEditor offers={offers} change={changes.offers} />
+      <OfferEditor offers={offers} change={changes.offers} images={images} />
       <ExtraPrices extras={extras} change={changes.extras} />
       <ExperiencePrices experiences={experiences} change={changes.experiences} />
     </div>
@@ -114,6 +114,9 @@ type OfferForm = {
   includesMeals: boolean;
   maxGuests: string;
   fixed: Record<5 | 7, RateText>;
+  featured: boolean;
+  featuredUntil: string;
+  image: string;
 };
 
 const emptyRates: RateText = { RO: "", BB: "", HB: "", FB: "" };
@@ -135,6 +138,9 @@ function toForm(o: Offer): OfferForm {
     includesMeals: rule?.type === "nightly" ? rule.includesMeals : false,
     maxGuests: rule?.type === "nightly" && rule.maxGuests ? String(rule.maxGuests) : "",
     fixed: rule?.type === "fixed" ? { 5: toText(rule.prices[5]), 7: toText(rule.prices[7]) } : { 5: emptyRates, 7: emptyRates },
+    featured: o.featured ?? false,
+    featuredUntil: o.featuredUntil ?? "",
+    image: o.image ?? "",
   };
 }
 
@@ -153,14 +159,20 @@ function fromForm(f: OfferForm) {
     includes: f.includes.split("\n"),
     validUntil: f.validUntil,
     package: pkg,
+    featured: f.featured,
+    featuredUntil: f.featuredUntil,
+    image: f.image,
   };
 }
 
-function OfferEditor({ offers, change }: { offers: Offer[]; change?: Changes[ContentSection] }) {
+function OfferEditor({ offers, change, images }: { offers: Offer[]; change?: Changes[ContentSection]; images: string[] }) {
   const state = useSection("offers");
   const [list, setList] = useState(() => offers.map(toForm));
 
   const update = (key: number, patch: Partial<OfferForm>) => setList(list.map((o) => (o.key === key ? { ...o, ...patch } : o)));
+  // Only one offer is announced at a time: featuring one switches the others off.
+  const feature = (key: number, featured: boolean) =>
+    setList(list.map((o) => (o.key === key ? { ...o, featured } : featured ? { ...o, featured: false } : o)));
   const move = (i: number, by: number) => {
     const next = [...list];
     [next[i], next[i + by]] = [next[i + by], next[i]];
@@ -178,7 +190,7 @@ function OfferEditor({ offers, change }: { offers: Offer[]; change?: Changes[Con
   return (
     <Section
       title="Offers & packages"
-      intro="Shown on the Offers page and the homepage, in this order. “Booking price” sets what the booking form charges when a guest books the offer; without one, the normal room rates apply."
+      intro="Shown on the Offers page and the homepage, in this order. “Booking price” sets what the booking form charges when a guest books the offer; without one, the normal room rates apply. Tick “Feature on homepage” to announce one offer in a strip at the top of every page and a popup on the homepage."
       change={change}
       state={state}
       onSave={() => state.save(list.map(fromForm))}
@@ -187,7 +199,10 @@ function OfferEditor({ offers, change }: { offers: Offer[]; change?: Changes[Con
         {list.map((o, i) => (
           <fieldset key={o.key} className="border border-forest/10 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-display text-2xl">{o.title || "New offer"}</h3>
+              <h3 className="font-display text-2xl">
+                {o.title || "New offer"}
+                {o.featured && <span className="ml-3 rounded-full bg-amber px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-[0.15em]">Featured</span>}
+              </h3>
               <div className="flex gap-2">
                 <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className={`${button} border-forest/20`} aria-label="Move up">↑</button>
                 <button type="button" disabled={i === list.length - 1} onClick={() => move(i, 1)} className={`${button} border-forest/20`} aria-label="Move down">↓</button>
@@ -215,6 +230,22 @@ function OfferEditor({ offers, change }: { offers: Offer[]; change?: Changes[Con
                 <span className="eyebrow">Note (e.g. Advance reservation required)</span>
                 <input value={o.validUntil} onChange={(e) => update(o.key, { validUntil: e.target.value })} className={field} maxLength={100} />
               </label>
+            </div>
+
+            <div className="mt-6 space-y-4 border-t border-forest/10 pt-4">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input type="checkbox" checked={o.featured} onChange={(e) => feature(o.key, e.target.checked)} />
+                Feature on homepage (strip at the top of every page + homepage popup)
+              </label>
+              {o.featured && (
+                <div className="grid gap-5 md:grid-cols-2">
+                  <label className="block">
+                    <span className="eyebrow">Show until (empty = until you untick it)</span>
+                    <input type="date" value={o.featuredUntil} onChange={(e) => update(o.key, { featuredUntil: e.target.value })} className={field} />
+                  </label>
+                  <PhotoPicker label="Photo in the popup (optional)" value={o.image} images={images} optional onChange={(image) => update(o.key, { image })} />
+                </div>
+              )}
             </div>
 
             <div className="mt-6 border-t border-forest/10 pt-4">
