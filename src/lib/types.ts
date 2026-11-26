@@ -60,6 +60,9 @@ export type Offer = {
   includes: string[];
   validUntil: string;
   package?: PackageRule; // without one, the offer is shown but standard rates apply
+  featured?: boolean; // announced in the strip at the top of the site and a homepage popup
+  featuredUntil?: string; // YYYY-MM-DD, last day it is announced (empty = until switched off)
+  image?: string; // photo for the popup
 };
 
 // Homepage text and photos (editable in /admin/homepage).
