@@ -9,6 +9,7 @@ const links = [
   { href: "/admin/new", label: "+ Add booking / block" },
   { href: "/admin/reviews", label: "Reviews" },
   { href: "/admin/prices", label: "Prices & offers" },
+  { href: "/admin/homepage", label: "Homepage" },
   { href: "/admin/staff", label: "Staff" },
 ];
 
