@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AvailabilityResult, BookingConfirmation, GuestDetails, SearchInput } from "@/lib/booking";
 import { validateSearch } from "@/lib/booking";
-import type { Experience, Extra, MealPlan, Stay } from "@/lib/types";
+import type { Experience, Extra, MealPlan, Offer, Stay } from "@/lib/types";
 import { calculateQuote, countNights } from "@/lib/pricing";
 import { trackEvent } from "@/lib/analytics";
 import StepIndicator, { steps } from "./StepIndicator";
@@ -59,12 +59,14 @@ export default function BookingFlow({
   stays,
   extras,
   experiences,
+  offer,
 }: {
   today: string;
   initial: BookingInitial;
   stays: Stay[];
   extras: Extra[];
   experiences: Experience[];
+  offer: Offer | null;
 }) {
   const top = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
@@ -134,10 +136,10 @@ export default function BookingFlow({
             extras: extras.filter((e) => extraIds.includes(e.id)),
             experiences: experiences.filter((e) => experienceSlugs.includes(e.slug)),
             experienceUnits,
-            offer: initial.offer,
+            offer,
           })
         : null,
-    [stay, nights, guests, mealPlan, extras, extraIds, experiences, experienceSlugs, experienceUnits, initial.offer],
+    [stay, nights, guests, mealPlan, extras, extraIds, experiences, experienceSlugs, experienceUnits, offer],
   );
 
   function goTo(next: number) {
