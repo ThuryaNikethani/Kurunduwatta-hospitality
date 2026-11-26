@@ -7,6 +7,7 @@ import type {
   Extra,
   Faq,
   GalleryPhoto,
+  HomeContent,
   MenuItem,
   Offer,
   Review,
@@ -648,3 +649,40 @@ export const stats = [
   { value: "Free", label: "Tea Factory visit for guests" },
   { value: "8", label: "guests in the full villa" },
 ];
+
+// Homepage text and photos. Words between *asterisks* are shown in italic colour.
+const galleryPhoto = (label: string) => ({ label, src: gallery.find((photo) => photo.label === label)?.src ?? "" });
+export const homepage: HomeContent = {
+  hero: {
+    eyebrow: "Tea Garden Hotel · Pitigala, Sri Lanka",
+    title: "Wake up in the heart of a *tea garden*",
+    photo: "/images/gallery/villa-dusk-palms.jpg",
+    photoPosition: "object-[78%_50%]",
+  },
+  intro: {
+    eyebrow: "Welcome to Kurunduwatta",
+    title: "Not simply a place to stay, but a place to experience the journey of *Ceylon Tea*.",
+  },
+  stats,
+  facilitiesTitle: "At the villa",
+  facilities,
+  headings: {
+    stays: { eyebrow: "Stay", title: "Villa rooms & cottages" },
+    experiences: { eyebrow: "Experiences", title: "Things to do" },
+    gallery: { eyebrow: "Gallery", title: "Moments at Kurunduwatta" },
+    offers: { eyebrow: "Offers", title: "Special offers" },
+    reviews: { eyebrow: "Guest stories", title: "Kind words from our guests" },
+    location: { eyebrow: "Location", title: "Find us in Pitigala" },
+  },
+  highlights: [
+    { title: "Dining", line: "Sri Lankan & international cuisine", photo: "/images/gallery/dining-highlight.jpg" },
+    { title: "Wellness", line: "Spa, Ayurveda & fitness", photo: "/images/gallery/spa-treatment-room.jpg" },
+  ],
+  galleryPhotos: ["The tea garden", "Kurunduwatta Villa", "Athukorala Tea Factory", "Swimming pool", "Garden cottages", "Live BBQ night"].map(galleryPhoto),
+  travelTimes,
+  closing: {
+    eyebrow: "Reserve",
+    title: "Your tea garden escape awaits",
+    text: "Every stay includes a free visit to the Athukorala Tea Factory with tea tasting.",
+  },
+};
