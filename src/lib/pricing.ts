@@ -1,6 +1,6 @@
 // Booking price calculation - shared by the booking page (live summary)
 // and the bookings API (final price), so both always agree.
-import type { Experience, Extra, MealPlan, Stay } from "./types";
+import type { Experience, Extra, MealPlan, Offer, Stay } from "./types";
 
 export const SERVICE_CHARGE_RATE = 0.1; // example rate - confirm taxes & service charge
 export const MAX_NIGHTS = 30;
@@ -20,29 +20,6 @@ export const mealPlanDetails: Record<MealPlan, string> = {
   FB: "Breakfast, lunch and dinner. Gym, billiards and tennis are free",
 };
 
-// Package rates from the Offers page (proposed rates, subject to Management approval).
-//  - "fixed": a set price for 5 or 7 nights by meal plan. Applied as a saving, so a
-//    guest never pays more than the normal room rate.
-//  - "nightly": a package price per room per night. When the package covers
-//    accommodation only, the chosen meal plan is added as a supplement.
-type PackageRule =
-  | { type: "fixed"; label: string; prices: Record<5 | 7, Record<MealPlan, number>> }
-  | { type: "nightly"; label: string; price: number; includesMeals: boolean; maxGuests?: number };
-
-const packages: Record<string, PackageRule> = {
-  "long-stay-tea-garden-retreat": {
-    type: "fixed",
-    label: "Long Stay package",
-    prices: {
-      5: { RO: 900, BB: 1000, HB: 1125, FB: 1250 },
-      7: { RO: 1250, BB: 1450, HB: 1575, FB: 1750 },
-    },
-  },
-  "honeymoon-romantic-escape": { type: "nightly", label: "Honeymoon package", price: 325, includesMeals: false, maxGuests: 2 },
-  "tea-garden-holiday": { type: "nightly", label: "Tea Garden Holiday package", price: 275, includesMeals: true },
-  "ceylon-tea-experience": { type: "nightly", label: "Ceylon Tea Experience package", price: 300, includesMeals: false },
-};
-
 export type QuoteInput = {
   stay: Stay;
   nights: number;
@@ -51,7 +28,7 @@ export type QuoteInput = {
   extras: Extra[];
   experiences: Experience[];
   experienceUnits?: Record<string, number>; // how many kayaks / boat rides / bikes
-  offer?: string | null;
+  offer?: Offer | null; // its package rule sets the room price
 };
 
 export type QuoteLine = { label: string; amount: number };
@@ -105,12 +82,12 @@ export function calculateQuote({ stay, nights, guests, mealPlan = "BB", extras, 
   let offerNote: string | null = null;
   const lines: QuoteLine[] = [];
 
-  const rule = offer ? packages[offer] : undefined;
+  const rule = offer?.package;
   if (rule && stay.slug === "full-villa") {
     offerNote = "Package prices are per room, so standard Full Villa rates apply.";
   } else if (rule?.type === "fixed") {
     if (nights < 5) {
-      offerNote = "The Long Stay package starts from 5 nights. Standard rates apply.";
+      offerNote = `The ${rule.label} starts from 5 nights. Standard rates apply.`;
     } else {
       const covered = nights >= 7 ? 7 : 5;
       const packagePrice = rule.prices[covered][mealPlan] + nightlyRate * (nights - covered);
