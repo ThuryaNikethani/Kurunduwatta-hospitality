@@ -43,6 +43,15 @@ export type Experience = {
   wideImage?: Media; // a panorama shown instead of `image` at the top of the detail page
 };
 
+// How an offer changes the booking price.
+//  - "fixed": a set price for 5 or 7 nights by meal plan. Applied as a saving, so a
+//    guest never pays more than the normal room rate.
+//  - "nightly": a package price per room per night. When the package covers
+//    accommodation only, the chosen meal plan is added as a supplement.
+export type PackageRule =
+  | { type: "fixed"; label: string; prices: Record<5 | 7, Record<MealPlan, number>> }
+  | { type: "nightly"; label: string; price: number; includesMeals: boolean; maxGuests?: number };
+
 export type Offer = {
   slug: string;
   title: string;
@@ -50,6 +59,7 @@ export type Offer = {
   saving: string;
   includes: string[];
   validUntil: string;
+  package?: PackageRule; // without one, the offer is shown but standard rates apply
 };
 
 export const reviewCategories = ["rooms", "service", "food", "location", "value"] as const;
