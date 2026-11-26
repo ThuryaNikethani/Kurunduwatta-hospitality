@@ -49,6 +49,9 @@ export type BookingConfirmation = {
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
+// Today's date in Sri Lanka as YYYY-MM-DD.
+export const sriLankaToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
+
 export function todayIso() {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60_000;
