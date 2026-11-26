@@ -4,6 +4,7 @@ import { site } from "@/lib/site";
 import SmoothScroll from "@/components/providers/SmoothScroll";
 import Analytics from "@/components/providers/Analytics";
 import Header from "@/components/layout/Header";
+import { getFeaturedOffer } from "@/lib/cms";
 import Footer from "@/components/layout/Footer";
 import WhatsAppButton from "@/components/layout/WhatsAppButton";
 import CookieNotice from "@/components/layout/CookieNotice";
@@ -34,14 +35,14 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const jsonLd = await hotelJsonLd();
+  const [jsonLd, featured] = await Promise.all([hotelJsonLd(), getFeaturedOffer()]);
   return (
     <html lang="en" className={`${cormorant.variable} ${inter.variable}`}>
       {/* Browser extensions (e.g. Grammarly) add attributes to <body> before React loads */}
       <body suppressHydrationWarning>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <SmoothScroll>
-          <Header />
+          <Header featured={featured && { slug: featured.slug, title: featured.title, saving: featured.saving, featuredUntil: featured.featuredUntil }} />
           <main>{children}</main>
           <Footer />
         </SmoothScroll>
