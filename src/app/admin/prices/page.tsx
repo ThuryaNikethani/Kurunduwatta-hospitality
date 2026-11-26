@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin-auth";
 import { getExperiences, getExtras, getOffers, getStays } from "@/lib/cms";
-import { siteContentChanges } from "@/lib/content-store";
+import { siteContentChanges, siteImages } from "@/lib/content-store";
 import Container from "@/components/ui/Container";
 import AdminNav from "@/components/admin/AdminNav";
 import PricesEditor from "@/components/admin/PricesEditor";
@@ -44,6 +44,7 @@ export default async function AdminPricesPage() {
             includes: e.includes,
           }))}
           changes={changes}
+          images={siteImages()}
         />
       </Container>
     </section>
