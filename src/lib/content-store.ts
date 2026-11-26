@@ -164,6 +164,9 @@ const validators: Record<ContentSection, (input: unknown) => unknown> = {
   offers(input) {
     const list = Array.isArray(input) ? input : [];
     if (list.length > 20) throw new ContentError("Please keep it to 20 offers or fewer.");
+    if (list.filter((o) => (o as Record<string, unknown>)?.featured === true).length > 1) {
+      throw new ContentError("Only one offer can be featured on the homepage at a time.");
+    }
     const used = new Set<string>();
     return list.map((raw): Offer => {
       const o = (raw ?? {}) as Record<string, unknown>;
@@ -172,6 +175,11 @@ const validators: Record<ContentSection, (input: unknown) => unknown> = {
       for (let n = 2; used.has(slug); n++) slug = `${slugify(title)}-${n}`;
       used.add(slug);
       const rule = packageRule(o.package, title);
+      const featuredUntil = typeof o.featuredUntil === "string" ? o.featuredUntil.trim() : "";
+      if (featuredUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(featuredUntil) || Number.isNaN(Date.parse(featuredUntil)))) {
+        throw new ContentError(`Please choose a valid "show until" date for "${title}", or leave it empty.`);
+      }
+      const image = o.image ? photo(o.image, `"${title}"`) : "";
       return {
         slug,
         title,
@@ -180,6 +188,9 @@ const validators: Record<ContentSection, (input: unknown) => unknown> = {
         includes: lines(o.includes, `"${title}"`),
         validUntil: text(o.validUntil, `the note of "${title}"`, 100, false),
         ...(rule ? { package: rule } : {}),
+        ...(o.featured === true ? { featured: true } : {}),
+        ...(featuredUntil ? { featuredUntil } : {}),
+        ...(image ? { image } : {}),
       };
     });
   },
