@@ -109,6 +109,15 @@ CREATE TABLE IF NOT EXISTS activity_log (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS activity_log_target_idx ON activity_log (target);
+
+-- Prices and offers changed in /admin/prices. key: 'stays', 'offers', 'extras' or 'experiences'.
+-- A missing row means the defaults in src/data/placeholder.ts are used.
+CREATE TABLE IF NOT EXISTS site_content (
+  key         TEXT PRIMARY KEY,
+  value       JSONB NOT NULL,
+  updated_by  TEXT NOT NULL DEFAULT '',
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;
 
 async function createDb(): Promise<Db> {
