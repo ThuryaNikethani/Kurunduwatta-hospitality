@@ -2,14 +2,17 @@ import Link from "next/link";
 import Container from "@/components/ui/Container";
 import Reveal from "@/components/motion/Reveal";
 import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
+import { getHomepage } from "@/lib/cms";
 
 // Dining and Wellness as two large photo tiles; the details are on their pages.
-const highlights = [
-  { title: "Dining", line: "Sri Lankan & international cuisine", href: "/dining", image: "Restaurant", src: "/images/gallery/dining-highlight.jpg" },
-  { title: "Wellness", line: "Spa, Ayurveda & fitness", href: "/wellness", image: "Ayurveda spa", src: "/images/gallery/spa-treatment-room.jpg" },
+const links = [
+  { href: "/dining", image: "Restaurant" },
+  { href: "/wellness", image: "Ayurveda spa" },
 ];
 
-export default function Highlights() {
+export default async function Highlights() {
+  const highlights = (await getHomepage()).highlights.map((h, i) => ({ ...links[i], ...h, src: h.photo }));
+
   return (
     <section className="py-20 md:py-24">
       <Container className="grid gap-5 md:grid-cols-2">
