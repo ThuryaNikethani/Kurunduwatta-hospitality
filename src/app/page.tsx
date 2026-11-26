@@ -9,14 +9,17 @@ import OffersPreview from "@/components/sections/OffersPreview";
 import Testimonials from "@/components/sections/Testimonials";
 import LocationTeaser from "@/components/sections/LocationTeaser";
 import BookingCTA from "@/components/sections/BookingCTA";
+import { getHomepage } from "@/lib/cms";
 
 // Refresh every 5 minutes so newly approved reviews appear (approving also refreshes it straight away).
 export const revalidate = 300;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const { hero } = await getHomepage();
+
   return (
     <>
-      <Hero />
+      <Hero {...hero} />
       <Intro />
       <StaysPreview />
       <Facilities />
