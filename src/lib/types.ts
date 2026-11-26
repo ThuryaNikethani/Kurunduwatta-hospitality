@@ -62,7 +62,33 @@ export type Offer = {
   package?: PackageRule; // without one, the offer is shown but standard rates apply
 };
 
-export const reviewCategories = ["rooms", "service", "food", "location", "value"] as const;
+// Homepage text and photos (editable in /admin/homepage).
+// In a title, words between *asterisks* are shown in italic colour.
+export type HomeHeading = { eyebrow: string; title: string };
+export const homeHeadingKeys = ["stays", "experiences", "gallery", "offers", "reviews", "location"] as const;
+// Which part of the hero photo stays in view when the screen crops it.
+export const heroPositions = [
+  { value: "object-[78%_50%]", label: "Right of centre" },
+  { value: "object-center", label: "Centre" },
+  { value: "object-left", label: "Left" },
+  { value: "object-right", label: "Right" },
+  { value: "object-top", label: "Top" },
+  { value: "object-bottom", label: "Bottom" },
+] as const;
+export type HomeContent = {
+  hero: { eyebrow: string; title: string; photo: string; photoPosition: string };
+  intro: { eyebrow: string; title: string };
+  stats: { value: string; label: string }[]; // also on the Our Story page
+  facilitiesTitle: string;
+  facilities: { title: string; text: string }[];
+  headings: Record<(typeof homeHeadingKeys)[number], HomeHeading>;
+  highlights: { title: string; line: string; photo: string }[]; // Dining, then Wellness
+  galleryPhotos: { label: string; src: string }[];
+  travelTimes: { from: string; time: string }[]; // also on the Location page
+  closing: { eyebrow: string; title: string; text: string };
+};
+
+export const reviewCategories =["rooms", "service", "food", "location", "value"] as const;
 export type ReviewCategory = (typeof reviewCategories)[number];
 
 export const tripTypes = ["Couple", "Family", "Friends", "Solo", "Business"] as const;
