@@ -47,7 +47,7 @@ export default async function BookingPage({ searchParams }: Props) {
             <span className="font-medium">{offer.title}:</span> {offer.summary}
           </p>
         )}
-        <BookingFlow today={today} initial={initial} stays={stays} extras={extras} experiences={experiences} />
+        <BookingFlow today={today} initial={initial} stays={stays} extras={extras} experiences={experiences} offer={offer} />
       </Container>
     </>
   );
