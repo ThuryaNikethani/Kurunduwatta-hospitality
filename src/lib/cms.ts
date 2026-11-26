@@ -9,6 +9,7 @@ import {
   gallery,
   faqs,
   googleRating,
+  homepage,
   menu,
   offers,
   reviews,
@@ -102,7 +103,7 @@ export async function getDestinations() {
 }
 
 export async function getTravelTimes() {
-  return travelTimes;
+  return (await saved()).homepage?.travelTimes ?? travelTimes;
 }
 
 export async function getExtras() {
@@ -119,9 +120,14 @@ export async function getGallery() {
 }
 
 export async function getFacilities() {
-  return facilities;
+  return (await saved()).homepage?.facilities ?? facilities;
 }
 
 export async function getStats() {
-  return stats;
+  return (await saved()).homepage?.stats ?? stats;
+}
+
+// Homepage text and photos, as saved in /admin/homepage.
+export async function getHomepage() {
+  return (await saved()).homepage ?? homepage;
 }
