@@ -1,20 +1,21 @@
-import { getStats } from "@/lib/cms";
+import { getHomepage, getStats } from "@/lib/cms";
+import Emphasis from "@/components/ui/Emphasis";
 import Container from "@/components/ui/Container";
 import Reveal from "@/components/motion/Reveal";
 import MoreLink from "@/components/ui/MoreLink";
 
 // Welcome line with key facts; the full story is on /about.
 export default async function Intro() {
-  const stats = await getStats();
+  const [stats, { intro }] = await Promise.all([getStats(), getHomepage()]);
 
   return (
     <section className="py-20 md:py-24">
       <Container>
         <Reveal className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-3xl">
-            <p className="eyebrow mb-4">Welcome to Kurunduwatta</p>
+            {intro.eyebrow && <p className="eyebrow mb-4">{intro.eyebrow}</p>}
             <h2 className="font-display text-4xl leading-tight md:text-5xl">
-              Not simply a place to stay, but a place to experience the journey of <span className="italic text-leaf-deep">Ceylon Tea</span>.
+              <Emphasis text={intro.title} className="italic text-leaf-deep" />
             </h2>
           </div>
           <MoreLink href="/about">Our story</MoreLink>
