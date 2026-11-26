@@ -9,7 +9,7 @@
 //   - dates blocked by staff (kind = 'block'), e.g. maintenance or private use;
 //   - cancelled bookings never block.
 import { randomBytes } from "node:crypto";
-import { getExperiences, getExtras, getStays } from "./cms";
+import { getExperiences, getExtras, getOffers, getStays } from "./cms";
 import { getDb, type Query } from "./db";
 import { isNightFree, nightsBetween, usageByNight, type BookedStay } from "./inventory";
 import { calculateQuote, countNights, ratesFor } from "./pricing";
@@ -152,7 +152,7 @@ export async function createBooking(request: BookingRequest): Promise<BookingCon
   if (tooLong) throw new BookingError("Please check your details - some are longer than expected.");
   if (guest.requests.length > 3000) throw new BookingError("Please keep special requests under 3,000 characters.");
 
-  const [stays, extras, experiences] = await Promise.all([getStays(), getExtras(), getExperiences()]);
+  const [stays, extras, experiences, offers] = await Promise.all([getStays(), getExtras(), getExperiences(), getOffers()]);
   const stay = stays.find((s) => s.slug === request.staySlug);
   if (!stay) throw new BookingError("Please choose a room or villa.");
   if (request.adults + request.children > stay.guests) {
@@ -171,7 +171,7 @@ export async function createBooking(request: BookingRequest): Promise<BookingCon
     extras: chosenExtras,
     experiences: chosenExperiences,
     experienceUnits: request.experienceUnits,
-    offer: request.offer,
+    offer: offers.find((o) => o.slug === request.offer) ?? null,
   });
   const totalCents = Math.round(quote.total * 100);
   const reference = newReference();
