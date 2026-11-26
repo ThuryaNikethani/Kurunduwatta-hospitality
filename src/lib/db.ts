@@ -110,6 +110,17 @@ CREATE TABLE IF NOT EXISTS activity_log (
 );
 CREATE INDEX IF NOT EXISTS activity_log_target_idx ON activity_log (target);
 
+-- Photos staff uploaded in /admin (stored on Cloudinary; this is the list of them).
+CREATE TABLE IF NOT EXISTS uploaded_photos (
+  id           SERIAL PRIMARY KEY,
+  url          TEXT UNIQUE NOT NULL,
+  public_id    TEXT NOT NULL,
+  width        INT NOT NULL DEFAULT 0,
+  height       INT NOT NULL DEFAULT 0,
+  uploaded_by  TEXT NOT NULL DEFAULT '',
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Prices and offers changed in /admin/prices. key: 'stays', 'offers', 'extras' or 'experiences'.
 -- A missing row means the defaults in src/data/placeholder.ts are used.
 CREATE TABLE IF NOT EXISTS site_content (
