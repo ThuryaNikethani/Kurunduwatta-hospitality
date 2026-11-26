@@ -3,8 +3,8 @@
 // a section that was never changed (or was restored) uses the defaults.
 import { cache } from "react";
 import { getDb } from "./db";
-import { experiences, extras, stays } from "@/data/placeholder";
-import { mealPlans, type MealPlan, type Offer, type PackageRule } from "./types";
+import { experiences, extras, gallery, homepage, menu, stays } from "@/data/placeholder";
+import { heroPositions, homeHeadingKeys, mealPlans, type HomeContent, type MealPlan, type Offer, type PackageRule } from "./types";
 
 export type StayPrices = { rates: Record<MealPlan, number>; tiers?: Record<MealPlan, number>[] }; // tiers: one per occupancy tier, in order
 export type ExtraPrices = { price: number; description: string };
@@ -15,9 +15,10 @@ export type SiteContent = {
   offers?: Offer[];
   extras?: Record<string, ExtraPrices>;
   experiences?: Record<string, ExperiencePrices>;
+  homepage?: HomeContent;
 };
 export type ContentSection = keyof SiteContent;
-export const contentSections: ContentSection[] = ["stays", "offers", "extras", "experiences"];
+export const contentSections: ContentSection[] = ["stays", "offers", "extras", "experiences", "homepage"];
 
 export class ContentError extends Error {}
 
@@ -115,6 +116,31 @@ function packageRule(value: unknown, title: string): PackageRule | undefined {
   throw new ContentError(`Please choose how "${title}" is priced.`);
 }
 
+// Photos already on the website, which the homepage can use. Uploading new photos needs
+// image storage, so for now the choice is from these.
+export function siteImages() {
+  const all = [
+    homepage.hero.photo,
+    ...homepage.highlights.map((h) => h.photo),
+    ...gallery.map((g) => g.src),
+    ...stays.flatMap((s) => [s.image.src, ...(s.photos ?? []).map((p) => p.src), ...(s.rooms ?? []).flatMap((r) => [r.image.src, ...(r.photos ?? []).map((p) => p.src)])]),
+    ...experiences.flatMap((e) => [e.image.src, e.wideImage?.src]),
+    ...menu.flatMap((c) => c.items.map((i) => i.image)),
+  ];
+  return [...new Set(all.filter((src): src is string => Boolean(src)))];
+}
+
+function photo(value: unknown, what: string) {
+  if (typeof value !== "string" || !siteImages().includes(value)) throw new ContentError(`Please choose a photo for ${what}.`);
+  return value;
+}
+
+function list<T>(value: unknown, what: string, min: number, max: number, item: (raw: Record<string, unknown>, n: number) => T) {
+  const items = Array.isArray(value) ? value : [];
+  if (items.length < min || items.length > max) throw new ContentError(`Please have ${min} to ${max} items in ${what}.`);
+  return items.map((raw, i) => item((raw ?? {}) as Record<string, unknown>, i + 1));
+}
+
 const validators: Record<ContentSection, (input: unknown) => unknown> = {
   // Only the prices change; the rooms and their Double / Triple / Family tiers stay as they are.
   stays(input) {
@@ -181,5 +207,44 @@ const validators: Record<ContentSection, (input: unknown) => unknown> = {
         ];
       }),
     );
+  },
+
+  homepage(input): HomeContent {
+    const h = (input ?? {}) as Record<string, Record<string, unknown>>;
+    const heading = (raw: unknown, what: string) => {
+      const g = (raw ?? {}) as Record<string, unknown>;
+      return { eyebrow: text(g.eyebrow, `the small title above ${what}`, 60, false), title: text(g.title, `the title of ${what}`, 120) };
+    };
+    const position = String(h.hero?.photoPosition ?? "");
+    if (!heroPositions.some((p) => p.value === position)) throw new ContentError("Please choose which part of the top photo to show.");
+    const headings = (h.headings ?? {}) as Record<string, unknown>;
+    return {
+      hero: { ...heading(h.hero, "the top of the page"), photo: photo(h.hero?.photo, "the top of the page"), photoPosition: position },
+      intro: heading(h.intro, "the welcome section"),
+      stats: list(h.stats, "the welcome numbers", 2, 8, (s, n) => ({
+        value: text(s.value, `number ${n} in the welcome section`, 12),
+        label: text(s.label, `the words under number ${n}`, 60),
+      })),
+      facilitiesTitle: text(h.facilitiesTitle, "the title of the facilities strip", 60, false),
+      facilities: list(h.facilities, "the facilities strip", 1, 12, (f, n) => ({
+        title: text(f.title, `facility ${n}`, 40),
+        text: text(f.text, `the line under facility ${n}`, 60, false),
+      })),
+      headings: Object.fromEntries(homeHeadingKeys.map((k) => [k, heading(headings[k], `the ${k} section`)])) as HomeContent["headings"],
+      highlights: list(h.highlights, "Dining and Wellness", 2, 2, (t, n) => ({
+        title: text(t.title, n === 1 ? "the Dining tile" : "the Wellness tile", 40),
+        line: text(t.line, `the line on ${n === 1 ? "the Dining tile" : "the Wellness tile"}`, 80, false),
+        photo: photo(t.photo, n === 1 ? "the Dining tile" : "the Wellness tile"),
+      })),
+      galleryPhotos: list(h.galleryPhotos, "the gallery row", 3, 12, (g, n) => ({
+        label: text(g.label, `the name of gallery photo ${n}`, 60),
+        src: photo(g.src, `gallery photo ${n}`),
+      })),
+      travelTimes: list(h.travelTimes, "the travel times", 1, 8, (t, n) => ({
+        from: text(t.from, `place ${n} in the travel times`, 60),
+        time: text(t.time, `the distance for place ${n}`, 60),
+      })),
+      closing: { ...heading(h.closing, "the closing banner"), text: text(h.closing?.text, "the closing banner text", 200, false) },
+    };
   },
 };
