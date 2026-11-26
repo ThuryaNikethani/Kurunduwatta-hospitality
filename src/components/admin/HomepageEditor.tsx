@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { heroPositions, homeHeadingKeys, type HomeContent, type HomeHeading } from "@/lib/types";
-import { Section, button, field, useSection, type Change } from "./ContentSection";
+import { PhotoPicker, Section, button, field, useSection, type Change } from "./ContentSection";
 
 type Props = { content: HomeContent; images: string[]; change?: Change };
 
@@ -15,9 +14,6 @@ const headingNames: Record<(typeof homeHeadingKeys)[number], string> = {
   reviews: "Guest reviews",
   location: "Location",
 };
-
-// "/images/gallery/tea-pluckers.jpg" -> "gallery / tea pluckers"
-const photoName = (src: string) => src.replace(/^\/images\//, "").replace(/\.[a-z]+$/, "").replace(/\//g, " / ").replace(/-/g, " ");
 
 const group = "border-t border-forest/10 pt-6";
 const groupTitle = "font-display text-2xl";
@@ -177,24 +173,6 @@ function Heading({ value, onChange, titleHint }: { value: HomeHeading; onChange:
     <div className="mt-2 grid gap-4 md:grid-cols-[1fr_2fr]">
       <TextField label="Small title above" value={value.eyebrow} max={60} required={false} onChange={(eyebrow) => onChange({ ...value, eyebrow })} />
       <TextField label={titleHint ? `Title (${titleHint})` : "Title"} value={value.title} max={120} onChange={(title) => onChange({ ...value, title })} />
-    </div>
-  );
-}
-
-function PhotoPicker({ label, value, images, onChange }: { label: string; value: string; images: string[]; onChange: (src: string) => void }) {
-  return (
-    <div className="flex items-end gap-4">
-      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded bg-mist">
-        {value && <Image src={value} alt="" fill sizes="96px" className="object-cover" />}
-      </div>
-      <label className="block flex-1">
-        <span className="eyebrow">{label}</span>
-        <select value={value} onChange={(e) => onChange(e.target.value)} className={field} required>
-          {images.map((src) => (
-            <option key={src} value={src}>{photoName(src)}</option>
-          ))}
-        </select>
-      </label>
     </div>
   );
 }
