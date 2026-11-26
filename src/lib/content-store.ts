@@ -37,7 +37,7 @@ export const loadSiteContent = cache(async (): Promise<SiteContent> => {
 });
 
 export async function saveSiteContent(section: ContentSection, input: unknown, staffName: string) {
-  const value = validators[section](input);
+  const value = validators[section](input, await photoChoices());
   const db = await getDb();
   await db.query(
     `INSERT INTO site_content (key, value, updated_by, updated_at) VALUES ($1, $2::text::jsonb, $3, now())
@@ -116,8 +116,7 @@ function packageRule(value: unknown, title: string): PackageRule | undefined {
   throw new ContentError(`Please choose how "${title}" is priced.`);
 }
 
-// Photos already on the website, which the homepage can use. Uploading new photos needs
-// image storage, so for now the choice is from these.
+// Photos that come with the website (in /public/images). Staff can also pick their uploads.
 export function siteImages() {
   const all = [
     homepage.hero.photo,
@@ -130,8 +129,21 @@ export function siteImages() {
   return [...new Set(all.filter((src): src is string => Boolean(src)))];
 }
 
-function photo(value: unknown, what: string) {
-  if (typeof value !== "string" || !siteImages().includes(value)) throw new ContentError(`Please choose a photo for ${what}.`);
+// Every photo staff can pick: their uploads (newest first), then the website's own.
+export async function photoChoices() {
+  const { listUploads } = await import("./photo-store");
+  return [...(await listUploads()).map((p) => p.url), ...siteImages()];
+}
+
+// Photos the website shows right now, so an upload in use isn't deleted.
+export async function photosInUse() {
+  const saved = await loadSiteContent();
+  const home = saved.homepage ?? homepage;
+  return [home.hero.photo, ...home.highlights.map((h) => h.photo), ...home.galleryPhotos.map((g) => g.src), ...(saved.offers ?? []).map((o) => o.image ?? "")];
+}
+
+function photo(value: unknown, what: string, images: string[]) {
+  if (typeof value !== "string" || !images.includes(value)) throw new ContentError(`Please choose a photo for ${what}.`);
   return value;
 }
 
@@ -141,7 +153,7 @@ function list<T>(value: unknown, what: string, min: number, max: number, item: (
   return items.map((raw, i) => item((raw ?? {}) as Record<string, unknown>, i + 1));
 }
 
-const validators: Record<ContentSection, (input: unknown) => unknown> = {
+const validators: Record<ContentSection, (input: unknown, images: string[]) => unknown> = {
   // Only the prices change; the rooms and their Double / Triple / Family tiers stay as they are.
   stays(input) {
     const given = (input ?? {}) as Record<string, { rates?: unknown; tiers?: unknown[] }>;
@@ -161,7 +173,7 @@ const validators: Record<ContentSection, (input: unknown) => unknown> = {
 
   // The whole list: offers can be edited, added and removed. Existing offers keep their
   // web address (slug) so links and past bookings still find them.
-  offers(input) {
+  offers(input, images) {
     const list = Array.isArray(input) ? input : [];
     if (list.length > 20) throw new ContentError("Please keep it to 20 offers or fewer.");
     if (list.filter((o) => (o as Record<string, unknown>)?.featured === true).length > 1) {
@@ -179,7 +191,7 @@ const validators: Record<ContentSection, (input: unknown) => unknown> = {
       if (featuredUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(featuredUntil) || Number.isNaN(Date.parse(featuredUntil)))) {
         throw new ContentError(`Please choose a valid "show until" date for "${title}", or leave it empty.`);
       }
-      const image = o.image ? photo(o.image, `"${title}"`) : "";
+      const image = o.image ? photo(o.image, `"${title}"`, images) : "";
       return {
         slug,
         title,
@@ -220,7 +232,7 @@ const validators: Record<ContentSection, (input: unknown) => unknown> = {
     );
   },
 
-  homepage(input): HomeContent {
+  homepage(input, images): HomeContent {
     const h = (input ?? {}) as Record<string, Record<string, unknown>>;
     const heading = (raw: unknown, what: string) => {
       const g = (raw ?? {}) as Record<string, unknown>;
@@ -230,7 +242,7 @@ const validators: Record<ContentSection, (input: unknown) => unknown> = {
     if (!heroPositions.some((p) => p.value === position)) throw new ContentError("Please choose which part of the top photo to show.");
     const headings = (h.headings ?? {}) as Record<string, unknown>;
     return {
-      hero: { ...heading(h.hero, "the top of the page"), photo: photo(h.hero?.photo, "the top of the page"), photoPosition: position },
+      hero: { ...heading(h.hero, "the top of the page"), photo: photo(h.hero?.photo, "the top of the page", images), photoPosition: position },
       intro: heading(h.intro, "the welcome section"),
       stats: list(h.stats, "the welcome numbers", 2, 8, (s, n) => ({
         value: text(s.value, `number ${n} in the welcome section`, 12),
@@ -245,11 +257,11 @@ const validators: Record<ContentSection, (input: unknown) => unknown> = {
       highlights: list(h.highlights, "Dining and Wellness", 2, 2, (t, n) => ({
         title: text(t.title, n === 1 ? "the Dining tile" : "the Wellness tile", 40),
         line: text(t.line, `the line on ${n === 1 ? "the Dining tile" : "the Wellness tile"}`, 80, false),
-        photo: photo(t.photo, n === 1 ? "the Dining tile" : "the Wellness tile"),
+        photo: photo(t.photo, n === 1 ? "the Dining tile" : "the Wellness tile", images),
       })),
       galleryPhotos: list(h.galleryPhotos, "the gallery row", 3, 12, (g, n) => ({
         label: text(g.label, `the name of gallery photo ${n}`, 60),
-        src: photo(g.src, `gallery photo ${n}`),
+        src: photo(g.src, `gallery photo ${n}`, images),
       })),
       travelTimes: list(h.travelTimes, "the travel times", 1, 8, (t, n) => ({
         from: text(t.from, `place ${n} in the travel times`, 60),
