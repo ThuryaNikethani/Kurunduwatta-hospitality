@@ -26,10 +26,6 @@ const roomAmenities = [
   "Room cleaning",
 ];
 
-// Nightly rates by meal plan (USD): Room Only, Bed & Breakfast, Half Board, Full Board
-const mealPlanRates = (ro: number, bb: number, hb: number, fb: number) =>
-  `Nightly rates by meal plan: Room Only USD ${ro} · Bed & Breakfast USD ${bb} · Half Board USD ${hb} · Full Board USD ${fb}.`;
-
 // Garden cottage photos (Cottage 01 so far).
 const cottage = (n: string, file: string, alt: string) => ({ src: `/images/stays/cottage-${n}-${file}.jpg`, alt });
 const rates = (RO: number, BB: number, HB: number, FB: number) => ({ RO, BB, HB, FB });
@@ -44,14 +40,12 @@ const cottageRates0304 = [
   { guests: 3, label: "Triple", rates: rates(160, 185, 210, 235) },
   { guests: 4, label: "Family", rates: rates(200, 225, 250, 275) },
 ];
-const tierText = (tiers: typeof cottageRates0102) =>
-  tiers.map((t) => `${t.label} (${t.guests} guests): RO USD ${t.rates.RO} · BB USD ${t.rates.BB} · HB USD ${t.rates.HB} · FB USD ${t.rates.FB}`).join(". ");
 const standaloneCottage = (n: string, tiers: typeof cottageRates0102): Stay => ({
   slug: `cottage-${n}`,
   name: `Cottage ${n}`,
   category: "cottage",
   summary: "A standalone A-frame garden cottage for up to four guests.",
-  description: `Cottage ${n} is one of four standalone A-frame cottages at Kurunduwatta Cottages, set in the garden of the tea estate. The nightly rate follows the number of guests. ${tierText(tiers)}.`,
+  description: `Cottage ${n} is one of four standalone A-frame cottages at Kurunduwatta Cottages, set in the garden of the tea estate. The nightly rate follows the number of guests. {rates}`,
   guests: 4,
   size: "Cottage",
   bed: "Double, triple or family",
@@ -65,13 +59,14 @@ const standaloneCottage = (n: string, tiers: typeof cottageRates0102): Stay => (
 
 
 // priceFrom = Bed & Breakfast rate per night
+// {rates} in a description is replaced with the current nightly rates (see src/lib/cms.ts).
 export const stays: Stay[] = [
   {
     slug: "full-villa",
     name: "Full Villa",
     category: "villa",
     summary: "The whole of Kurunduwatta Villa: 4 rooms for up to 8 guests, surrounded by the tea garden.",
-    description: `Book the entire Kurunduwatta Villa for your family or group: four rooms within a living tea estate, with a free visit to the Athukorala Tea Factory included for every guest. ${mealPlanRates(600, 700, 800, 900)} Extra person charges: RO USD 25 · BB USD 50 · HB USD 75 · FB USD 100 per extra person.`,
+    description: `Book the entire Kurunduwatta Villa for your family or group: four rooms within a living tea estate, with a free visit to the Athukorala Tea Factory included for every guest. {rates} Extra person charges: RO USD 25 · BB USD 50 · HB USD 75 · FB USD 100 per extra person.`,
     guests: 8,
     size: "4 rooms",
     bed: "4 rooms",
@@ -113,7 +108,7 @@ export const stays: Stay[] = [
     name: "Double Suite Room",
     category: "suite",
     summary: "Our most spacious room in Kurunduwatta Villa, for two guests.",
-    description: `A suite in Kurunduwatta Villa, surrounded by the natural beauty of a working tea estate. ${mealPlanRates(250, 275, 300, 325)}`,
+    description: `A suite in Kurunduwatta Villa, surrounded by the natural beauty of a working tea estate. {rates}`,
     guests: 2,
     size: "Suite",
     bed: "Double",
@@ -148,7 +143,7 @@ export const stays: Stay[] = [
     name: "Double Room",
     category: "room",
     summary: "A comfortable double room in Kurunduwatta Villa.",
-    description: `A double room in Kurunduwatta Villa, within the tea garden. ${mealPlanRates(200, 225, 250, 275)}`,
+    description: `A double room in Kurunduwatta Villa, within the tea garden. {rates}`,
     guests: 2,
     size: "Room",
     bed: "Double",
@@ -184,7 +179,7 @@ export const stays: Stay[] = [
     name: "Single Room",
     category: "room",
     summary: "A room in Kurunduwatta Villa with two separate single beds.",
-    description: `A room with two separate single beds in Kurunduwatta Villa, within the tea garden. ${mealPlanRates(175, 200, 225, 250)}`,
+    description: `A room with two separate single beds in Kurunduwatta Villa, within the tea garden. {rates}`,
     guests: 2,
     size: "Room",
     bed: "Two single beds",
@@ -308,6 +303,7 @@ export const experiences: Experience[] = [
 ];
 
 // Packages are proposed rates subject to Management approval.
+// `package` sets the booking price (see PackageRule in src/lib/types.ts).
 export const offers: Offer[] = [
   {
     slug: "long-stay-tea-garden-retreat",
@@ -320,6 +316,14 @@ export const offers: Offer[] = [
       "Complimentary Tea Factory visit & tea tasting",
     ],
     validUntil: "Advance reservation required",
+    package: {
+      type: "fixed",
+      label: "Long Stay package",
+      prices: {
+        5: { RO: 900, BB: 1000, HB: 1125, FB: 1250 },
+        7: { RO: 1250, BB: 1450, HB: 1575, FB: 1750 },
+      },
+    },
   },
   {
     slug: "honeymoon-romantic-escape",
@@ -328,6 +332,7 @@ export const offers: Offer[] = [
     saving: "$325 per couple / night",
     includes: ["Accommodation", "Romantic room decoration", "Welcome drinks", "Complimentary Tea Factory visit & tea tasting"],
     validUntil: "Advance reservation required",
+    package: { type: "nightly", label: "Honeymoon package", price: 325, includesMeals: false, maxGuests: 2 },
   },
   {
     slug: "tea-garden-holiday",
@@ -336,6 +341,7 @@ export const offers: Offer[] = [
     saving: "$275 per room / night",
     includes: ["Accommodation", "Selected meal plan", "Complimentary Tea Factory visit & tea tasting"],
     validUntil: "Advance reservation required",
+    package: { type: "nightly", label: "Tea Garden Holiday package", price: 275, includesMeals: true },
   },
   {
     slug: "ceylon-tea-experience",
@@ -350,6 +356,7 @@ export const offers: Offer[] = [
       "Hands-on tea making at the handmade tea factory",
     ],
     validUntil: "Advance reservation required",
+    package: { type: "nightly", label: "Ceylon Tea Experience package", price: 300, includesMeals: false },
   },
 ];
 
