@@ -1,15 +1,15 @@
-import { getFacilities } from "@/lib/cms";
+import { getFacilities, getHomepage } from "@/lib/cms";
 import Container from "@/components/ui/Container";
 import Reveal from "@/components/motion/Reveal";
 
 // Compact strip of what the villa offers.
 export default async function Facilities() {
-  const facilities = await getFacilities();
+  const [facilities, { facilitiesTitle }] = await Promise.all([getFacilities(), getHomepage()]);
 
   return (
     <section className="theme-dark bg-forest py-16 text-cream">
       <Container>
-        <p className="eyebrow mb-8">At the villa</p>
+        {facilitiesTitle && <p className="eyebrow mb-8">{facilitiesTitle}</p>}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
           {facilities.map((f, i) => (
             <Reveal key={f.title} className="rounded-xl border border-cream/10 p-5">
