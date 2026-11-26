@@ -1,0 +1,185 @@
+// Prices and offers changed in /admin/prices (server only).
+// Each section is saved as one row over the defaults in src/data/placeholder.ts;
+// a section that was never changed (or was restored) uses the defaults.
+import { cache } from "react";
+import { getDb } from "./db";
+import { experiences, extras, stays } from "@/data/placeholder";
+import { mealPlans, type MealPlan, type Offer, type PackageRule } from "./types";
+
+export type StayPrices = { rates: Record<MealPlan, number>; tiers?: Record<MealPlan, number>[] }; // tiers: one per occupancy tier, in order
+export type ExtraPrices = { price: number; description: string };
+export type ExperiencePrices = { price: string; priceFrom: number; description: string; includes: string[] };
+
+export type SiteContent = {
+  stays?: Record<string, StayPrices>;
+  offers?: Offer[];
+  extras?: Record<string, ExtraPrices>;
+  experiences?: Record<string, ExperiencePrices>;
+};
+export type ContentSection = keyof SiteContent;
+export const contentSections: ContentSection[] = ["stays", "offers", "extras", "experiences"];
+
+export class ContentError extends Error {}
+
+// Read once per page render. If the database can't be reached the defaults are shown.
+export const loadSiteContent = cache(async (): Promise<SiteContent> => {
+  // The local database (PGlite) can't be shared by parallel build workers.
+  if (process.env.NEXT_PHASE === "phase-production-build" && !process.env.DATABASE_URL) return {};
+  try {
+    const db = await getDb();
+    const rows = await db.query<{ key: ContentSection; value: unknown }>("SELECT key, value FROM site_content");
+    return Object.fromEntries(rows.filter((r) => contentSections.includes(r.key)).map((r) => [r.key, r.value]));
+  } catch (error) {
+    console.error("Loading saved prices failed", error);
+    return {};
+  }
+});
+
+export async function saveSiteContent(section: ContentSection, input: unknown, staffName: string) {
+  const value = validators[section](input);
+  const db = await getDb();
+  await db.query(
+    `INSERT INTO site_content (key, value, updated_by, updated_at) VALUES ($1, $2::text::jsonb, $3, now())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+    [section, JSON.stringify(value), staffName],
+  );
+}
+
+// Who last changed each section, for the admin page.
+export async function siteContentChanges() {
+  const db = await getDb();
+  const rows = await db.query<{ key: ContentSection; updatedBy: string; updatedAt: string }>(
+    `SELECT key, updated_by AS "updatedBy", updated_at::text AS "updatedAt" FROM site_content`,
+  );
+  return Object.fromEntries(rows.map((r) => [r.key, { updatedBy: r.updatedBy, updatedAt: r.updatedAt }])) as Partial<
+    Record<ContentSection, { updatedBy: string; updatedAt: string }>
+  >;
+}
+
+// Back to the defaults in src/data/placeholder.ts.
+export async function restoreSiteContent(section: ContentSection) {
+  const db = await getDb();
+  await db.query("DELETE FROM site_content WHERE key = $1", [section]);
+}
+
+// ---------- Checking what the admin page sends ----------
+
+const MAX_PRICE = 100_000;
+
+function price(value: unknown, what: string) {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > MAX_PRICE) throw new ContentError(`Please enter a price from 0 to ${MAX_PRICE.toLocaleString("en-US")} for ${what}.`);
+  return Math.round(n * 100) / 100;
+}
+
+function text(value: unknown, what: string, max: number, required = true) {
+  const s = typeof value === "string" ? value.trim() : "";
+  if (required && !s) throw new ContentError(`Please fill in ${what}.`);
+  if (s.length > max) throw new ContentError(`Please keep ${what} under ${max} characters.`);
+  return s;
+}
+
+function lines(value: unknown, what: string) {
+  const list = (Array.isArray(value) ? value : []).map((l) => text(l, what, 200, false)).filter(Boolean);
+  if (list.length > 15) throw new ContentError(`Please list up to 15 items for ${what}.`);
+  return list;
+}
+
+function mealRates(value: unknown, what: string): Record<MealPlan, number> {
+  const given = (value ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(mealPlans.map((m) => [m, price(given[m], `${what} (${m})`)])) as Record<MealPlan, number>;
+}
+
+const slugify = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60) || "offer";
+
+function packageRule(value: unknown, title: string): PackageRule | undefined {
+  const rule = (value ?? null) as Record<string, unknown> | null;
+  if (!rule || !rule.type) return undefined;
+  const label = text(rule.label, `the package name on the bill for "${title}"`, 80);
+  if (rule.type === "nightly") {
+    const maxGuests = rule.maxGuests === undefined || rule.maxGuests === null || rule.maxGuests === "" ? undefined : Number(rule.maxGuests);
+    if (maxGuests !== undefined && (!Number.isInteger(maxGuests) || maxGuests < 1 || maxGuests > 20)) {
+      throw new ContentError(`Please enter a guest limit from 1 to 20 for "${title}", or leave it empty.`);
+    }
+    return { type: "nightly", label, price: price(rule.price, `"${title}"`), includesMeals: rule.includesMeals === true, ...(maxGuests ? { maxGuests } : {}) };
+  }
+  if (rule.type === "fixed") {
+    const prices = (rule.prices ?? {}) as Record<string, unknown>;
+    return { type: "fixed", label, prices: { 5: mealRates(prices[5], `"${title}" 5 nights`), 7: mealRates(prices[7], `"${title}" 7 nights`) } };
+  }
+  throw new ContentError(`Please choose how "${title}" is priced.`);
+}
+
+const validators: Record<ContentSection, (input: unknown) => unknown> = {
+  // Only the prices change; the rooms and their Double / Triple / Family tiers stay as they are.
+  stays(input) {
+    const given = (input ?? {}) as Record<string, { rates?: unknown; tiers?: unknown[] }>;
+    const out: Record<string, StayPrices> = {};
+    for (const stay of stays) {
+      const g = given[stay.slug];
+      if (!g) throw new ContentError(`Prices for ${stay.name} are missing.`);
+      if (stay.occupancyRates) {
+        const tiers = stay.occupancyRates.map((t, i) => mealRates(g.tiers?.[i], `${stay.name} ${t.label}`));
+        out[stay.slug] = { rates: tiers[0], tiers };
+      } else {
+        out[stay.slug] = { rates: mealRates(g.rates, stay.name) };
+      }
+    }
+    return out;
+  },
+
+  // The whole list: offers can be edited, added and removed. Existing offers keep their
+  // web address (slug) so links and past bookings still find them.
+  offers(input) {
+    const list = Array.isArray(input) ? input : [];
+    if (list.length > 20) throw new ContentError("Please keep it to 20 offers or fewer.");
+    const used = new Set<string>();
+    return list.map((raw): Offer => {
+      const o = (raw ?? {}) as Record<string, unknown>;
+      const title = text(o.title, "the offer name", 100);
+      let slug = typeof o.slug === "string" && /^[a-z0-9-]{1,60}$/.test(o.slug) ? o.slug : slugify(title);
+      for (let n = 2; used.has(slug); n++) slug = `${slugify(title)}-${n}`;
+      used.add(slug);
+      const rule = packageRule(o.package, title);
+      return {
+        slug,
+        title,
+        summary: text(o.summary, `the description of "${title}"`, 400),
+        saving: text(o.saving, `the price label of "${title}"`, 60),
+        includes: lines(o.includes, `"${title}"`),
+        validUntil: text(o.validUntil, `the note of "${title}"`, 100, false),
+        ...(rule ? { package: rule } : {}),
+      };
+    });
+  },
+
+  extras(input) {
+    const given = (input ?? {}) as Record<string, Record<string, unknown>>;
+    return Object.fromEntries(
+      extras.map((e) => [e.id, { price: price(given[e.id]?.price, e.name), description: text(given[e.id]?.description, `the note for ${e.name}`, 300, false) }]),
+    );
+  },
+
+  experiences(input) {
+    const given = (input ?? {}) as Record<string, Record<string, unknown>>;
+    return Object.fromEntries(
+      experiences.map((e) => {
+        const g = given[e.slug] ?? {};
+        return [
+          e.slug,
+          {
+            price: text(g.price, `the price label of ${e.title}`, 60),
+            priceFrom: price(g.priceFrom, e.title),
+            description: text(g.description, `the description of ${e.title}`, 1000),
+            includes: lines(g.includes, e.title),
+          },
+        ];
+      }),
+    );
+  },
+};
