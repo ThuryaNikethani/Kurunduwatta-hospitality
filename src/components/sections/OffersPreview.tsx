@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getOffers } from "@/lib/cms";
+import { getHomepage, getOffers } from "@/lib/cms";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Carousel from "@/components/ui/Carousel";
@@ -7,12 +7,12 @@ import MoreLink from "@/components/ui/MoreLink";
 
 // Offer cards: name, price and a button; what's included is on /offers.
 export default async function OffersPreview() {
-  const offers = await getOffers();
+  const [offers, { headings }] = await Promise.all([getOffers(), getHomepage()]);
 
   return (
     <section className="py-20 md:py-24">
       <Container>
-        <SectionHeading eyebrow="Offers" title="Special offers" />
+        <SectionHeading {...headings.offers} />
         <Carousel label="Special offers" footer={<MoreLink href="/offers">See all offers</MoreLink>}>
           {offers.map((offer) => (
             <Link
