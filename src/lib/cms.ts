@@ -17,25 +17,58 @@ import {
   travelTimes,
   treatments,
 } from "@/data/placeholder";
+import { mealPlans, type Stay } from "./types";
+import { mealPlanLabels } from "./pricing";
+import type { SiteContent } from "./content-store";
+
+// Prices and offers saved in /admin/prices, over the defaults above.
+async function saved(): Promise<SiteContent> {
+  const { loadSiteContent } = await import("./content-store");
+  return loadSiteContent();
+}
+
+const rateList = (rates: Stay["rates"], short: boolean) =>
+  mealPlans.map((m) => `${short ? m : mealPlanLabels[m]} USD ${rates[m]}`).join(" · ");
+
+// The nightly rates, written out for the {rates} spot in a room's description.
+function rateText(stay: Stay) {
+  if (stay.occupancyRates) return `${stay.occupancyRates.map((t) => `${t.label} (${t.guests} guests): ${rateList(t.rates, true)}`).join(". ")}.`;
+  return `Nightly rates by meal plan: ${rateList(stay.rates, false)}.`;
+}
+
+function withPrices(stay: Stay, prices: SiteContent["stays"]): Stay {
+  const p = prices?.[stay.slug];
+  const priced: Stay = p
+    ? {
+        ...stay,
+        rates: p.rates,
+        priceFrom: p.rates.BB,
+        occupancyRates: stay.occupancyRates?.map((t, i) => ({ ...t, rates: p.tiers?.[i] ?? t.rates })),
+      }
+    : stay;
+  return { ...priced, description: priced.description.replace("{rates}", rateText(priced)) };
+}
 
 export async function getStays() {
-  return stays;
+  const prices = (await saved()).stays;
+  return stays.map((stay) => withPrices(stay, prices));
 }
 
 export async function getStay(slug: string) {
-  return stays.find((s) => s.slug === slug) ?? null;
+  return (await getStays()).find((s) => s.slug === slug) ?? null;
 }
 
 export async function getExperiences() {
-  return experiences;
+  const prices = (await saved()).experiences;
+  return experiences.map((e) => ({ ...e, ...prices?.[e.slug] }));
 }
 
 export async function getExperience(slug: string) {
-  return experiences.find((e) => e.slug === slug) ?? null;
+  return (await getExperiences()).find((e) => e.slug === slug) ?? null;
 }
 
 export async function getOffers() {
-  return offers;
+  return (await saved()).offers ?? offers;
 }
 
 export async function getGoogleRating() {
@@ -73,7 +106,8 @@ export async function getTravelTimes() {
 }
 
 export async function getExtras() {
-  return extras;
+  const prices = (await saved()).extras;
+  return extras.map((e) => ({ ...e, ...prices?.[e.id] }));
 }
 
 export async function getFaqs() {
