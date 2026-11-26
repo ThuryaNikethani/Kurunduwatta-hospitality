@@ -20,6 +20,7 @@ import {
 } from "@/data/placeholder";
 import { mealPlans, type Stay } from "./types";
 import { mealPlanLabels } from "./pricing";
+import { sriLankaToday } from "./booking";
 import type { SiteContent } from "./content-store";
 
 // Prices and offers saved in /admin/prices, over the defaults above.
@@ -70,6 +71,13 @@ export async function getExperience(slug: string) {
 
 export async function getOffers() {
   return (await saved()).offers ?? offers;
+}
+
+// The offer announced at the top of the site and in the homepage popup, if any.
+// The browser checks the end date again, because pages are kept ready-made between visits.
+export async function getFeaturedOffer() {
+  const today = sriLankaToday();
+  return (await getOffers()).find((o) => o.featured && (!o.featuredUntil || o.featuredUntil >= today)) ?? null;
 }
 
 export async function getGoogleRating() {
