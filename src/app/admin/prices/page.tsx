@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin-auth";
 import { getExperiences, getExtras, getOffers, getStays } from "@/lib/cms";
-import { siteContentChanges, siteImages } from "@/lib/content-store";
+import { photoChoices, siteContentChanges } from "@/lib/content-store";
 import Container from "@/components/ui/Container";
 import AdminNav from "@/components/admin/AdminNav";
 import PricesEditor from "@/components/admin/PricesEditor";
@@ -14,12 +14,13 @@ export default async function AdminPricesPage() {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
 
-  const [stays, offers, extras, experiences, changes] = await Promise.all([
+  const [stays, offers, extras, experiences, changes, images] = await Promise.all([
     getStays(),
     getOffers(),
     getExtras(),
     getExperiences(),
     siteContentChanges(),
+    photoChoices(),
   ]);
 
   return (
@@ -44,7 +45,7 @@ export default async function AdminPricesPage() {
             includes: e.includes,
           }))}
           changes={changes}
-          images={siteImages()}
+          images={images}
         />
       </Container>
     </section>
