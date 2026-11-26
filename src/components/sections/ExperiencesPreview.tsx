@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getExperiences } from "@/lib/cms";
+import { getExperiences, getHomepage } from "@/lib/cms";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
@@ -8,12 +8,12 @@ import MoreLink from "@/components/ui/MoreLink";
 
 // Photo tiles with the activity name on the photo; details are on each activity's page.
 export default async function ExperiencesPreview() {
-  const experiences = await getExperiences();
+  const [experiences, { headings }] = await Promise.all([getExperiences(), getHomepage()]);
 
   return (
     <section className="bg-mist py-20 md:py-24">
       <Container>
-        <SectionHeading eyebrow="Experiences" title="Things to do" />
+        <SectionHeading {...headings.experiences} />
         <Carousel
           label="Experiences"
           itemClassName="w-[72%] sm:w-[40%] lg:w-[calc((100%-3.75rem)/4)]"
