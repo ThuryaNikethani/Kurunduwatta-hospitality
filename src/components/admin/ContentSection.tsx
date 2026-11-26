@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { ContentSection } from "@/lib/content-store";
 
@@ -95,5 +96,40 @@ export function Section({
         )}
       </div>
     </form>
+  );
+}
+
+// "/images/gallery/tea-pluckers.jpg" -> "gallery / tea pluckers"
+const photoName = (src: string) => src.replace(/^\/images\//, "").replace(/\.[a-z]+$/, "").replace(/\//g, " / ").replace(/-/g, " ");
+
+// Choose one of the photos already on the website. optional: also offers "No photo".
+export function PhotoPicker({
+  label,
+  value,
+  images,
+  onChange,
+  optional = false,
+}: {
+  label: string;
+  value: string;
+  images: string[];
+  onChange: (src: string) => void;
+  optional?: boolean;
+}) {
+  return (
+    <div className="flex items-end gap-4">
+      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded bg-mist">
+        {value && <Image src={value} alt="" fill sizes="96px" className="object-cover" />}
+      </div>
+      <label className="block flex-1">
+        <span className="eyebrow">{label}</span>
+        <select value={value} onChange={(e) => onChange(e.target.value)} className={field} required={!optional}>
+          {optional && <option value="">No photo</option>}
+          {images.map((src) => (
+            <option key={src} value={src}>{photoName(src)}</option>
+          ))}
+        </select>
+      </label>
+    </div>
   );
 }
