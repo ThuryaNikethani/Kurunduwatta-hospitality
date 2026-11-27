@@ -12,6 +12,8 @@ type Props = {
   isBlock?: boolean;
   guestPhone?: string;
   guestEmail?: string;
+  walkIn?: boolean; // a walk-in guest pays everything still due, not the advance
+  paidInFull?: boolean;
 };
 
 const confirmText: Partial<Record<AdminAction, string>> = {
@@ -21,7 +23,17 @@ const confirmText: Partial<Record<AdminAction, string>> = {
 const waNumber = (phone: string) => phone.replace(/[^\d]/g, "");
 
 // Confirm / Mark paid / Cancel / Reopen buttons for one booking.
-export default function BookingActions({ reference, status, paymentStatus, holdExpired, isBlock = false, guestPhone = "", guestEmail = "" }: Props) {
+export default function BookingActions({
+  reference,
+  status,
+  paymentStatus,
+  holdExpired,
+  isBlock = false,
+  guestPhone = "",
+  guestEmail = "",
+  walkIn = false,
+  paidInFull = false,
+}: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState<AdminAction | "link" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +86,7 @@ export default function BookingActions({ reference, status, paymentStatus, holdE
     { action: "reopen", label: isBlock ? "Block again" : holdExpired ? "Hold again (48h)" : "Reopen", className: "border-forest/30 hover:border-forest", show: status === "cancelled" || holdExpired },
     { action: "cancel", label: isBlock ? "Remove block" : "Cancel", className: "border-amber-deep/40 text-amber-deep hover:bg-amber/10", show: status !== "cancelled" },
   ];
-  const canSendLink = !isBlock && status !== "cancelled" && !holdExpired && paymentStatus === "unpaid";
+  const canSendLink = !isBlock && status !== "cancelled" && !holdExpired && (walkIn ? !paidInFull : paymentStatus === "unpaid");
 
   return (
     <div>
@@ -95,12 +107,16 @@ export default function BookingActions({ reference, status, paymentStatus, holdE
       {link && (
         <div className="mt-3 border border-leaf-deep/30 bg-leaf/10 p-3 text-xs">
           <p>
-            {link.copied ? "Link copied. " : ""}Valid for 48 hours · advance USD {(link.amountCents / 100).toFixed(2)}
+            {link.copied ? "Link copied. " : ""}Valid for 48 hours · {walkIn ? "to pay" : "advance"} USD {(link.amountCents / 100).toFixed(2)}
           </p>
           <input readOnly value={link.url} onFocus={(e) => e.target.select()} className="mt-2 w-full border border-forest/15 bg-cream px-2 py-1" />
           {guestPhone && (
             <a
-              href={`https://wa.me/${waNumber(guestPhone)}?text=${encodeURIComponent(`Hello! Please use this secure link to pay the 50% advance for your booking ${reference}: ${link.url}`)}`}
+              href={`https://wa.me/${waNumber(guestPhone)}?text=${encodeURIComponent(
+                walkIn
+                  ? `Hello! Please use this secure link to pay for your stay (${reference}): ${link.url}`
+                  : `Hello! Please use this secure link to pay the 50% advance for your booking ${reference}: ${link.url}`,
+              )}`}
               target="_blank"
               rel="noreferrer"
               className="mt-2 inline-block text-leaf-deep underline"
