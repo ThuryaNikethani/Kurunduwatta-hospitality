@@ -53,7 +53,7 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
   const view = views.find((v) => v.value === viewParam)?.value ?? "upcoming";
   const [bookings, stays, offers] = await Promise.all([listBookings(view), getStays(), getOffers()]);
   const stayName = (slug: string) => stays.find((s) => s.slug === slug)?.name ?? slug;
-  const checkIns = await checkInsForBookings(bookings.filter((b) => b.kind === "booking").map((b) => b.reference));
+  const checkIns = await checkInsForBookings(bookings.filter((b) => b.source === "walk-in").map((b) => b.reference));
   // Who did what on each booking (confirmed, marked paid, ...)
   const history = new Map<string, Activity[]>();
   for (const a of await activityFor(bookings.map((b) => b.reference))) history.set(a.target, [...(history.get(a.target) ?? []), a]);
@@ -201,7 +201,7 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                       guestPhone={b.guestPhone}
                       guestEmail={b.guestEmail}
                     />
-                    {b.status !== "cancelled" && (
+                    {b.status !== "cancelled" && b.source === "walk-in" && (
                       <Link
                         href={checkIns.has(b.reference) ? `/admin/check-in/${checkIns.get(b.reference)}` : `/admin/check-in/new?booking=${b.reference}`}
                         className="mt-3 inline-block border border-forest/30 px-3 py-2 text-[11px] uppercase tracking-[0.15em] hover:border-forest"
