@@ -179,6 +179,12 @@ export function PhotoPicker({
           <span className="eyebrow">{label}</span>
           <select value={value} onChange={(e) => onChange(e.target.value)} className={field} required={!optional}>
             {optional && <option value="">No photo</option>}
+            {/* A new item (e.g. a new experience) starts without a photo */}
+            {!optional && !value && (
+              <option value="" disabled>
+                Choose a photo…
+              </option>
+            )}
             {choices.map((src) => (
               <option key={src} value={src}>{photoName(src)}</option>
             ))}
