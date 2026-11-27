@@ -18,7 +18,7 @@ import {
   travelTimes,
   treatments,
 } from "@/data/placeholder";
-import { mealPlans, type Stay } from "./types";
+import { mealPlans, type Experience, type Extra, type Stay } from "./types";
 import { mealPlanLabels } from "./pricing";
 import { sriLankaToday } from "./booking";
 import type { SiteContent } from "./content-store";
@@ -60,9 +60,28 @@ export async function getStay(slug: string) {
   return (await getStays()).find((s) => s.slug === slug) ?? null;
 }
 
-export async function getExperiences() {
-  const prices = (await saved()).experiences;
-  return experiences.map((e) => ({ ...e, ...prices?.[e.slug] }));
+// The website's own experiences with the saved prices and text, then the ones staff added.
+export async function getExperiences(): Promise<Experience[]> {
+  const prices = (await saved()).experiences ?? {};
+  const own = experiences.map((e) => {
+    const p = prices[e.slug];
+    return p ? { ...e, price: p.price, priceFrom: p.priceFrom, description: p.description, includes: p.includes } : e;
+  });
+  const added = Object.entries(prices)
+    .filter(([slug, e]) => !experiences.some((x) => x.slug === slug) && e.title && e.image)
+    .map(([slug, e]): Experience => ({
+      slug,
+      title: e.title!,
+      summary: e.summary ?? "",
+      description: e.description,
+      duration: e.duration ?? "",
+      price: e.price,
+      priceFrom: e.priceFrom,
+      ...(e.perUnit ? { perUnit: e.perUnit } : {}),
+      includes: e.includes,
+      image: { src: e.image!, alt: e.title! },
+    }));
+  return [...own, ...added];
 }
 
 export async function getExperience(slug: string) {
@@ -114,9 +133,24 @@ export async function getTravelTimes() {
   return (await saved()).homepage?.travelTimes ?? travelTimes;
 }
 
-export async function getExtras() {
-  const prices = (await saved()).extras;
-  return extras.map((e) => ({ ...e, ...prices?.[e.id] }));
+// The website's own extras with the saved prices, then the ones staff added.
+export async function getExtras(): Promise<Extra[]> {
+  const prices = (await saved()).extras ?? {};
+  const own = extras.map((e) => {
+    const p = prices[e.id];
+    return p ? { ...e, price: p.price, description: p.description } : e;
+  });
+  const added = Object.entries(prices)
+    .filter(([id, e]) => !extras.some((x) => x.id === id) && e.name && e.unit)
+    .map(([id, e]): Extra => ({
+      id,
+      name: e.name!,
+      description: e.description,
+      price: e.price,
+      unit: e.unit!,
+      ...(e.freeOnFullBoard ? { freeOnFullBoard: true } : {}),
+    }));
+  return [...own, ...added];
 }
 
 export async function getFaqs() {
