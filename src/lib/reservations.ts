@@ -361,6 +361,16 @@ export async function markAdvancePaid(reference: string, transactionId: string) 
   );
 }
 
+// A walk-in guest paid everything still due by card.
+export async function markPaidInFull(reference: string, transactionId: string) {
+  const db = await getDb();
+  await db.query(
+    `UPDATE bookings SET payment_status = 'paid', advance_cents = total_cents, payment_method = 'card', transaction_id = $2,
+       updated_at = now() WHERE reference = $1`,
+    [reference, transactionId],
+  );
+}
+
 // ---------- Admin ----------
 
 export type BookingRow = {
