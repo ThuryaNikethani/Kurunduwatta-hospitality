@@ -153,7 +153,7 @@ input[type="date"]::-webkit-date-and-time-value {
   }
 
   .print-area {
-    zoom: 0.8; /* the full form on one A4 sheet */
+    zoom: var(--print-zoom, 0.8); /* the full form on one A4 sheet (reports set their own size to fit) */
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
