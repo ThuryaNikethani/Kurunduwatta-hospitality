@@ -1,7 +1,7 @@
 // Payment service (server only): creates payment offers, signs results and
 // sends the emails when an advance payment succeeds.
 import { inbox, sendEmail } from "@/lib/email";
-import { markAdvancePaid, type BookingRow } from "@/lib/reservations";
+import { markAdvancePaid, markPaidInFull, type BookingRow } from "@/lib/reservations";
 import { paymentReceiptToGuest, paymentToHotel } from "@/lib/email-templates";
 import { buildReceiptPdf } from "./receipt-pdf";
 import { isTestGateway } from "./providers";
@@ -16,21 +16,37 @@ export function toCents(amount: number) {
   return Math.round(amount * 100);
 }
 
-export function createPaymentOffer(order: Omit<PaymentOrder, "amountCents" | "currency">): PaymentOffer {
-  const amountCents = Math.round(order.totalCents * ADVANCE_RATE);
+// amountCents: what to take now. Leave it out for the usual 50% advance.
+export function createPaymentOffer(order: Omit<PaymentOrder, "amountCents" | "currency"> & { amountCents?: number }): PaymentOffer {
+  const amountCents = order.amountCents ?? Math.round(order.totalCents * ADVANCE_RATE);
   const full: PaymentOrder = { ...order, amountCents, currency: "USD" };
   return { token: signToken(full, ORDER_TTL), amountCents, currency: "USD" };
 }
+
+export const isPaidInFull = (b: Pick<BookingRow, "paymentStatus" | "advanceCents" | "totalCents">) =>
+  b.paymentStatus === "paid" && b.advanceCents >= b.totalCents;
+
+// What a walk-in guest still has to pay: the total, or the rest after a 50% advance.
+export const amountDue = (b: Pick<BookingRow, "paymentStatus" | "advanceCents" | "totalCents">) =>
+  Math.max(0, b.totalCents - (b.paymentStatus === "paid" ? b.advanceCents : 0));
+
+// True when what this order is for has been paid already (so it isn't taken twice).
+export const orderAlreadyPaid = (order: PaymentOrder, b: BookingRow) =>
+  order.kind === "full" ? isPaidInFull(b) : b.paymentStatus === "paid";
 
 export const readOrder = (token: string | null | undefined) => verifyToken<PaymentOrder>(token);
 
 // Link the guest can open later (e.g. from their email) to pay the advance.
 export const payUrl = (origin: string, offer: PaymentOffer) => `${origin}/payment/pay?t=${encodeURIComponent(offer.token)}`;
 
-// A fresh payment offer for a saved booking (used by the admin "Payment link" button).
+// A fresh payment offer for a saved booking (the admin "Payment link" button, and trying
+// again after a failed payment). A walk-in guest pays everything still due; others the advance.
 export function paymentOfferForBooking(b: BookingRow, stayName: string): PaymentOffer {
+  const walkIn = b.source === "walk-in";
   return createPaymentOffer({
     reference: b.reference,
+    kind: walkIn ? "full" : "advance",
+    amountCents: walkIn ? amountDue(b) : undefined,
     totalCents: b.totalCents,
     guestName: b.guestName,
     guestEmail: b.guestEmail,
@@ -52,6 +68,7 @@ export type PaymentReceipt = {
 
 export type PaymentResult = {
   reference: string;
+  kind?: PaymentOrder["kind"];
   status: PaymentStatus;
   amountCents: number;
   currency: "USD";
@@ -62,10 +79,11 @@ export type PaymentResult = {
 export const signResult = (result: PaymentResult) => signToken(result, RESULT_TTL);
 export const readResult = (token: string | null | undefined) => verifyToken<PaymentResult>(token);
 
-// Called once the gateway confirms the advance was paid. The guest's email
+// Called once the gateway confirms the payment. The guest's email
 // carries the same PDF receipt they can download on the result page.
 export async function recordSuccessfulPayment(order: PaymentOrder, gateway: string, transactionId: string) {
-  await markAdvancePaid(order.reference, transactionId);
+  if (order.kind === "full") await markPaidInFull(order.reference, transactionId);
+  else await markAdvancePaid(order.reference, transactionId);
   await sendEmail({ to: inbox.bookings(), ...paymentToHotel(order, gateway, transactionId) });
   if (!order.guestEmail) return;
 
