@@ -133,6 +133,7 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
   const [notice, setNotice] = useState<string | null>(justSaved ? "Check-in form saved." : null);
   const [dirty, setDirty] = useState(false);
   const [sent, setSent] = useState(false);
+  const [pay, setPay] = useState<{ url: string; amountCents: number } | null>(null);
   const guest = mode === "guest";
   // In guest mode only the guest's own fields can be changed
   const locked = (key: keyof CheckInForm) => guest && !(guestFields as readonly string[]).includes(key);
@@ -214,6 +215,7 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setDirty(false);
+      setPay(data.pay ?? null);
       setSent(true);
       window.scrollTo({ top: 0 });
     } catch (err) {
@@ -229,6 +231,15 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
         <p className="eyebrow">Thank you</p>
         <p className="mt-3 font-display text-4xl">Your check-in form has been received</p>
         <p className="mt-4 text-muted">Reception will finish your check-in. We hope you enjoy your stay at Kurunduwatta Villa.</p>
+        {pay && (
+          <div className="mt-8 border-t border-forest/10 pt-8">
+            <p className="text-sm">Would you like to pay for your stay now?</p>
+            <a href={pay.url} className="mt-4 inline-block bg-amber px-8 py-4 text-sm uppercase tracking-[0.2em] text-forest hover:bg-amber-light">
+              Pay USD {(pay.amountCents / 100).toFixed(2)} by card
+            </a>
+            <p className="mt-3 text-xs text-muted">Or pay at Reception by cash or card.</p>
+          </div>
+        )}
       </div>
     );
   }
