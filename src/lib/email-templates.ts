@@ -229,11 +229,12 @@ export function reviewToHotel(r: ReviewEmailData): Omit<EmailMessage, "to"> {
 const usd = (cents: number) => `USD ${(cents / 100).toFixed(2)}`;
 
 function paymentRows(order: PaymentOrder, transactionId: string): Row[] {
+  const full = order.kind === "full";
   return [
     ["Booking reference", order.reference],
-    ["Advance paid (50%)", usd(order.amountCents)],
+    full ? ["Paid now", usd(order.amountCents)] : ["Advance paid (50%)", usd(order.amountCents)],
     ["Booking total", usd(order.totalCents)],
-    ["Balance due on arrival", usd(order.totalCents - order.amountCents)],
+    full ? ["Still to pay", "Nothing - paid in full"] : ["Balance due on arrival", usd(order.totalCents - order.amountCents)],
     ["Room / villa", order.stayName],
     ["Check-in", order.checkIn],
     ["Check-out", order.checkOut],
@@ -243,11 +244,13 @@ function paymentRows(order: PaymentOrder, transactionId: string): Row[] {
 
 export function paymentToHotel(order: PaymentOrder, gateway: string, transactionId: string): Omit<EmailMessage, "to"> {
   return {
-    subject: `Advance received for ${order.reference}: ${usd(order.amountCents)}`,
+    subject: `${order.kind === "full" ? "Payment" : "Advance"} received for ${order.reference}: ${usd(order.amountCents)}`,
     replyTo: order.guestEmail,
     ...compose(
-      "Advance payment received",
-      `The 50% advance for booking ${order.reference} was paid online through the ${gateway}. Please confirm the reservation with the guest.`,
+      order.kind === "full" ? "Walk-in payment received" : "Advance payment received",
+      order.kind === "full"
+        ? `Walk-in guest ${order.guestName} paid booking ${order.reference} in full online through the ${gateway}.`
+        : `The 50% advance for booking ${order.reference} was paid online through the ${gateway}. Please confirm the reservation with the guest.`,
       [...paymentRows(order, transactionId), ["Guest", order.guestName], ["Email", order.guestEmail], ["Phone", order.guestPhone]],
     ),
   };
@@ -259,7 +262,9 @@ export function paymentReceiptToGuest(order: PaymentOrder, transactionId: string
     replyTo: site.bookingEmail,
     ...compose(
       `Thank you, ${order.guestName.split(" ")[0]}!`,
-      "We have received your 50% advance payment. Your receipt is attached as a PDF. The remaining balance is settled on arrival.",
+      order.kind === "full"
+        ? "We have received your payment. Your receipt is attached as a PDF."
+        : "We have received your 50% advance payment. Your receipt is attached as a PDF. The remaining balance is settled on arrival.",
       paymentRows(order, transactionId),
       `Questions? Call or WhatsApp ${site.phone}, or reply to this email.`,
     ),
