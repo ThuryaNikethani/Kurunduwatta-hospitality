@@ -230,6 +230,7 @@ export type ManualBookingInput = {
   total: number | null; // USD; empty = use the website price
   confirmed: boolean;
   advancePaid: boolean;
+  paidInFull?: boolean; // walk-in guests often pay the whole stay at Reception
   notes: string;
 };
 
@@ -295,12 +296,12 @@ export async function createManualBooking(input: ManualBookingInput) {
       offer: null,
       paymentMethod: input.paymentMethod,
       totalCents,
-      advanceCents: Math.round(totalCents / 2),
+      advanceCents: input.paidInFull ? totalCents : Math.round(totalCents / 2),
       mealPlan,
       kind: "booking",
       source: input.source,
       status: input.confirmed ? "confirmed" : "pending",
-      paymentStatus: input.advancePaid ? "paid" : "unpaid",
+      paymentStatus: input.advancePaid || input.paidInFull ? "paid" : "unpaid",
       adminNotes: input.notes.trim(),
     },
     `The ${stay.name} is already booked for some of these nights. Check the occupancy calendar.`,
