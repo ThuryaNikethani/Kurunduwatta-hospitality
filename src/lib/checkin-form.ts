@@ -15,6 +15,11 @@ export const welcomeItems = [
 ] as const;
 export type WelcomeKey = (typeof welcomeItems)[number]["key"];
 
+// What a guest fills in on their own phone. The rest (booking, dates, meal plan, the
+// information given, staff signature) is for Reception.
+export const guestFields = ["guestName", "contactNumber", "email", "adults", "children", "total", "specialRequests", "dietary", "guestSignature"] as const;
+export type GuestField = (typeof guestFields)[number];
+
 export type CheckInForm = {
   arrivalDate: string;
   guestName: string;
