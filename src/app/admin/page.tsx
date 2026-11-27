@@ -6,6 +6,7 @@ import { getOffers, getStays } from "@/lib/cms";
 import { HOLD_HOURS, listBookings, type BookingRow } from "@/lib/reservations";
 import { mealPlanLabels } from "@/lib/pricing";
 import { activityFor, type Activity } from "@/lib/staff";
+import { checkInsForBookings } from "@/lib/checkin-store";
 import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
 import AdminNav from "@/components/admin/AdminNav";
@@ -52,6 +53,7 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
   const view = views.find((v) => v.value === viewParam)?.value ?? "upcoming";
   const [bookings, stays, offers] = await Promise.all([listBookings(view), getStays(), getOffers()]);
   const stayName = (slug: string) => stays.find((s) => s.slug === slug)?.name ?? slug;
+  const checkIns = await checkInsForBookings(bookings.filter((b) => b.kind === "booking").map((b) => b.reference));
   // Who did what on each booking (confirmed, marked paid, ...)
   const history = new Map<string, Activity[]>();
   for (const a of await activityFor(bookings.map((b) => b.reference))) history.set(a.target, [...(history.get(a.target) ?? []), a]);
@@ -96,6 +98,7 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
 
         <div className="mb-6 flex flex-wrap gap-2 text-xs uppercase tracking-[0.2em]">
           <Link href="/admin/new" className="border border-amber bg-amber px-4 py-2 text-forest hover:bg-amber-light">+ Phone / WhatsApp booking</Link>
+          <Link href="/admin/walk-in" className="border border-amber bg-amber px-4 py-2 text-forest hover:bg-amber-light">+ Walk-in guest</Link>
           <Link href="/admin/new?mode=block" className="mr-auto border border-forest/20 px-4 py-2 text-muted hover:border-forest/50">Block dates</Link>
           {views.map((v) => (
             <Link
@@ -151,7 +154,7 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                       <span className="bg-forest/5 px-3 py-1 text-muted">{sourceLabels[b.source] ?? b.source}</span>
                       <span className={`px-3 py-1 ${badge.className}`}>{badge.label}</span>
                       <span className={`px-3 py-1 ${b.paymentStatus === "paid" ? "bg-leaf/40 text-forest" : "bg-forest/10 text-muted"}`}>
-                        {b.paymentStatus === "paid" ? "Advance paid" : "Advance unpaid"}
+                        {b.paymentStatus === "paid" ? (b.advanceCents >= b.totalCents && b.totalCents > 0 ? "Paid in full" : "Advance paid") : "Advance unpaid"}
                       </span>
                     </div>
                   </div>
@@ -198,6 +201,14 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                       guestPhone={b.guestPhone}
                       guestEmail={b.guestEmail}
                     />
+                    {b.status !== "cancelled" && (
+                      <Link
+                        href={checkIns.has(b.reference) ? `/admin/check-in/${checkIns.get(b.reference)}` : `/admin/check-in/new?booking=${b.reference}`}
+                        className="mt-3 inline-block border border-forest/30 px-3 py-2 text-[11px] uppercase tracking-[0.15em] hover:border-forest"
+                      >
+                        {checkIns.has(b.reference) ? "✓ Check-in form" : "Check-in form"}
+                      </Link>
+                    )}
                     {historyLine(b.reference)}
                   </div>
                 </article>
