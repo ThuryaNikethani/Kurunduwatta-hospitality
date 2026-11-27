@@ -70,6 +70,23 @@ export function Table({ head, rows, empty = "Nothing to show.", align = [] }: { 
   );
 }
 
+// Space at the end of the printed report for the officer to write their name, sign and date it
+function SignOff() {
+  return (
+    <div className="mt-8 break-inside-avoid">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52514e]">Checked by</p>
+      <div className="mt-2 grid grid-cols-3 gap-6 sm:gap-10">
+        {["Officer's name", "Signature", "Date"].map((label) => (
+          <div key={label}>
+            <div className="h-10 border-b border-[#52514e]" />
+            <p className="mt-1 text-[11px] text-[#52514e]">{label}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function ReportFrame({
   title,
   period,
@@ -110,7 +127,8 @@ export default function ReportFrame({
         <div className="print-area mx-auto max-w-[1000px] bg-white px-5 py-6 text-[#0b0b0b] shadow-sm sm:px-8 print:max-w-none print:p-0 print:shadow-none">
           <Letterhead title={title} period={period} note={currency?.currency === "LKR" ? currencyNote(currency) : undefined} />
           <div className="mt-6 space-y-5">{children}</div>
-          <p className="mt-8 border-t border-[#e1e0d9] pt-3 text-[11px] text-[#898781]">
+          <SignOff />
+          <p className="mt-6 border-t border-[#e1e0d9] pt-3 text-[11px] text-[#898781]">
             Printed {printedAt} by {printedBy} · Kurunduwatta Villa booking system{currency ? ` · ${currencyNote(currency)}` : ""}
           </p>
         </div>
