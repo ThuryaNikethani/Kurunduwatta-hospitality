@@ -4,8 +4,9 @@ import { getAdmin } from "@/lib/admin-auth";
 import { sriLankaToday } from "@/lib/booking";
 import { addDays, addMonths, isDate, monthLabel, sourceOrder, sourcesReport } from "@/lib/reports";
 import { formatDate } from "@/components/booking/format";
-import ReportFrame, { PeriodForm, Section, Table, fieldClass } from "@/components/admin/reports/ReportFrame";
-import { BarList, Donut, Stat, pct, seriesColors, usd } from "@/components/admin/reports/charts";
+import ReportFrame, { CurrencyFields, PeriodForm, Section, Table, currencyQuery, fieldClass } from "@/components/admin/reports/ReportFrame";
+import { currencyFromParams, moneyFormatter } from "@/lib/currency";
+import { BarList, Donut, Stat, pct, seriesColors } from "@/components/admin/reports/charts";
 
 export const metadata: Metadata = { title: "Booking sources report", robots: { index: false } };
 
@@ -38,8 +39,10 @@ function period(params: Record<string, string | string[] | undefined>) {
 export default async function SourcesReportPage({ searchParams }: Props) {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
-  const p = period(await searchParams);
-  const r = await sourcesReport(p.from, p.to);
+  const params = await searchParams;
+  const p = period(params);
+  const [r, currency] = await Promise.all([sourcesReport(p.from, p.to), currencyFromParams(params)]);
+  const usd = moneyFormatter(currency); // USD, or LKR at the chosen rate
   const used = r.groups.filter((g) => g.bookings > 0);
   const shown = used.length ? used : r.groups.slice(0, 4);
 
@@ -48,7 +51,8 @@ export default async function SourcesReportPage({ searchParams }: Props) {
       title="Booking sources report"
       period={`Check-in ${formatDate(p.from)} – ${formatDate(p.to)}`}
       printedBy={admin.name}
-      csvHref={`/api/admin/reports/csv?report=sources&from=${p.from}&to=${p.to}`}
+      csvHref={`/api/admin/reports/csv?report=sources&from=${p.from}&to=${p.to}${currencyQuery(currency)}`}
+      currency={currency}
       controls={
         <PeriodForm>
           <label className="text-xs uppercase tracking-[0.15em] text-muted">
@@ -67,6 +71,7 @@ export default async function SourcesReportPage({ searchParams }: Props) {
             To (custom)
             <input type="date" name="to" defaultValue={p.to} className={fieldClass} />
           </label>
+          <CurrencyFields choice={currency} />
         </PeriodForm>
       }
     >
@@ -86,7 +91,7 @@ export default async function SourcesReportPage({ searchParams }: Props) {
             parts={shown.map((g) => ({ label: g.label, value: g.bookings, color: sourceColor(g.source), display: String(g.bookings) }))}
           />
         </Section>
-        <Section title="Booking value by source" note="USD, highest first">
+        <Section title="Booking value by source" note={`${currency.currency}, highest first`}>
           <BarList
             title="Booking value by source"
             items={[...shown].sort((a, b) => b.revenue - a.revenue).map((g) => ({ label: g.label, value: g.revenue, display: usd(g.revenue), color: sourceColor(g.source) }))}
