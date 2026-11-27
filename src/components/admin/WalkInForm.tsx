@@ -1,0 +1,250 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { mealPlans, type MealPlan, type Stay } from "@/lib/types";
+import { calculateQuote, formatPrice, mealPlanLabels, ratesFor } from "@/lib/pricing";
+import { ErrorMessage, Field, inputClass } from "@/components/booking/fields";
+import { addDays, formatDate } from "@/components/booking/format";
+
+type Room = { staySlug: string; available: boolean; reason: string | null };
+type Paid = "full" | "advance" | "none";
+
+const payments = [
+  { value: "cash", label: "Cash" },
+  { value: "card", label: "Card" },
+  { value: "bank-transfer", label: "Bank transfer" },
+];
+const paidOptions: { value: Paid; label: string }[] = [
+  { value: "full", label: "Paid in full now" },
+  { value: "advance", label: "50% paid now" },
+  { value: "none", label: "Not paid yet (pays at check-out)" },
+];
+
+// Staff form for a guest who arrives without a booking: shows which rooms are free
+// from tonight, takes the guest's details and payment, then opens the check-in form.
+export default function WalkInForm({ stays, today }: { stays: Stay[]; today: string }) {
+  const [nights, setNights] = useState(1);
+  const [adults, setAdults] = useState(2);
+  const [children, setChildren] = useState(0);
+  const [rooms, setRooms] = useState<Room[] | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [staySlug, setStaySlug] = useState("");
+  const [mealPlan, setMealPlan] = useState<MealPlan>("BB");
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [guestCountry, setGuestCountry] = useState("");
+  const [total, setTotal] = useState("");
+  const [paid, setPaid] = useState<Paid>("full");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+
+  const guests = adults + children;
+  const validNights = Number.isInteger(nights) && nights >= 1 && nights <= 60;
+
+  // Which rooms are free from tonight for this many nights and guests
+  useEffect(() => {
+    if (!validNights || guests < 1) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setChecking(true);
+      try {
+        const res = await fetch(`/api/admin/manual-bookings?nights=${nights}&guests=${guests}`, { signal: controller.signal });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        setRooms(data.results);
+        setStaySlug((current) => (data.results.some((r: Room) => r.staySlug === current && r.available) ? current : ""));
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err instanceof Error && err.message ? err.message : "Couldn't check the rooms.");
+      } finally {
+        if (!controller.signal.aborted) setChecking(false);
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [nights, guests, validNights]);
+
+  const stay = stays.find((s) => s.slug === staySlug) ?? null;
+  const websitePrice = stay && validNights ? calculateQuote({ stay, nights, guests, mealPlan, extras: [], experiences: [] }).total : null;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!stay) {
+      setError("Please choose a free room.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/manual-bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "walk-in",
+          staySlug,
+          nights,
+          adults,
+          children,
+          mealPlan,
+          guestName,
+          guestPhone,
+          guestEmail,
+          guestCountry,
+          paymentMethod,
+          total: total.trim() === "" ? null : Number(total),
+          paidInFull: paid === "full",
+          advancePaid: paid === "advance",
+          notes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setSaved(data.reference);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Couldn't save. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (saved) {
+    return (
+      <div className="border border-forest/10 bg-cream p-10 text-center">
+        <p className="eyebrow">Walk-in guest booked</p>
+        <p className="mt-3 font-display text-4xl tracking-wider">{saved}</p>
+        <p className="mt-3 text-muted">
+          {stay?.name} · {formatDate(today)} → {formatDate(addDays(today, nights))}. The room can no longer be booked on the website.
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3 text-xs uppercase tracking-[0.2em]">
+          <Link href={`/admin/check-in/new?booking=${saved}`} className="bg-amber px-6 py-3 text-forest hover:bg-amber-light">
+            Fill the check-in form
+          </Link>
+          <Link href="/admin" className="border border-forest/20 px-5 py-3 hover:border-forest/50">View bookings</Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="border border-forest/10 bg-cream p-6 md:p-10">
+      <p className="text-sm text-muted">
+        For a guest who arrives without a booking. Check-in is today, <strong className="text-forest">{formatDate(today)}</strong>.
+      </p>
+
+      <div className="mt-8 grid gap-8 sm:grid-cols-3">
+        <Field label="Nights">
+          <input type="number" min={1} max={60} required value={nights} onChange={(e) => setNights(Number(e.target.value))} className={inputClass} />
+          {validNights && <span className="mt-1 block text-xs text-muted">Check-out {formatDate(addDays(today, nights))}</span>}
+        </Field>
+        <Field label="Adults">
+          <input type="number" min={1} max={30} required value={adults} onChange={(e) => setAdults(Number(e.target.value))} className={inputClass} />
+        </Field>
+        <Field label="Children">
+          <input type="number" min={0} max={20} value={children} onChange={(e) => setChildren(Number(e.target.value))} className={inputClass} />
+        </Field>
+      </div>
+
+      <fieldset className="mt-10">
+        <legend className="eyebrow">Free rooms from tonight {checking && <span className="normal-case tracking-normal text-muted">· checking…</span>}</legend>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {stays.map((s) => {
+            const room = rooms?.find((r) => r.staySlug === s.slug);
+            const free = Boolean(room?.available);
+            return (
+              <label
+                key={s.slug}
+                className={`flex items-start gap-3 border p-4 text-sm transition-colors ${
+                  !free ? "cursor-not-allowed border-forest/10 opacity-50" : staySlug === s.slug ? "cursor-pointer border-leaf-deep bg-leaf/15" : "cursor-pointer border-forest/20 hover:border-forest/50"
+                }`}
+              >
+                <input type="radio" name="stay" value={s.slug} disabled={!free} checked={staySlug === s.slug} onChange={() => setStaySlug(s.slug)} className="mt-1 accent-[#5f7d14]" />
+                <span>
+                  <span className="block font-medium">{s.name}</span>
+                  <span className="text-xs text-muted">
+                    {room ? (free ? `Free · ${formatPrice(ratesFor(s, guests).BB)} / night B&B` : room.reason) : "…"}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <div className="mt-10 grid gap-8 sm:grid-cols-2">
+        <Field label="Guest name">
+          <input required value={guestName} onChange={(e) => setGuestName(e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Phone / WhatsApp">
+          <input type="tel" value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Email (optional)">
+          <input type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Country (optional)">
+          <input value={guestCountry} onChange={(e) => setGuestCountry(e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Meal plan">
+          <select value={mealPlan} onChange={(e) => setMealPlan(e.target.value as MealPlan)} className={inputClass}>
+            {mealPlans.map((p) => (
+              <option key={p} value={p}>
+                {mealPlanLabels[p]}
+                {stay ? ` (${formatPrice(ratesFor(stay, guests)[p])} / night)` : ""}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Total (USD)">
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            value={total}
+            onChange={(e) => setTotal(e.target.value)}
+            placeholder={websitePrice !== null ? `${websitePrice} (website price)` : ""}
+            className={`${inputClass} placeholder:text-muted/60`}
+          />
+          <span className="mt-1 block text-xs text-muted">Leave empty to use the website price incl. service charge.</span>
+        </Field>
+        <fieldset className="sm:col-span-2">
+          <legend className="eyebrow">Payment</legend>
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 text-sm">
+            {paidOptions.map((o) => (
+              <label key={o.value} className="flex cursor-pointer items-center gap-2">
+                <input type="radio" name="paid" checked={paid === o.value} onChange={() => setPaid(o.value)} className="accent-[#5f7d14]" />
+                {o.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {paid !== "none" && (
+          <Field label="Paid by">
+            <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={inputClass}>
+              {payments.map((p) => (
+                <option key={p.value} value={p.value}>{p.label}</option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <Field label="Notes (staff only)" className="sm:col-span-2">
+          <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={inputClass} />
+        </Field>
+      </div>
+
+      <ErrorMessage message={error} />
+
+      <button
+        type="submit"
+        disabled={busy || !stay}
+        className="mt-10 bg-amber px-10 py-4 text-sm uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber-light disabled:opacity-40"
+      >
+        {busy ? "Saving…" : "Book and check in"}
+      </button>
+    </form>
+  );
+}
