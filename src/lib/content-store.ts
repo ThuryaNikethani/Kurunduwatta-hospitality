@@ -7,8 +7,21 @@ import { experiences, extras, gallery, homepage, menu, stays } from "@/data/plac
 import { heroPositions, homeHeadingKeys, mealPlans, type HomeContent, type MealPlan, type Offer, type PackageRule } from "./types";
 
 export type StayPrices = { rates: Record<MealPlan, number>; tiers?: Record<MealPlan, number>[] }; // tiers: one per occupancy tier, in order
-export type ExtraPrices = { price: number; description: string };
-export type ExperiencePrices = { price: string; priceFrom: number; description: string; includes: string[] };
+// An extra or experience added in /admin/prices also carries the fields the website's own
+// ones have in src/data/placeholder.ts (name, unit, photo...).
+export type ExtraPrices = { price: number; description: string; name?: string; unit?: "stay" | "person-night"; freeOnFullBoard?: boolean };
+export type ExperiencePrices = {
+  price: string;
+  priceFrom: number;
+  description: string;
+  includes: string[];
+  title?: string;
+  summary?: string;
+  duration?: string;
+  perUnit?: string;
+  image?: string;
+};
+export const MAX_ADDED = 20; // extras or experiences staff can add
 
 export type SiteContent = {
   stays?: Record<string, StayPrices>;
@@ -91,6 +104,21 @@ function mealRates(value: unknown, what: string): Record<MealPlan, number> {
   return Object.fromEntries(mealPlans.map((m) => [m, price(given[m], `${what} (${m})`)])) as Record<MealPlan, number>;
 }
 
+// Keys of items staff added: "new:..." for new ones, an address for ones added before
+function addedKeys(given: Record<string, unknown>, own: string[], what: string) {
+  const keys = Object.keys(given).filter((k) => !own.includes(k) && (k.startsWith("new:") || /^[a-z0-9-]{1,60}$/.test(k)));
+  if (keys.length > MAX_ADDED) throw new ContentError(`Please add up to ${MAX_ADDED} ${what}.`);
+  return keys;
+}
+
+// The web address (slug / id) of an added item: kept if it has one, made from its name if new
+function addressFor(key: string, name: string, used: Set<string>) {
+  let address = key.startsWith("new:") ? slugify(name) : key;
+  for (let n = 2; used.has(address); n++) address = `${slugify(name)}-${n}`;
+  used.add(address);
+  return address;
+}
+
 const slugify = (title: string) =>
   title
     .toLowerCase()
@@ -139,7 +167,13 @@ export async function photoChoices() {
 export async function photosInUse() {
   const saved = await loadSiteContent();
   const home = saved.homepage ?? homepage;
-  return [home.hero.photo, ...home.highlights.map((h) => h.photo), ...home.galleryPhotos.map((g) => g.src), ...(saved.offers ?? []).map((o) => o.image ?? "")];
+  return [
+    home.hero.photo,
+    ...home.highlights.map((h) => h.photo),
+    ...home.galleryPhotos.map((g) => g.src),
+    ...(saved.offers ?? []).map((o) => o.image ?? ""),
+    ...Object.values(saved.experiences ?? {}).map((e) => e.image ?? ""),
+  ];
 }
 
 function photo(value: unknown, what: string, images: string[]) {
@@ -207,29 +241,76 @@ const validators: Record<ContentSection, (input: unknown, images: string[]) => u
     });
   },
 
+  // The website's own extras (prices and notes), then any staff added. A new one is sent with a
+  // key starting "new:" and gets its address (id) from its name; added ones keep theirs.
   extras(input) {
     const given = (input ?? {}) as Record<string, Record<string, unknown>>;
-    return Object.fromEntries(
-      extras.map((e) => [e.id, { price: price(given[e.id]?.price, e.name), description: text(given[e.id]?.description, `the note for ${e.name}`, 300, false) }]),
-    );
-  },
-
-  experiences(input) {
-    const given = (input ?? {}) as Record<string, Record<string, unknown>>;
-    return Object.fromEntries(
-      experiences.map((e) => {
-        const g = given[e.slug] ?? {};
+    const own: [string, ExtraPrices][] = extras.map((e) => [
+      e.id,
+      { price: price(given[e.id]?.price, e.name), description: text(given[e.id]?.description, `the note for ${e.name}`, 300, false) },
+    ]);
+    const added = addedKeys(given, extras.map((e) => e.id), "extras");
+    const used = new Set(extras.map((e) => e.id));
+    return Object.fromEntries([
+      ...own,
+      ...added.map((key): [string, ExtraPrices] => {
+        const g = given[key];
+        const name = text(g.name, "the name of the new extra", 60);
+        const unit = g.unit === "person-night" ? "person-night" : g.unit === "stay" ? "stay" : null;
+        if (!unit) throw new ContentError(`Please choose how "${name}" is charged.`);
         return [
-          e.slug,
+          addressFor(key, name, used),
           {
-            price: text(g.price, `the price label of ${e.title}`, 60),
-            priceFrom: price(g.priceFrom, e.title),
-            description: text(g.description, `the description of ${e.title}`, 1000),
-            includes: lines(g.includes, e.title),
+            name,
+            unit,
+            price: price(g.price, name),
+            description: text(g.description, `the note for ${name}`, 300, false),
+            ...(g.freeOnFullBoard === true ? { freeOnFullBoard: true } : {}),
           },
         ];
       }),
-    );
+    ]);
+  },
+
+  // The website's own experiences (prices and text), then any staff added (see extras above).
+  experiences(input, images) {
+    const given = (input ?? {}) as Record<string, Record<string, unknown>>;
+    const own = experiences.map((e): [string, ExperiencePrices] => {
+      const g = given[e.slug] ?? {};
+      return [
+        e.slug,
+        {
+          price: text(g.price, `the price label of ${e.title}`, 60),
+          priceFrom: price(g.priceFrom, e.title),
+          description: text(g.description, `the description of ${e.title}`, 1000),
+          includes: lines(g.includes, e.title),
+        },
+      ];
+    });
+    const added = addedKeys(given, experiences.map((e) => e.slug), "experiences");
+    const used = new Set(experiences.map((e) => e.slug));
+    return Object.fromEntries([
+      ...own,
+      ...added.map((key): [string, ExperiencePrices] => {
+        const g = given[key];
+        const title = text(g.title, "the name of the new experience", 100);
+        const perUnit = text(g.perUnit, `"priced per" for ${title}`, 30, false).toLowerCase();
+        return [
+          addressFor(key, title, used),
+          {
+            title,
+            summary: text(g.summary, `the short description of ${title}`, 300),
+            duration: text(g.duration, `how long ${title} takes`, 60),
+            image: photo(g.image, title, images),
+            price: text(g.price, `the price label of ${title}`, 60),
+            priceFrom: price(g.priceFrom, title),
+            description: text(g.description, `the description of ${title}`, 1000),
+            includes: lines(g.includes, title),
+            ...(perUnit && perUnit !== "person" ? { perUnit } : {}),
+          },
+        ];
+      }),
+    ]);
   },
 
   homepage(input, images): HomeContent {
