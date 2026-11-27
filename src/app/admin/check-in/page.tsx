@@ -14,30 +14,28 @@ export const metadata: Metadata = { title: "Check-in forms", robots: { index: fa
 
 const link = "border px-4 py-2 text-xs uppercase tracking-[0.2em]";
 
-// Guest check-in forms: today's arrivals, a new form, and the saved forms.
+// Check-in forms for walk-in guests (guests who book ahead give their details when they book):
+// today's walk-ins, a blank form to print, and the saved forms.
 export default async function CheckInListPage() {
   if (!(await getAdmin())) redirect("/admin/login");
   const today = sriLankaToday();
   const [forms, stays, nearby] = await Promise.all([listCheckIns(), getStays(), bookingsBetween(today, addDays(today, 1))]);
-  const arrivals = nearby.filter((b) => b.kind === "booking" && b.checkIn === today);
+  const arrivals = nearby.filter((b) => b.kind === "booking" && b.source === "walk-in" && b.checkIn === today);
   const filled = await checkInsForBookings(arrivals.map((b) => b.reference));
   const stayName = (slug: string) => stays.find((s) => s.slug === slug)?.name ?? slug;
 
   return (
     <section className="min-h-svh bg-mist pt-32 pb-24">
       <Container>
-        <h1 className="font-display text-5xl">Check-in forms</h1>
+        <h1 className="font-display text-5xl">Walk-in check-in forms</h1>
         <p className="mt-2 mb-8 text-sm text-muted">
-          Fill the guest check-in form when a guest arrives. Saved forms stay here and can be printed any time.
+          Guests who arrive without a booking fill this form. Guests who booked ahead already gave their details when they booked. Saved forms stay here and can be printed any time.
         </p>
         <AdminNav />
 
         <div className="mb-8 flex flex-wrap gap-2">
-          <Link href="/admin/check-in/new" className={`${link} border-amber bg-amber text-forest hover:bg-amber-light`}>
-            + New check-in form
-          </Link>
-          <Link href="/admin/walk-in" className={`${link} border-forest/20 text-muted hover:border-forest/50`}>
-            Walk-in guest (no booking)
+          <Link href="/admin/walk-in" className={`${link} border-amber bg-amber text-forest hover:bg-amber-light`}>
+            + Walk-in guest
           </Link>
           <Link href="/admin/check-in/new?blank=1" className={`${link} border-forest/20 text-muted hover:border-forest/50`}>
             Blank form to print
@@ -45,9 +43,9 @@ export default async function CheckInListPage() {
         </div>
 
         <div className="border border-forest/10 bg-cream p-6">
-          <h2 className="font-display text-3xl">Arriving today</h2>
+          <h2 className="font-display text-3xl">Walk-in guests today</h2>
           {arrivals.length === 0 ? (
-            <p className="mt-4 text-sm text-muted">No bookings start today.</p>
+            <p className="mt-4 text-sm text-muted">No walk-in guests today.</p>
           ) : (
             <ul className="mt-4 divide-y divide-forest/10">
               {arrivals.map((b) => {
@@ -63,7 +61,7 @@ export default async function CheckInListPage() {
                       </Link>
                     ) : (
                       <Link href={`/admin/check-in/new?booking=${b.reference}`} className={`${link} border-forest bg-forest text-cream hover:bg-moss`}>
-                        Check in
+                        Fill check-in form
                       </Link>
                     )}
                   </li>
