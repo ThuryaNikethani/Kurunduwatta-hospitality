@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { readOrder, siteOrigin } from "@/lib/payments";
+import { orderAlreadyPaid, readOrder, siteOrigin } from "@/lib/payments";
 import { getPaymentProvider } from "@/lib/payments/providers";
 import { getBooking } from "@/lib/reservations";
 
-// POST /api/payments/checkout { token } - starts paying the 50% advance.
+// POST /api/payments/checkout { token } - starts paying the 50% advance (or, for a
+// walk-in guest, everything still due).
 // Returns how the browser should go to the gateway (redirect or form POST).
 export async function POST(request: Request) {
   let token: string | undefined;
@@ -16,15 +17,15 @@ export async function POST(request: Request) {
   const order = readOrder(token);
   if (!order) {
     return NextResponse.json(
-      { error: "This payment link has expired. Please contact us to pay your advance." },
+      { error: "This payment link has expired. Please contact us for a new one." },
       { status: 400 },
     );
   }
 
-  // Don't take the advance twice, or for a cancelled booking.
+  // Don't take the payment twice, or for a cancelled booking.
   const booking = await getBooking(order.reference).catch(() => null);
-  if (booking?.paymentStatus === "paid") {
-    return NextResponse.json({ error: "The advance for this booking has already been paid." }, { status: 409 });
+  if (booking && orderAlreadyPaid(order, booking)) {
+    return NextResponse.json({ error: "This payment has already been made. Thank you!" }, { status: 409 });
   }
   if (booking?.status === "cancelled") {
     return NextResponse.json({ error: "This booking was cancelled. Please contact us." }, { status: 409 });
