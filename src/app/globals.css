@@ -121,3 +121,41 @@ input[type="date"]::-webkit-date-and-time-value {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printing a page with a .print-area (e.g. the guest check-in form): print only that
+   area, on one A4 sheet, with its background colours. Everything else is hidden and
+   the elements around it lose their spacing. */
+@media print {
+  @page {
+    size: A4;
+    margin: 8mm;
+  }
+
+  body:has(.print-area) {
+    background: #fff;
+  }
+
+  body:has(.print-area) :not(:has(.print-area)):not(.print-area):not(.print-area *) {
+    display: none !important;
+  }
+
+  body:has(.print-area) :has(.print-area) {
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    background: none !important;
+    border: 0 !important;
+    transform: none !important;
+  }
+
+  .print-area {
+    zoom: 0.8; /* the full form on one A4 sheet */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-area ::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}
