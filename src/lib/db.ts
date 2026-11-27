@@ -121,6 +121,21 @@ CREATE TABLE IF NOT EXISTS uploaded_photos (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Guest check-in forms filled at Reception (/admin/check-in). form: the fields of the
+-- printed form, including both signatures as small PNG images.
+CREATE TABLE IF NOT EXISTS guest_checkins (
+  id                 SERIAL PRIMARY KEY,
+  booking_reference  TEXT NOT NULL DEFAULT '',
+  guest_name         TEXT NOT NULL DEFAULT '',
+  arrival_date       TEXT NOT NULL DEFAULT '',
+  form               JSONB NOT NULL,
+  created_by         TEXT NOT NULL DEFAULT '',
+  updated_by         TEXT NOT NULL DEFAULT '',
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS guest_checkins_booking_idx ON guest_checkins (booking_reference);
+
 -- Prices and offers changed in /admin/prices. key: 'stays', 'offers', 'extras' or 'experiences'.
 -- A missing row means the defaults in src/data/placeholder.ts are used.
 CREATE TABLE IF NOT EXISTS site_content (
