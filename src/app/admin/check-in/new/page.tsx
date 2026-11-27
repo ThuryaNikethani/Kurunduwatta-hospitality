@@ -15,8 +15,9 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 const nowInSriLanka = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit", hour12: false });
 
-// A new guest check-in form. From a booking (?booking=KV-XXXXXX) it starts filled in;
-// ?blank=1 starts completely empty, to print and fill by hand.
+// A new check-in form for a walk-in guest (?booking=KV-XXXXXX, started filled in from the
+// walk-in booking), or ?blank=1, completely empty to print and fill by hand.
+// Guests who booked ahead don't fill it: they gave their details when they booked.
 export default async function NewCheckInPage({ searchParams }: Props) {
   if (!(await getAdmin())) redirect("/admin/login");
   const params = await searchParams;
@@ -24,13 +25,14 @@ export default async function NewCheckInPage({ searchParams }: Props) {
   const reference = typeof ref === "string" ? ref.trim().toUpperCase() : "";
   const today = sriLankaToday();
 
-  let initial = params.blank === "1" ? emptyCheckIn() : { ...emptyCheckIn(), arrivalDate: today, checkInDate: today, checkInTime: nowInSriLanka() };
-  if (reference) {
-    // A booking has one check-in form: open it if it was already filled
-    const existing = (await checkInsForBookings([reference])).get(reference);
+  let initial = emptyCheckIn();
+  if (params.blank !== "1") {
+    // A walk-in booking has one check-in form: open it if it was already filled
+    const existing = reference ? (await checkInsForBookings([reference])).get(reference) : undefined;
     if (existing) redirect(`/admin/check-in/${existing}`);
-    const booking = await getBooking(reference);
-    if (booking && booking.kind === "booking") initial = checkInFromBooking(booking, today, nowInSriLanka());
+    const booking = reference ? await getBooking(reference) : null;
+    if (!booking || booking.kind !== "booking" || booking.source !== "walk-in") redirect("/admin/walk-in");
+    initial = checkInFromBooking(booking, today, nowInSriLanka());
   }
 
   return (
