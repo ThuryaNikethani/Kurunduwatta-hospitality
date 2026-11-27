@@ -34,6 +34,7 @@ export async function POST(request: Request) {
 
   const result = signResult({
     reference: order.reference,
+    kind: order.kind,
     status,
     amountCents: order.amountCents,
     currency: order.currency,
