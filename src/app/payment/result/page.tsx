@@ -27,9 +27,14 @@ export default async function PaymentResultPage({ searchParams }: Props) {
   const status =
     result?.status ?? (cancelled ? "cancelled" : booking ? (booking.paymentStatus === "paid" ? "paid" : "processing") : null);
 
+  const full = result?.kind === "full";
   const copy = {
-    paid: { eyebrow: "Payment successful", title: "Advance received", intro: "Thank you! Your 50% advance has been paid and your reservation is being confirmed." },
-    failed: { eyebrow: "Payment not completed", title: "Payment didn't go through", intro: "No money was taken. You can try again, or pay the advance by bank transfer." },
+    paid: full
+      ? { eyebrow: "Payment successful", title: "Payment received", intro: "Thank you! Your stay is paid. We hope you enjoy your time at Kurunduwatta Villa." }
+      : { eyebrow: "Payment successful", title: "Advance received", intro: "Thank you! Your 50% advance has been paid and your reservation is being confirmed." },
+    failed: full
+      ? { eyebrow: "Payment not completed", title: "Payment didn't go through", intro: "No money was taken. You can try again, or pay at Reception." }
+      : { eyebrow: "Payment not completed", title: "Payment didn't go through", intro: "No money was taken. You can try again, or pay the advance by bank transfer." },
     processing: { eyebrow: "Payment received", title: "Confirming your payment", intro: "This usually takes a few seconds. Refresh this page in a moment; we'll also email you once it's confirmed." },
     cancelled: { eyebrow: "Payment cancelled", title: "Payment cancelled", intro: "No money was taken. Your booking request is still with our team." },
     unknown: { eyebrow: "Payment", title: "We couldn't read this payment", intro: "If you completed a payment, our team will confirm it by email. For help, contact us below." },
@@ -49,7 +54,7 @@ export default async function PaymentResultPage({ searchParams }: Props) {
                 <dd className="font-display text-2xl tracking-wider">{result.reference}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted">{result.status === "paid" ? "Advance paid" : "Advance due"}</dt>
+                <dt className="text-muted">{full ? (result.status === "paid" ? "Paid" : "To pay") : result.status === "paid" ? "Advance paid" : "Advance due"}</dt>
                 <dd>{usd(result.amountCents)}</dd>
               </div>
               {result.receipt && (
@@ -80,7 +85,11 @@ export default async function PaymentResultPage({ searchParams }: Props) {
                 <dd className={status === "paid" ? "text-leaf-deep" : "text-amber-deep"}>{status === "paid" ? "✓ Paid" : "Confirming…"}</dd>
               </div>
             </dl>
-            {status === "paid" && <p className="mt-6 text-muted">We&apos;ve emailed your payment receipt. The remaining balance is settled on arrival.</p>}
+            {status === "paid" && (
+              <p className="mt-6 text-muted">
+                We&apos;ve emailed your payment receipt.{booking.source === "walk-in" ? "" : " The remaining balance is settled on arrival."}
+              </p>
+            )}
           </div>
         )}
 
