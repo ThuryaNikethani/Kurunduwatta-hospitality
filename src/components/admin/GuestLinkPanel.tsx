@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+type Props = {
+  url: string | null; // the guest's link while it can be used
+  qrSvg: string | null; // QR code of the link (made on the server)
+  submittedAt: string | null;
+  guestPhone: string;
+  hours: number;
+};
+
+const when = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit" });
+
+// Staff: the QR code a walk-in guest scans to fill their part of the check-in form on their
+// own phone. While waiting, the page checks every few seconds and shows the answers when they arrive.
+export default function GuestLinkPanel({ url, qrSvg, submittedAt, guestPhone, hours }: Props) {
+  const router = useRouter();
+  const [copied, setCopied] = useState(false);
+  const waiting = Boolean(url);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => router.refresh(), 5000);
+    return () => clearInterval(timer);
+  }, [waiting, router]);
+
+  if (!url && submittedAt) {
+    return (
+      <p className="mb-6 border-l-2 border-leaf-deep bg-leaf/15 px-4 py-3 text-sm print:hidden">
+        ✓ The guest filled in their part at {when(submittedAt)}. Check it, tick the information you gave, sign as staff and save.
+      </p>
+    );
+  }
+  if (!url || !qrSvg) return null;
+
+  const phone = guestPhone.replace(/[^\d]/g, "");
+  return (
+    <div className="mb-6 flex flex-col gap-6 border border-forest/10 bg-cream p-6 sm:flex-row sm:items-center print:hidden">
+      <div className="mx-auto w-48 shrink-0 bg-white p-2 sm:mx-0" role="img" aria-label="QR code for the guest's check-in form" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+      <div className="min-w-0 text-sm">
+        <p className="font-display text-2xl">Waiting for the guest…</p>
+        <p className="mt-2 text-muted">
+          Ask the guest to scan this QR code with their phone camera, fill in their details and sign. Their answers appear here
+          automatically. The link works for {hours} hours, once.
+        </p>
+        <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Guest's link" className="mt-3 w-full border border-forest/15 bg-white px-2 py-1 text-xs" />
+        <div className="mt-3 flex flex-wrap gap-3 text-xs">
+          <button
+            type="button"
+            onClick={async () => setCopied(await navigator.clipboard?.writeText(url).then(() => true, () => false))}
+            className="text-leaf-deep underline"
+          >
+            {copied ? "Copied" : "Copy link"}
+          </button>
+          {phone && (
+            <a
+              href={`https://wa.me/${phone}?text=${encodeURIComponent(`Welcome to Kurunduwatta Villa! Please fill in your check-in form here: ${url}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-leaf-deep underline"
+            >
+              Send on WhatsApp
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
