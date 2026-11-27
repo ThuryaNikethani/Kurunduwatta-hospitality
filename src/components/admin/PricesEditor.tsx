@@ -8,8 +8,20 @@ import { PhotoPicker, Section, button, field, useSection, type Changes } from ".
 
 type Rates = Record<MealPlan, number>;
 type StayRow = { slug: string; name: string; rates: Rates; tiers?: { label: string; rates: Rates }[] };
-type ExtraRow = { id: string; name: string; unit: "stay" | "person-night"; price: number; description: string };
-type ExperienceRow = { slug: string; title: string; perUnit?: string; price: string; priceFrom: number; description: string; includes: string[] };
+type ExtraRow = { id: string; name: string; unit: "stay" | "person-night"; price: number; description: string; freeOnFullBoard: boolean; added: boolean };
+type ExperienceRow = {
+  slug: string;
+  title: string;
+  perUnit?: string;
+  price: string;
+  priceFrom: number;
+  description: string;
+  includes: string[];
+  summary: string;
+  duration: string;
+  image: string;
+  added: boolean; // added by staff (can be removed); the others are the website's own
+};
 
 type Props = { stays: StayRow[]; offers: Offer[]; extras: ExtraRow[]; experiences: ExperienceRow[]; changes: Changes; images: string[] };
 
@@ -25,7 +37,7 @@ export default function PricesEditor({ stays, offers, extras, experiences, chang
       <StayPrices stays={stays} change={changes.stays} />
       <OfferEditor offers={offers} change={changes.offers} images={images} />
       <ExtraPrices extras={extras} change={changes.extras} />
-      <ExperiencePrices experiences={experiences} change={changes.experiences} />
+      <ExperiencePrices experiences={experiences} change={changes.experiences} images={images} />
     </div>
   );
 }
@@ -305,9 +317,22 @@ function OfferEditor({ offers, change, images }: { offers: Offer[]; change?: Cha
 
 // ---------- Extras ----------
 
+// Each row keeps a key: the extra's id, or "new:<n>" for one added on this page (the server
+// gives it an id from its name). Only extras staff added can be removed.
+type ExtraForm = { key: string; name: string; unit: "stay" | "person-night"; price: string; description: string; freeOnFullBoard: boolean; added: boolean };
+let newRow = 0;
+const newRowKey = () => `new:${Date.now()}-${++newRow}`;
+
 function ExtraPrices({ extras, change }: { extras: ExtraRow[]; change?: Changes[ContentSection] }) {
   const state = useSection("extras");
-  const [form, setForm] = useState(() => Object.fromEntries(extras.map((e) => [e.id, { price: String(e.price), description: e.description }])));
+  const [list, setList] = useState<ExtraForm[]>(() =>
+    extras.map((e) => ({ key: e.id, name: e.name, unit: e.unit, price: String(e.price), description: e.description, freeOnFullBoard: e.freeOnFullBoard, added: e.added })),
+  );
+  const update = (key: string, patch: Partial<ExtraForm>) => setList(list.map((e) => (e.key === key ? { ...e, ...patch } : e)));
+  const add = () => setList([...list, { key: newRowKey(), name: "", unit: "stay", price: "", description: "", freeOnFullBoard: false, added: true }]);
+  const remove = (e: ExtraForm) => {
+    if (window.confirm(`Remove "${e.name || "this extra"}"? It disappears from the booking form when you save.`)) setList(list.filter((x) => x.key !== e.key));
+  };
 
   return (
     <Section
@@ -315,91 +340,205 @@ function ExtraPrices({ extras, change }: { extras: ExtraRow[]; change?: Changes[
       intro="Added in step 3 of the booking form. Items marked “free with Full Board” stay free for Full Board guests."
       change={change}
       state={state}
-      onSave={() => state.save(form)}
+      onSave={() =>
+        state.save(
+          Object.fromEntries(
+            list.map((e) => [e.key, e.added ? { name: e.name, unit: e.unit, price: e.price, description: e.description, freeOnFullBoard: e.freeOnFullBoard } : { price: e.price, description: e.description }]),
+          ),
+        )
+      }
     >
       <div className="divide-y divide-forest/10">
-        {extras.map((e) => (
-          <div key={e.id} className="grid items-end gap-4 py-4 md:grid-cols-[14rem_9rem_1fr]">
-            <p className="font-medium">{e.name}</p>
-            <label className="text-xs text-muted">
-              <span className="block">USD {e.unit === "person-night" ? "per person / night" : "per booking"}</span>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                required
-                value={form[e.id].price}
-                onChange={(ev) => setForm({ ...form, [e.id]: { ...form[e.id], price: ev.target.value } })}
-                className={`${money} text-sm text-forest`}
-              />
-            </label>
-            <label className="block text-xs text-muted">
-              Note shown to guests
-              <input
-                value={form[e.id].description}
-                onChange={(ev) => setForm({ ...form, [e.id]: { ...form[e.id], description: ev.target.value } })}
-                className={`${field} text-sm text-forest`}
-                maxLength={300}
-              />
-            </label>
-          </div>
-        ))}
+        {list.map((e) =>
+          e.added ? (
+            <fieldset key={e.key} className="space-y-4 py-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-display text-2xl">{e.name || "New extra"}</h3>
+                <button type="button" onClick={() => remove(e)} className={`${button} border-amber-deep/40 text-amber-deep hover:border-amber-deep`}>
+                  Remove
+                </button>
+              </div>
+              <div className="grid items-end gap-5 md:grid-cols-[1fr_12rem_9rem]">
+                <label className="block">
+                  <span className="eyebrow">Name</span>
+                  <input value={e.name} onChange={(ev) => update(e.key, { name: ev.target.value })} className={field} required maxLength={60} />
+                </label>
+                <label className="block">
+                  <span className="eyebrow">Charged</span>
+                  <select value={e.unit} onChange={(ev) => update(e.key, { unit: ev.target.value as ExtraForm["unit"] })} className={field}>
+                    <option value="stay">Per booking</option>
+                    <option value="person-night">Per person / night</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="eyebrow">Price, USD</span>
+                  <input type="number" min={0} step="0.01" required value={e.price} onChange={(ev) => update(e.key, { price: ev.target.value })} className={field} />
+                </label>
+                <label className="block md:col-span-3">
+                  <span className="eyebrow">Note shown to guests</span>
+                  <input value={e.description} onChange={(ev) => update(e.key, { description: ev.target.value })} className={field} maxLength={300} />
+                </label>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={e.freeOnFullBoard} onChange={(ev) => update(e.key, { freeOnFullBoard: ev.target.checked })} />
+                Free with Full Board
+              </label>
+            </fieldset>
+          ) : (
+            <div key={e.key} className="grid items-end gap-4 py-4 md:grid-cols-[14rem_9rem_1fr]">
+              <p className="font-medium">{e.name}</p>
+              <label className="text-xs text-muted">
+                <span className="block">USD {e.unit === "person-night" ? "per person / night" : "per booking"}</span>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  required
+                  value={e.price}
+                  onChange={(ev) => update(e.key, { price: ev.target.value })}
+                  className={`${money} text-sm text-forest`}
+                />
+              </label>
+              <label className="block text-xs text-muted">
+                Note shown to guests
+                <input
+                  value={e.description}
+                  onChange={(ev) => update(e.key, { description: ev.target.value })}
+                  className={`${field} text-sm text-forest`}
+                  maxLength={300}
+                />
+              </label>
+            </div>
+          ),
+        )}
       </div>
+      <button type="button" onClick={add} className={`${button} mt-4 border-forest/30 hover:border-forest`}>
+        + Add an extra
+      </button>
     </Section>
   );
 }
 
 // ---------- Experiences ----------
 
-function ExperiencePrices({ experiences, change }: { experiences: ExperienceRow[]; change?: Changes[ContentSection] }) {
+type ExperienceForm = {
+  key: string;
+  title: string;
+  perUnit: string;
+  price: string;
+  priceFrom: string;
+  description: string;
+  includes: string;
+  summary: string;
+  duration: string;
+  image: string;
+  added: boolean;
+};
+
+function ExperiencePrices({ experiences, change, images }: { experiences: ExperienceRow[]; change?: Changes[ContentSection]; images: string[] }) {
   const state = useSection("experiences");
-  const [form, setForm] = useState(() =>
-    Object.fromEntries(
-      experiences.map((e) => [e.slug, { price: e.price, priceFrom: String(e.priceFrom), description: e.description, includes: e.includes.join("\n") }]),
-    ),
+  const [list, setList] = useState<ExperienceForm[]>(() =>
+    experiences.map((e) => ({
+      key: e.slug,
+      title: e.title,
+      perUnit: e.perUnit ?? "",
+      price: e.price,
+      priceFrom: String(e.priceFrom),
+      description: e.description,
+      includes: e.includes.join("\n"),
+      summary: e.summary,
+      duration: e.duration,
+      image: e.image,
+      added: e.added,
+    })),
   );
-  const set = (slug: string, patch: Partial<(typeof form)[string]>) => setForm({ ...form, [slug]: { ...form[slug], ...patch } });
+  const set = (key: string, patch: Partial<ExperienceForm>) => setList(list.map((e) => (e.key === key ? { ...e, ...patch } : e)));
+  const add = () =>
+    setList([
+      ...list,
+      { key: newRowKey(), title: "", perUnit: "", price: "", priceFrom: "", description: "", includes: "", summary: "", duration: "", image: "", added: true },
+    ]);
+  const remove = (e: ExperienceForm) => {
+    if (window.confirm(`Remove "${e.title || "this experience"}"? Its page disappears from the website when you save.`)) setList(list.filter((x) => x.key !== e.key));
+  };
+  const toSave = (e: ExperienceForm) => {
+    const prices = { price: e.price, priceFrom: e.priceFrom, description: e.description, includes: e.includes.split("\n") };
+    return e.added ? { ...prices, title: e.title, summary: e.summary, duration: e.duration, perUnit: e.perUnit, image: e.image } : prices;
+  };
 
   return (
     <Section
       title="Experiences"
-      intro="The booking price is what the booking form charges per person (or per kayak / boat ride / bike). The price label, description and list are what guests read."
+      intro="The booking price is what the booking form charges per person (or per kayak / boat ride / bike). The price label, description and list are what guests read. A new experience gets its own page on the website and can be added in the booking form."
       change={change}
       state={state}
-      onSave={() => state.save(Object.fromEntries(Object.entries(form).map(([slug, f]) => [slug, { ...f, includes: f.includes.split("\n") }])))}
+      onSave={() => state.save(Object.fromEntries(list.map((e) => [e.key, toSave(e)])))}
     >
       <div className="space-y-6">
-        {experiences.map((e) => (
-          <fieldset key={e.slug} className="border border-forest/10 p-5">
-            <legend className="px-1 font-medium">{e.title}</legend>
+        {list.map((e) => (
+          <fieldset key={e.key} className="border border-forest/10 p-5">
+            {e.added ? (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-display text-2xl">{e.title || "New experience"}</h3>
+                <button type="button" onClick={() => remove(e)} className={`${button} border-amber-deep/40 text-amber-deep hover:border-amber-deep`}>
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <legend className="px-1 font-medium">{e.title}</legend>
+            )}
             <div className="grid gap-5 md:grid-cols-2">
+              {e.added && (
+                <>
+                  <label className="block">
+                    <span className="eyebrow">Name</span>
+                    <input value={e.title} onChange={(ev) => set(e.key, { title: ev.target.value })} className={field} required maxLength={100} />
+                  </label>
+                  <label className="block">
+                    <span className="eyebrow">How long (e.g. 2 hours)</span>
+                    <input value={e.duration} onChange={(ev) => set(e.key, { duration: ev.target.value })} className={field} required maxLength={60} />
+                  </label>
+                  <label className="block md:col-span-2">
+                    <span className="eyebrow">Short description (on the cards)</span>
+                    <input value={e.summary} onChange={(ev) => set(e.key, { summary: ev.target.value })} className={field} required maxLength={300} />
+                  </label>
+                  <label className="block">
+                    <span className="eyebrow">Priced per (empty = person, e.g. kayak)</span>
+                    <input value={e.perUnit} onChange={(ev) => set(e.key, { perUnit: ev.target.value })} className={field} maxLength={30} />
+                  </label>
+                  <PhotoPicker label="Photo" value={e.image} images={images} onChange={(image) => set(e.key, { image })} />
+                </>
+              )}
               <label className="block">
                 <span className="eyebrow">Price label</span>
-                <input value={form[e.slug].price} onChange={(ev) => set(e.slug, { price: ev.target.value })} className={field} required maxLength={60} />
+                <input value={e.price} onChange={(ev) => set(e.key, { price: ev.target.value })} className={field} required maxLength={60} />
               </label>
               <label className="block">
-                <span className="eyebrow">Booking price, USD per {e.perUnit ?? "person"}</span>
+                <span className="eyebrow">Booking price, USD per {e.perUnit.trim() || "person"}</span>
                 <input
                   type="number"
                   min={0}
                   step="0.01"
                   required
-                  value={form[e.slug].priceFrom}
-                  onChange={(ev) => set(e.slug, { priceFrom: ev.target.value })}
+                  value={e.priceFrom}
+                  onChange={(ev) => set(e.key, { priceFrom: ev.target.value })}
                   className={field}
                 />
               </label>
               <label className="block md:col-span-2">
                 <span className="eyebrow">Description</span>
-                <textarea value={form[e.slug].description} onChange={(ev) => set(e.slug, { description: ev.target.value })} className={field} rows={3} required maxLength={1000} />
+                <textarea value={e.description} onChange={(ev) => set(e.key, { description: ev.target.value })} className={field} rows={3} required maxLength={1000} />
               </label>
               <label className="block md:col-span-2">
                 <span className="eyebrow">What&apos;s included (one per line)</span>
-                <textarea value={form[e.slug].includes} onChange={(ev) => set(e.slug, { includes: ev.target.value })} className={field} rows={3} />
+                <textarea value={e.includes} onChange={(ev) => set(e.key, { includes: ev.target.value })} className={field} rows={3} />
               </label>
             </div>
           </fieldset>
         ))}
+        <button type="button" onClick={add} className={`${button} border-forest/30 hover:border-forest`}>
+          + Add an experience
+        </button>
       </div>
     </Section>
   );
