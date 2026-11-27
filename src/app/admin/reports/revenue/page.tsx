@@ -6,8 +6,9 @@ import { sriLankaToday } from "@/lib/booking";
 import { mealPlanLabels } from "@/lib/pricing";
 import { TOTAL_ROOMS, isMonth, monthLabel, paymentState, revenueReport, sourceLabels } from "@/lib/reports";
 import { formatDate } from "@/components/booking/format";
-import ReportFrame, { PeriodForm, Section, Table, fieldClass } from "@/components/admin/reports/ReportFrame";
-import { BarList, ColumnChart, Donut, Stat, pct, seriesColors, usd } from "@/components/admin/reports/charts";
+import ReportFrame, { CurrencyFields, PeriodForm, Section, Table, currencyQuery, fieldClass } from "@/components/admin/reports/ReportFrame";
+import { currencyFromParams, moneyFormatter } from "@/lib/currency";
+import { BarList, ColumnChart, Donut, Stat, pct, seriesColors } from "@/components/admin/reports/charts";
 
 export const metadata: Metadata = { title: "Revenue & occupancy report", robots: { index: false } };
 
@@ -19,22 +20,27 @@ const day = (iso: string) => String(Number(iso.slice(8, 10)));
 export default async function RevenueReportPage({ searchParams }: Props) {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
-  const m = (await searchParams).month;
+  const params = await searchParams;
+  const m = params.month;
   const month = isMonth(m) ? m : sriLankaToday().slice(0, 7);
-  const r = await revenueReport(month);
+  const [r, currency] = await Promise.all([revenueReport(month), currencyFromParams(params)]);
+  const usd = moneyFormatter(currency); // USD, or LKR at the chosen rate
+  const factor = currency.currency === "LKR" ? currency.rate : 1;
 
   return (
     <ReportFrame
       title="Revenue & occupancy report"
       period={monthLabel(month)}
       printedBy={admin.name}
-      csvHref={`/api/admin/reports/csv?report=revenue&month=${month}`}
+      csvHref={`/api/admin/reports/csv?report=revenue&month=${month}${currencyQuery(currency)}`}
+      currency={currency}
       controls={
         <PeriodForm>
           <label className="text-xs uppercase tracking-[0.15em] text-muted">
             Month
             <input type="month" name="month" defaultValue={month} className={fieldClass} />
           </label>
+          <CurrencyFields choice={currency} />
         </PeriodForm>
       }
     >
@@ -66,12 +72,14 @@ export default async function RevenueReportPage({ searchParams }: Props) {
         </Section>
       </div>
 
-      <Section title="Revenue, last 12 months" note={`USD, ${monthLabel(r.trend[0].month)} to ${monthLabel(month)}`}>
+      <Section title="Revenue, last 12 months" note={`${currency.currency}, ${monthLabel(r.trend[0].month)} to ${monthLabel(month)}`}>
         <ColumnChart
           title="Revenue for the last 12 months"
           highlight={11}
-          format={(n) => (n >= 1_000_000 ? `${Math.round(n / 100_000)}K` : Math.round(n / 100).toLocaleString("en-US"))}
-          data={r.trend.map((t) => ({ label: monthLabel(t.month, true).split(" ")[0], value: t.revenue, tip: `${monthLabel(t.month)}: ${usd(t.revenue)}` }))}
+          format={(n) =>
+            n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 1 })}M` : n >= 10_000 ? `${Math.round(n / 1000)}K` : Math.round(n).toLocaleString("en-US")
+          }
+          data={r.trend.map((t) => ({ label: monthLabel(t.month, true).split(" ")[0], value: (t.revenue / 100) * factor, tip: `${monthLabel(t.month)}: ${usd(t.revenue)}` }))}
         />
       </Section>
 
