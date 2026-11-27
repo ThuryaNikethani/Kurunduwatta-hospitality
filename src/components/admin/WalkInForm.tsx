@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { mealPlans, type MealPlan, type Stay } from "@/lib/types";
 import { calculateQuote, formatPrice, mealPlanLabels, ratesFor } from "@/lib/pricing";
 import { ErrorMessage, Field, inputClass } from "@/components/booking/fields";
@@ -42,6 +43,7 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const router = useRouter();
 
   const guests = adults + children;
   const validNights = Number.isInteger(nights) && nights >= 1 && nights <= 60;
@@ -113,6 +115,25 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
     }
   }
 
+  // Opens the check-in form with a QR code the guest scans to fill it on their own phone
+  async function guestFillsOnPhone() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/check-ins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "guest-link", bookingReference: saved }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      router.push(`/admin/check-in/${data.id}`);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Couldn't make the link. Please try again.");
+      setBusy(false);
+    }
+  }
+
   if (saved) {
     return (
       <div className="border border-forest/10 bg-cream p-10 text-center">
@@ -121,12 +142,22 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
         <p className="mt-3 text-muted">
           {stay?.name} · {formatDate(today)} → {formatDate(addDays(today, nights))}. The room can no longer be booked on the website.
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3 text-xs uppercase tracking-[0.2em]">
-          <Link href={`/admin/check-in/new?booking=${saved}`} className="bg-amber px-6 py-3 text-forest hover:bg-amber-light">
-            Fill the check-in form
+        <p className="mt-8 text-sm">Now the guest&apos;s check-in form:</p>
+        <div className="mt-3 flex flex-wrap justify-center gap-3 text-xs uppercase tracking-[0.2em]">
+          <button
+            type="button"
+            onClick={guestFillsOnPhone}
+            disabled={busy}
+            className="bg-amber px-6 py-3 uppercase tracking-[0.2em] text-forest hover:bg-amber-light disabled:opacity-40"
+          >
+            {busy ? "…" : "Guest fills it on their phone (QR)"}
+          </button>
+          <Link href={`/admin/check-in/new?booking=${saved}`} className="border border-forest bg-forest px-6 py-3 text-cream hover:bg-moss">
+            Fill it here
           </Link>
           <Link href="/admin" className="border border-forest/20 px-5 py-3 hover:border-forest/50">View bookings</Link>
         </div>
+        <ErrorMessage message={error} />
       </div>
     );
   }
