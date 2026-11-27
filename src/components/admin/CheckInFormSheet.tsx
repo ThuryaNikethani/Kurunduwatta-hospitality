@@ -4,21 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { welcomeItems, type CheckInForm, type CheckInMealPlan, type WelcomeKey } from "@/lib/checkin-form";
+import { guestFields, welcomeItems, type CheckInForm, type CheckInMealPlan, type WelcomeKey } from "@/lib/checkin-form";
 
 // The Guest Check-In Form, laid out like the printed form used at Reception.
-// Staff fill it on screen (the guest can sign on a tablet or phone), save it, and print it.
-// "Print" with nothing filled in gives a blank form to fill by hand.
+// Staff mode: Reception fills it, saves and prints it ("Print" on an empty form gives a
+// blank one to fill by hand). Guest mode: a walk-in guest fills their own part on their
+// phone from a link; the booking, dates, meal plan, checklist and staff signature are locked.
 
 const green = "text-[#2e9a4c]";
 const darkGreen = "text-[#1d5c32]";
-const line = "min-w-0 border-0 border-b border-[#8a8a8a] bg-transparent px-1 py-0.5 text-[13px] text-[#222] outline-none focus:border-[#2e9a4c] print:px-0";
+const line =
+  "min-w-0 border-0 border-b border-[#8a8a8a] bg-transparent px-1 py-0.5 text-[13px] text-[#222] outline-none focus:border-[#2e9a4c] disabled:text-[#555] disabled:opacity-100 print:px-0";
 const blankOnPaper = (value: string) => (value ? "" : "print:text-transparent");
 
-function Tick({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: React.ReactNode }) {
+function Tick({ checked, onChange, children, disabled = false }: { checked: boolean; onChange: (checked: boolean) => void; children: React.ReactNode; disabled?: boolean }) {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-1.5">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+    <label className={`inline-flex items-center gap-1.5 ${disabled ? "" : "cursor-pointer"}`}>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span aria-hidden className="text-[15px] leading-none peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[#2e9a4c]">
         {checked ? "☑" : "☐"}
       </span>
@@ -46,7 +48,7 @@ function Lines({ value, onChange, label }: { value: string; onChange: (value: st
 }
 
 // Finger / mouse / pen signature. Stored as a small transparent PNG.
-function SignaturePad({ value, onChange, label }: { value: string; onChange: (dataUrl: string) => void; label: string }) {
+function SignaturePad({ value, onChange, label, disabled = false }: { value: string; onChange: (dataUrl: string) => void; label: string; disabled?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const W = 300;
@@ -77,7 +79,7 @@ function SignaturePad({ value, onChange, label }: { value: string; onChange: (da
         width={W * 2}
         height={H * 2}
         aria-label={`${label} - sign here`}
-        className="block h-[64px] w-full touch-none cursor-crosshair print:h-[56px]"
+        className={`block h-[64px] w-full touch-none print:h-[56px] ${disabled ? "pointer-events-none" : "cursor-crosshair"}`}
         onPointerDown={(e) => {
           const ctx = e.currentTarget.getContext("2d");
           if (!ctx) return;
@@ -105,7 +107,7 @@ function SignaturePad({ value, onChange, label }: { value: string; onChange: (da
         }}
       />
       <div className="border-b border-[#555]" />
-      {value && (
+      {value && !disabled && (
         <button type="button" onClick={() => onChange("")} className="absolute -top-1 right-0 text-[10px] uppercase tracking-[0.12em] text-[#b0650a] hover:underline print:hidden">
           Clear
         </button>
@@ -114,13 +116,26 @@ function SignaturePad({ value, onChange, label }: { value: string; onChange: (da
   );
 }
 
-export default function CheckInFormSheet({ id, initial, justSaved = false }: { id: number | null; initial: CheckInForm; justSaved?: boolean }) {
+type Props = {
+  id: number | null;
+  initial: CheckInForm;
+  justSaved?: boolean;
+  mode?: "staff" | "guest";
+  token?: string; // guest mode: the guest's link
+  version?: string; // staff mode: when the saved form last changed, so a save can't overwrite the guest's answers
+};
+
+export default function CheckInFormSheet({ id, initial, justSaved = false, mode = "staff", token = "", version }: Props) {
   const router = useRouter();
   const [form, setForm] = useState<CheckInForm>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(justSaved ? "Check-in form saved." : null);
   const [dirty, setDirty] = useState(false);
+  const [sent, setSent] = useState(false);
+  const guest = mode === "guest";
+  // In guest mode only the guest's own fields can be changed
+  const locked = (key: keyof CheckInForm) => guest && !(guestFields as readonly string[]).includes(key);
 
   const set = <K extends keyof CheckInForm>(key: K, value: CheckInForm[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -147,14 +162,14 @@ export default function CheckInFormSheet({ id, initial, justSaved = false }: { i
       const res = await fetch("/api/admin/check-ins", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, form }),
+        body: JSON.stringify({ id, form, loadedAt: version }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setDirty(false);
       setNotice("Check-in form saved.");
-      if (id === null) router.replace(`/admin/check-in/${data.id}?saved=1`);
-      else router.refresh();
+      router.replace(`/admin/check-in/${data.id}?saved=1`);
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : "Couldn't save. Please try again.");
     } finally {
@@ -162,28 +177,94 @@ export default function CheckInFormSheet({ id, initial, justSaved = false }: { i
     }
   }
 
+  // Staff: let the walk-in guest fill their part on their own phone (QR code)
+  async function sendToGuest() {
+    if (dirty && !window.confirm("Your changes here are not saved. Continue without them?")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/check-ins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "guest-link", bookingReference: initial.bookingReference }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setDirty(false);
+      router.replace(`/admin/check-in/${data.id}`);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Couldn't make the link. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Guest: send their part
+  async function submitAsGuest(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/check-in/${token}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ form: Object.fromEntries(guestFields.map((k) => [k, form[k]])) }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setDirty(false);
+      setSent(true);
+      window.scrollTo({ top: 0 });
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Couldn't send the form. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <div className="mx-auto max-w-xl border border-forest/10 bg-cream p-10 text-center">
+        <p className="eyebrow">Thank you</p>
+        <p className="mt-3 font-display text-4xl">Your check-in form has been received</p>
+        <p className="mt-4 text-muted">Reception will finish your check-in. We hope you enjoy your stay at Kurunduwatta Villa.</p>
+      </div>
+    );
+  }
+
   const detail = (label: string, key: "arrivalDate" | "guestName" | "bookingName" | "bookingReference" | "contactNumber" | "email", type = "text") => (
     <label className="flex items-end gap-2">
       <span className={`shrink-0 text-[13px] font-bold ${darkGreen}`}>{label}</span>
-      <input type={type} value={form[key]} onChange={(e) => set(key, e.target.value)} className={`${line} flex-1 ${blankOnPaper(form[key])}`} />
+      <input type={type} value={form[key]} disabled={locked(key)} onChange={(e) => set(key, e.target.value)} className={`${line} flex-1 ${blankOnPaper(form[key])}`} />
     </label>
   );
   const dateTime = (dateKey: "checkInDate" | "checkOutDate", timeKey: "checkInTime" | "checkOutTime", label: string) => (
     <div className="flex flex-wrap items-end gap-x-2 gap-y-2 text-[13px] text-[#666]">
       <label className="flex flex-1 items-end gap-1.5">
         Date:
-        <input type="date" aria-label={`${label} date`} value={form[dateKey]} onChange={(e) => set(dateKey, e.target.value)} className={`${line} w-full flex-1 ${blankOnPaper(form[dateKey])}`} />
+        <input type="date" aria-label={`${label} date`} value={form[dateKey]} disabled={locked(dateKey)} onChange={(e) => set(dateKey, e.target.value)} className={`${line} w-full flex-1 ${blankOnPaper(form[dateKey])}`} />
       </label>
       <label className="flex items-end gap-1.5">
         Time:
-        <input type="time" aria-label={`${label} time`} value={form[timeKey]} onChange={(e) => set(timeKey, e.target.value)} className={`${line} w-[132px] sm:w-[104px] print:w-[104px] ${blankOnPaper(form[timeKey])}`} />
+        <input type="time" aria-label={`${label} time`} value={form[timeKey]} disabled={locked(timeKey)} onChange={(e) => set(timeKey, e.target.value)} className={`${line} w-[132px] sm:w-[104px] print:w-[104px] ${blankOnPaper(form[timeKey])}`} />
       </label>
     </div>
   );
 
+  const meal = locked("mealPlan");
+
   return (
-    <div>
+    <form onSubmit={guest ? submitAsGuest : (e) => e.preventDefault()}>
+      {guest && (
+        <p className="mx-auto mb-6 max-w-[860px] border-l-2 border-leaf-deep bg-cream px-4 py-3 text-sm">
+          Welcome! Please check your details, fill in the rest, sign at the bottom and press <strong>Send</strong>. Reception fills the
+          booking and stay details.
+        </p>
+      )}
+
       {/* Screen only: actions */}
+      {!guest && (
       <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
         <Link href="/admin/check-in" className="border border-forest/20 px-4 py-2 text-xs uppercase tracking-[0.2em] text-muted hover:border-forest/50">
           ← All check-in forms
@@ -199,10 +280,21 @@ export default function CheckInFormSheet({ id, initial, justSaved = false }: { i
         <button type="button" onClick={() => window.print()} className="border border-forest bg-forest px-6 py-2.5 text-xs uppercase tracking-[0.2em] text-cream hover:bg-moss">
           Print
         </button>
+        {initial.bookingReference && (
+          <button
+            type="button"
+            onClick={sendToGuest}
+            disabled={busy}
+            className="border border-forest/30 px-5 py-2.5 text-xs uppercase tracking-[0.2em] hover:border-forest disabled:opacity-40"
+          >
+            Guest fills it on their phone
+          </button>
+        )}
         {dirty && <span className="text-xs text-muted">Not saved yet</span>}
         {notice && <span className="text-xs text-leaf-deep">✓ {notice}</span>}
         {error && <span role="alert" className="text-xs text-amber-deep">{error}</span>}
       </div>
+      )}
 
       {/* The form */}
       <div className="print-area mx-auto max-w-[860px] bg-white px-5 py-6 font-sans text-[#222] shadow-sm sm:px-8 print:max-w-none print:p-0 print:shadow-none">
@@ -261,15 +353,16 @@ export default function CheckInFormSheet({ id, initial, justSaved = false }: { i
             <div>
               <p className={`text-[13px] font-bold ${darkGreen}`}>Meal Plan</p>
               <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2 text-[13px] text-[#555]">
-                <Tick checked={form.mealPlan === "RO"} onChange={(on) => setMeal("RO", on)}>Room Only</Tick>
-                <Tick checked={form.mealPlan === "BB"} onChange={(on) => setMeal("BB", on)}>Bed &amp; Breakfast</Tick>
-                <Tick checked={form.mealPlan === "HB"} onChange={(on) => setMeal("HB", on)}>Half Board</Tick>
+                <Tick disabled={meal} checked={form.mealPlan === "RO"} onChange={(on) => setMeal("RO", on)}>Room Only</Tick>
+                <Tick disabled={meal} checked={form.mealPlan === "BB"} onChange={(on) => setMeal("BB", on)}>Bed &amp; Breakfast</Tick>
+                <Tick disabled={meal} checked={form.mealPlan === "HB"} onChange={(on) => setMeal("HB", on)}>Half Board</Tick>
               </div>
               <div className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2 text-[13px] text-[#555]">
-                <Tick checked={form.mealPlan === "FB"} onChange={(on) => setMeal("FB", on)}>Full Board</Tick>
-                <Tick checked={form.mealPlan === "other"} onChange={(on) => setMeal("other", on)}>Other:</Tick>
+                <Tick disabled={meal} checked={form.mealPlan === "FB"} onChange={(on) => setMeal("FB", on)}>Full Board</Tick>
+                <Tick disabled={meal} checked={form.mealPlan === "other"} onChange={(on) => setMeal("other", on)}>Other:</Tick>
                 <input
                   aria-label="Other meal plan"
+                  disabled={meal}
                   value={form.mealPlanOther}
                   onChange={(e) => {
                     set("mealPlanOther", e.target.value);
@@ -299,7 +392,7 @@ export default function CheckInFormSheet({ id, initial, justSaved = false }: { i
         <div className="mt-2 grid border-l border-t border-[#b5dcc6] text-[13px] text-[#444] sm:grid-cols-2 print:grid-cols-2">
           {welcomeItems.map((w) => (
             <div key={w.key} className="border-b border-r border-[#b5dcc6] px-2 py-1.5">
-              <Tick checked={form.welcome[w.key]} onChange={(on) => setWelcome(w.key, on)}>{w.label}</Tick>
+              <Tick disabled={locked("welcome")} checked={form.welcome[w.key]} onChange={(on) => setWelcome(w.key, on)}>{w.label}</Tick>
             </div>
           ))}
         </div>
@@ -312,12 +405,21 @@ export default function CheckInFormSheet({ id, initial, justSaved = false }: { i
           </div>
           <div className="grid grid-cols-2 gap-4 bg-[#e6eed8] px-2 pt-2 pb-4">
             <SignaturePad label="Guest signature" value={form.guestSignature} onChange={(v) => set("guestSignature", v)} />
-            <SignaturePad label="Staff signature" value={form.staffSignature} onChange={(v) => set("staffSignature", v)} />
+            <SignaturePad label="Staff signature" disabled={locked("staffSignature")} value={form.staffSignature} onChange={(v) => set("staffSignature", v)} />
           </div>
         </div>
 
         <Image src="/images/forms/check-in-footer.jpg" alt="Thank you for choosing Kurunduwatta villa! Kurunduwatta No.01, Pitigala, Sri Lanka · www.kurunduwattavilla.com · 091-2291323 · reservations@kurunduwattavilla.com" width={2379} height={636} className="mt-10 h-auto w-full print:mt-5" />
       </div>
-    </div>
+
+      {guest && (
+        <div className="mx-auto mt-6 max-w-[860px]">
+          {error && <p role="alert" className="mb-3 text-sm text-amber-deep">{error}</p>}
+          <button type="submit" disabled={busy} className="w-full bg-amber px-10 py-4 text-sm uppercase tracking-[0.2em] text-forest hover:bg-amber-light disabled:opacity-40 sm:w-auto">
+            {busy ? "Sending…" : "Send"}
+          </button>
+        </div>
+      )}
+    </form>
   );
 }
