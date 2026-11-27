@@ -211,6 +211,21 @@ export async function listCheckIns(limit = 200): Promise<CheckInSummary[]> {
   );
 }
 
+// Booking reference -> its check-in form's id and the guest's dietary notes and requests
+// (for the reports: Reception's lists and the kitchen).
+export async function checkInNotesForBookings(references: string[]): Promise<Map<string, { id: number; dietary: string; specialRequests: string }>> {
+  const refs = references.filter(Boolean);
+  if (!refs.length) return new Map();
+  const db = await getDb();
+  const rows = await db.query<{ reference: string; id: number; dietary: string | null; specialRequests: string | null }>(
+    `SELECT DISTINCT ON (booking_reference) booking_reference AS reference, id, form->>'dietary' AS dietary,
+       form->>'specialRequests' AS "specialRequests"
+       FROM guest_checkins WHERE booking_reference = ANY($1::text[]) ORDER BY booking_reference, created_at DESC`,
+    [refs],
+  );
+  return new Map(rows.map((r) => [r.reference, { id: r.id, dietary: r.dietary ?? "", specialRequests: r.specialRequests ?? "" }]));
+}
+
 // Booking reference -> id of its check-in form, for the bookings that have one.
 export async function checkInsForBookings(references: string[]): Promise<Map<string, number>> {
   const refs = references.filter(Boolean);
