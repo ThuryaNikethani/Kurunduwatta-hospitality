@@ -5,9 +5,10 @@
 // Colours: the validated categorical palette, assigned to an entity in a fixed order and
 // never by rank. Text always uses the ink colours, never a series colour.
 
-export const seriesColors = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
+// No red or blue: green, amber, brown, pink, olive, purple, orange (checked for colour blindness)
+export const seriesColors = ["#1f8a4c", "#eda100", "#a0612a", "#e87ba4", "#9a9b1c", "#9b4fb5", "#e07b20"];
 export const ink = { primary: "#0b0b0b", secondary: "#52514e", muted: "#898781", grid: "#e1e0d9", axis: "#c3c2b7", surface: "#ffffff" };
-const blueTrack = "#cde2fb";
+const meterTrack = "#d3ead9";
 
 export const usd = (cents: number) => `USD ${Math.round(cents / 100).toLocaleString("en-US")}`;
 export const pct = (ratio: number) => `${Math.round(ratio * 100)}%`;
@@ -211,7 +212,7 @@ export function Meter({ value, max, label, display }: { value: number; max: numb
           {display}
         </span>
       </div>
-      <div className="mt-2 h-3 rounded-full" style={{ background: blueTrack }}>
+      <div className="mt-2 h-3 rounded-full" style={{ background: meterTrack }}>
         {share > 0 && <div className="h-3 rounded-full" style={{ width: `${share * 100}%`, background: seriesColors[0] }} />}
       </div>
     </div>
