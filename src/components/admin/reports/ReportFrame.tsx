@@ -1,0 +1,130 @@
+import Image from "next/image";
+import Link from "next/link";
+import Container from "@/components/ui/Container";
+import AdminNav from "@/components/admin/AdminNav";
+import PrintButton from "./PrintButton";
+
+// The page around every report: admin menu and controls on screen, and the report sheet
+// with the company letterhead (the same header as the guest check-in form) that prints.
+
+export function Letterhead({ title, period }: { title: string; period: string }) {
+  return (
+    <header>
+      <div className="flex items-start justify-between gap-3">
+        <Image src="/images/forms/athukorala-group.png" alt="Athukorala Group" width={274} height={275} className="h-auto w-[80px] shrink-0 sm:w-[120px]" />
+        <div className="pt-1 text-center sm:pt-2">
+          <p className="text-[15px] font-bold text-[#2e9a4c] sm:text-[21px]">ATHUKORALA GROUP (PVT) LTD</p>
+          <p className="mt-1 text-[13px] font-bold text-[#1d5c32] sm:text-[17px]">KURUNDUWATTA VILLA</p>
+          <p className="mt-1 text-[10px] text-[#444] sm:text-[11px]">Kurunduwatta No.01, Pitigala, Sri Lanka</p>
+          <h2 className="mt-1.5 text-[17px] font-bold uppercase text-[#2e9a4c] sm:text-[24px]">{title}</h2>
+          <p className="mt-0.5 text-[12px] font-semibold text-[#444] sm:text-[13px]">{period}</p>
+        </div>
+        <Image src="/images/forms/kurunduwatta-villa.png" alt="Kurunduwatta Villa - Tea garden hotel" width={277} height={275} className="h-auto w-[80px] shrink-0 sm:w-[120px]" />
+      </div>
+      <div className="mt-2 border-b border-[#2e9a4c]" />
+      <div className="mx-auto mt-2.5 w-[170px] border-b border-[#2e9a4c]" />
+    </header>
+  );
+}
+
+// A titled block inside the report, kept on one printed page where possible
+export function Section({ title, note, children, className = "" }: { title: string; note?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`border border-forest/10 bg-white p-5 print:break-inside-avoid ${className}`}>
+      <h3 className="text-base font-semibold text-[#1d5c32]">{title}</h3>
+      {note && <p className="mt-0.5 text-xs text-[#52514e]">{note}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+export function Table({ head, rows, empty = "Nothing to show.", align = [] }: { head: string[]; rows: React.ReactNode[][]; empty?: string; align?: ("left" | "right")[] }) {
+  if (!rows.length) return <p className="text-sm text-[#52514e]">{empty}</p>;
+  return (
+    <div className="overflow-x-auto print:overflow-visible">
+      <table className="w-full border-collapse text-[13px]">
+        <thead>
+          <tr className="border-b border-[#c3c2b7] text-left text-[11px] uppercase tracking-[0.08em] text-[#52514e]">
+            {head.map((h, i) => (
+              <th key={h} className={`px-2 py-2 font-semibold ${align[i] === "right" ? "text-right" : ""}`}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-b border-[#e1e0d9] align-top print:break-inside-avoid">
+              {r.map((c, j) => (
+                <td key={j} className={`px-2 py-2 ${align[j] === "right" ? "whitespace-nowrap text-right tabular-nums" : ""}`}>
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default function ReportFrame({
+  title,
+  period,
+  controls,
+  csvHref,
+  printedBy,
+  children,
+}: {
+  title: string;
+  period: string;
+  controls: React.ReactNode;
+  csvHref: string;
+  printedBy: string;
+  children: React.ReactNode;
+}) {
+  const printedAt = new Date().toLocaleString("en-GB", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
+  return (
+    <section className="min-h-svh bg-mist pt-32 pb-24">
+      <Container>
+        <h1 className="font-display text-5xl">{title}</h1>
+        <p className="mt-2 mb-8 text-sm text-muted">{period}</p>
+        <AdminNav />
+
+        <div className="mb-6 flex flex-wrap items-end gap-3 print:hidden">
+          <Link href="/admin/reports" className="border border-forest/20 px-4 py-2.5 text-xs uppercase tracking-[0.2em] text-muted hover:border-forest/50">
+            ← All reports
+          </Link>
+          {controls}
+          <span className="flex-1" />
+          <a href={csvHref} className="border border-forest/30 px-5 py-2.5 text-xs uppercase tracking-[0.2em] hover:border-forest">
+            Download CSV
+          </a>
+          <PrintButton />
+        </div>
+
+        <div className="print-area mx-auto max-w-[1000px] bg-white px-5 py-6 text-[#0b0b0b] shadow-sm sm:px-8 print:max-w-none print:p-0 print:shadow-none">
+          <Letterhead title={title} period={period} />
+          <div className="mt-6 space-y-5">{children}</div>
+          <p className="mt-8 border-t border-[#e1e0d9] pt-3 text-[11px] text-[#898781]">
+            Printed {printedAt} by {printedBy} · Kurunduwatta Villa booking system · Amounts in US dollars
+          </p>
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+// Date / month pickers: a plain GET form, so the chosen period is in the address and can be bookmarked
+export function PeriodForm({ children }: { children: React.ReactNode }) {
+  return (
+    <form method="get" className="flex flex-wrap items-end gap-3">
+      {children}
+      <button type="submit" className="bg-amber px-5 py-2.5 text-xs uppercase tracking-[0.2em] text-forest hover:bg-amber-light">
+        Show
+      </button>
+    </form>
+  );
+}
+
+export const fieldClass = "mt-1 block border border-forest/20 bg-white px-3 py-2 text-sm";
