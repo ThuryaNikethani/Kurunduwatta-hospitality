@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { readOrder } from "@/lib/payments";
+import { orderAlreadyPaid, readOrder } from "@/lib/payments";
+import { isFullPayment } from "@/lib/payments/types";
 import { getBooking } from "@/lib/reservations";
 import { site } from "@/lib/site";
 import { formatDate } from "@/components/booking/format";
@@ -9,13 +10,14 @@ import Button from "@/components/ui/Button";
 import LogoMark from "@/components/ui/LogoMark";
 import PayButton from "@/components/payment/PayButton";
 
-export const metadata: Metadata = { title: "Pay your advance", robots: { index: false } };
+export const metadata: Metadata = { title: "Pay online", robots: { index: false } };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const usd = (cents: number) => `USD ${(cents / 100).toFixed(2)}`;
 
 // Opened from the "Pay your advance" link in the booking email (or a link sent by the team).
+// A walk-in guest pays everything still due instead of the advance.
 export default async function PayAdvancePage({ searchParams }: Props) {
   const t = (await searchParams).t;
   const token = Array.isArray(t) ? t[0] : t;
@@ -24,15 +26,20 @@ export default async function PayAdvancePage({ searchParams }: Props) {
 
   const state = !order
     ? "expired"
-    : booking?.paymentStatus === "paid"
+    : booking && orderAlreadyPaid(order, booking)
       ? "paid"
       : booking?.status === "cancelled"
         ? "cancelled"
         : "due";
 
+  const full = isFullPayment(order);
   const copy = {
-    due: { eyebrow: "Secure your booking", title: "Pay your 50% advance", intro: "Pay by card on our secure payment page. The balance is settled on arrival." },
-    paid: { eyebrow: "Already paid", title: "Your advance is paid", intro: "Thank you! We have already received the advance for this booking." },
+    due: full
+      ? { eyebrow: "Pay for your stay", title: "Pay by card", intro: "Pay for your stay on our secure payment page." }
+      : { eyebrow: "Secure your booking", title: "Pay your 50% advance", intro: "Pay by card on our secure payment page. The balance is settled on arrival." },
+    paid: full
+      ? { eyebrow: "Already paid", title: "Your stay is paid", intro: "Thank you! We have already received this payment." }
+      : { eyebrow: "Already paid", title: "Your advance is paid", intro: "Thank you! We have already received the advance for this booking." },
     cancelled: { eyebrow: "Booking cancelled", title: "This booking was cancelled", intro: "Please contact us if you would still like to stay with us." },
     expired: { eyebrow: "Link expired", title: "This payment link has expired", intro: "Payment links are valid for 48 hours. Contact us and we'll send you a new one." },
   }[state];
@@ -51,8 +58,17 @@ export default async function PayAdvancePage({ searchParams }: Props) {
               <Row label="Stay" value={order.stayName} />
               <Row label="Dates" value={`${formatDate(order.checkIn)} → ${formatDate(order.checkOut)}`} />
               <Row label="Booking total" value={usd(order.totalCents)} />
-              <Row label="Advance (50%)" value={<strong>{usd(order.amountCents)}</strong>} />
-              <Row label="Balance on arrival" value={usd(order.totalCents - order.amountCents)} />
+              {full ? (
+                <>
+                  {order.amountCents < order.totalCents && <Row label="Already paid" value={usd(order.totalCents - order.amountCents)} />}
+                  <Row label="To pay now" value={<strong>{usd(order.amountCents)}</strong>} />
+                </>
+              ) : (
+                <>
+                  <Row label="Advance (50%)" value={<strong>{usd(order.amountCents)}</strong>} />
+                  <Row label="Balance on arrival" value={usd(order.totalCents - order.amountCents)} />
+                </>
+              )}
             </dl>
           </div>
         )}
