@@ -68,7 +68,7 @@ export function ColumnChart({
   const maxIndex = data.findIndex((d) => d.value === max && max > 0);
 
   return (
-    <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={title} className="h-auto w-full" style={{ fontFamily: "inherit" }}>
+    <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={title} className="h-auto max-h-[260px] w-full" style={{ fontFamily: "inherit" }}>
       {t.map((v) => (
         <g key={v}>
           <line x1={left} x2={W - right} y1={y(v)} y2={y(v)} stroke={v === 0 ? ink.axis : ink.grid} strokeWidth={1} />
