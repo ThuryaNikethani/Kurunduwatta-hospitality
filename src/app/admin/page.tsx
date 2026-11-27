@@ -200,6 +200,8 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                       holdExpired={b.holdExpired}
                       guestPhone={b.guestPhone}
                       guestEmail={b.guestEmail}
+                      walkIn={b.source === "walk-in"}
+                      paidInFull={b.paymentStatus === "paid" && b.advanceCents >= b.totalCents}
                     />
                     {b.status !== "cancelled" && b.source === "walk-in" && (
                       <Link
