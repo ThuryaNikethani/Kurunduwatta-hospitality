@@ -40,6 +40,8 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
   const [paid, setPaid] = useState<Paid>("full");
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [notes, setNotes] = useState("");
+  const [emailGuest, setEmailGuest] = useState(true);
+  const [emailResult, setEmailResult] = useState<{ emailed: string | null; emailError: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -103,10 +105,12 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
           paidInFull: paid === "full",
           advancePaid: paid === "advance",
           notes,
+          emailGuest,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
+      setEmailResult({ emailed: data.emailed ?? null, emailError: data.emailError ?? null });
       setSaved(data.reference);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : "Couldn't save. Please try again.");
@@ -142,6 +146,8 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
         <p className="mt-3 text-muted">
           {stay?.name} · {formatDate(today)} → {formatDate(addDays(today, nights))}. The room can no longer be booked on the website.
         </p>
+        {emailResult?.emailed && <p className="mt-3 text-sm text-leaf-deep">✓ Confirmation emailed to {emailResult.emailed}</p>}
+        {emailResult?.emailError && <p role="alert" className="mt-3 text-sm text-amber-deep">{emailResult.emailError}</p>}
         <p className="mt-8 text-sm">Now the guest&apos;s check-in form:</p>
         <div className="mt-3 flex flex-wrap justify-center gap-3 text-xs uppercase tracking-[0.2em]">
           <button
@@ -214,9 +220,17 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
         <Field label="Phone / WhatsApp">
           <input type="tel" value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} className={inputClass} />
         </Field>
-        <Field label="Email (optional)">
-          <input type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} className={inputClass} />
-        </Field>
+        <div>
+          <Field label="Email (optional)">
+            <input type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} className={inputClass} />
+          </Field>
+          {guestEmail.trim() && (
+            <label className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-xs text-muted">
+              <input type="checkbox" checked={emailGuest} onChange={(e) => setEmailGuest(e.target.checked)} className="h-3.5 w-3.5 accent-[#5f7d14]" />
+              Email the guest a booking confirmation
+            </label>
+          )}
+        </div>
         <Field label="Country (optional)">
           <input value={guestCountry} onChange={(e) => setGuestCountry(e.target.value)} className={inputClass} />
         </Field>
