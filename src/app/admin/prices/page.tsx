@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin-auth";
 import { getExperiences, getExtras, getOffers, getStays } from "@/lib/cms";
+import { experiences as ownExperiences, extras as ownExtras } from "@/data/placeholder";
 import { photoChoices, siteContentChanges } from "@/lib/content-store";
 import Container from "@/components/ui/Container";
 import AdminNav from "@/components/admin/AdminNav";
@@ -34,7 +35,15 @@ export default async function AdminPricesPage() {
         <PricesEditor
           stays={stays.map((s) => ({ slug: s.slug, name: s.name, rates: s.rates, tiers: s.occupancyRates?.map((t) => ({ label: `${t.label} (${t.guests} guests)`, rates: t.rates })) }))}
           offers={offers}
-          extras={extras.map((e) => ({ id: e.id, name: e.name, unit: e.unit, price: e.price, description: e.description }))}
+          extras={extras.map((e) => ({
+            id: e.id,
+            name: e.name,
+            unit: e.unit,
+            price: e.price,
+            description: e.description,
+            freeOnFullBoard: Boolean(e.freeOnFullBoard),
+            added: !ownExtras.some((x) => x.id === e.id),
+          }))}
           experiences={experiences.map((e) => ({
             slug: e.slug,
             title: e.title,
@@ -43,6 +52,10 @@ export default async function AdminPricesPage() {
             priceFrom: e.priceFrom,
             description: e.description,
             includes: e.includes,
+            summary: e.summary,
+            duration: e.duration,
+            image: e.image.src,
+            added: !ownExperiences.some((x) => x.slug === e.slug),
           }))}
           changes={changes}
           images={images}
