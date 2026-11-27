@@ -1,6 +1,20 @@
-// Guest check-in forms (server only): checks and saves the forms filled at Reception.
+// Guest check-in forms (server only): checks and saves the forms filled at Reception,
+// and the part a walk-in guest fills on their own phone through a secret link.
+import { randomBytes } from "node:crypto";
 import { getDb } from "./db";
-import { checkInMealPlans, emptyCheckIn, noWelcome, welcomeItems, type CheckInForm, type CheckInMealPlan, type WelcomeKey } from "./checkin-form";
+import { sriLankaToday } from "./booking";
+import { getBooking } from "./reservations";
+import {
+  checkInFromBooking,
+  checkInMealPlans,
+  emptyCheckIn,
+  guestFields,
+  noWelcome,
+  welcomeItems,
+  type CheckInForm,
+  type CheckInMealPlan,
+  type WelcomeKey,
+} from "./checkin-form";
 
 export type SavedCheckIn = {
   id: number;
@@ -9,7 +23,11 @@ export type SavedCheckIn = {
   updatedBy: string;
   createdAt: string;
   updatedAt: string;
+  guestToken: string | null; // the guest's link, while it can still be used
+  guestSubmittedAt: string | null;
 };
+
+export const GUEST_LINK_HOURS = 24;
 
 export class CheckInError extends Error {}
 
@@ -72,13 +90,16 @@ function validate(input: unknown): CheckInForm {
   return form;
 }
 
-type Row = { id: number; form: CheckInForm; createdBy: string; updatedBy: string; createdAt: string; updatedAt: string };
-const COLUMNS = `id, form, created_by AS "createdBy", updated_by AS "updatedBy", created_at::text AS "createdAt", updated_at::text AS "updatedAt"`;
+type Row = SavedCheckIn;
+const COLUMNS = `id, form, created_by AS "createdBy", updated_by AS "updatedBy", created_at::text AS "createdAt", updated_at::text AS "updatedAt",
+  CASE WHEN guest_token_expires > now() THEN guest_token END AS "guestToken", guest_submitted_at::text AS "guestSubmittedAt"`;
 // Older saved forms get any field added later
 const withDefaults = (row: Row): SavedCheckIn => ({ ...row, form: { ...emptyCheckIn(), ...row.form, welcome: { ...noWelcome(), ...row.form.welcome } } });
 
 // Saves a new form (id null) or updates a saved one. Returns its id.
-export async function saveCheckIn(id: number | null, input: unknown, staffName: string): Promise<number> {
+// loadedAt: when the staff member opened the form. If it changed since (e.g. the guest
+// sent their part from their phone), the save is refused so nothing is overwritten.
+export async function saveCheckIn(id: number | null, input: unknown, staffName: string, loadedAt?: string): Promise<number> {
   const form = validate(input);
   const db = await getDb();
   const values = [form.bookingReference, form.guestName, form.arrivalDate, JSON.stringify(form), staffName];
@@ -92,11 +113,81 @@ export async function saveCheckIn(id: number | null, input: unknown, staffName: 
   }
   const rows = await db.query<{ id: number }>(
     `UPDATE guest_checkins SET booking_reference = $1, guest_name = $2, arrival_date = $3, form = $4::text::jsonb,
-       updated_by = $5, updated_at = now() WHERE id = $6 RETURNING id`,
-    [...values, id],
+       updated_by = $5, updated_at = now() WHERE id = $6 AND ($7::text IS NULL OR updated_at::text = $7) RETURNING id`,
+    [...values, id, loadedAt ?? null],
   );
-  if (!rows.length) throw new CheckInError("This form was not found.");
+  if (!rows.length) {
+    const [exists] = await db.query(`SELECT 1 FROM guest_checkins WHERE id = $1`, [id]);
+    if (!exists) throw new CheckInError("This form was not found.");
+    throw new CheckInError("This form was changed since you opened it (perhaps the guest sent their part). Reload the page to see it, then save again.");
+  }
   return id;
+}
+
+const nowInSriLanka = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit", hour12: false });
+
+// A fresh link for a walk-in guest to fill their part on their own phone. Creates the
+// form from the booking if there isn't one yet. An earlier link stops working.
+export async function createGuestLink(bookingReference: string, staffName: string): Promise<number> {
+  const booking = await getBooking(bookingReference);
+  if (!booking || booking.kind !== "booking" || booking.source !== "walk-in") throw new CheckInError("Only walk-in guests fill this form.");
+  if (booking.status === "cancelled") throw new CheckInError("This booking is cancelled.");
+  const token = randomBytes(24).toString("base64url");
+  const expires = `now() + interval '${GUEST_LINK_HOURS} hours'`;
+  const db = await getDb();
+  return db.transaction(async (query) => {
+    const [existing] = await query<{ id: number }>(
+      `SELECT id FROM guest_checkins WHERE booking_reference = $1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+      [booking.reference],
+    );
+    if (existing) {
+      await query(`UPDATE guest_checkins SET guest_token = $2, guest_token_expires = ${expires}, guest_submitted_at = NULL WHERE id = $1`, [
+        existing.id,
+        token,
+      ]);
+      return existing.id;
+    }
+    const form = checkInFromBooking(booking, sriLankaToday(), nowInSriLanka());
+    const [row] = await query<{ id: number }>(
+      `INSERT INTO guest_checkins (booking_reference, guest_name, arrival_date, form, created_by, updated_by, guest_token, guest_token_expires)
+       VALUES ($1, $2, $3, $4::text::jsonb, $5, $5, $6, ${expires}) RETURNING id`,
+      [form.bookingReference, form.guestName, form.arrivalDate, JSON.stringify(form), staffName, token],
+    );
+    return row.id;
+  });
+}
+
+const validToken = (token: string) => /^[A-Za-z0-9_-]{32}$/.test(token);
+
+// The form a guest opens from their link, or null when the link is wrong, used or expired.
+export async function getGuestCheckIn(token: string): Promise<CheckInForm | null> {
+  if (!validToken(token)) return null;
+  const db = await getDb();
+  const [row] = await db.query<Row>(`SELECT ${COLUMNS} FROM guest_checkins WHERE guest_token = $1 AND guest_token_expires > now()`, [token]);
+  return row ? withDefaults(row).form : null;
+}
+
+// Saves what the guest filled in. Only the guest's own fields are taken; the link then stops working.
+export async function submitGuestCheckIn(token: string, input: unknown) {
+  const expired = "This link has expired or was already used. Please ask Reception for a new one.";
+  if (!validToken(token)) throw new CheckInError(expired);
+  if (!input || typeof input !== "object") throw new CheckInError("Invalid form.");
+  const given = input as Record<string, unknown>;
+  const db = await getDb();
+  await db.transaction(async (query) => {
+    const [row] = await query<Row>(`SELECT ${COLUMNS} FROM guest_checkins WHERE guest_token = $1 AND guest_token_expires > now() FOR UPDATE`, [token]);
+    if (!row) throw new CheckInError(expired);
+    const merged: Record<string, unknown> = { ...withDefaults(row).form };
+    for (const key of guestFields) merged[key] = given[key];
+    if (typeof merged.guestName !== "string" || !merged.guestName.trim()) throw new CheckInError("Please enter your name.");
+    if (!merged.guestSignature) throw new CheckInError("Please sign the form at the bottom.");
+    const form = validate(merged);
+    await query(
+      `UPDATE guest_checkins SET guest_name = $2, form = $3::text::jsonb, updated_by = 'Guest', updated_at = now(),
+         guest_submitted_at = now(), guest_token = NULL, guest_token_expires = NULL WHERE id = $1`,
+      [row.id, form.guestName, JSON.stringify(form)],
+    );
+  });
 }
 
 export async function getCheckIn(id: number): Promise<SavedCheckIn | null> {
