@@ -1,9 +1,11 @@
 // Shared payment types (safe to import in the browser).
 
-// Everything needed to take the 50% advance for one booking.
+// Everything needed to take a payment for one booking: the 50% advance, or for a
+// walk-in guest ("full") everything still to pay.
 export type PaymentOrder = {
   reference: string; // booking reference, e.g. KV-4X66HP
-  amountCents: number; // 50% advance, in cents
+  kind?: "advance" | "full"; // missing = advance (links made before walk-ins could pay)
+  amountCents: number; // amount to pay now, in cents
   currency: "USD";
   totalCents: number; // full booking total, for the receipt
   guestName: string;
@@ -15,6 +17,9 @@ export type PaymentOrder = {
 };
 
 export type PaymentStatus = "paid" | "failed" | "cancelled";
+
+// A walk-in guest pays the whole stay (or the rest of it), not a 50% advance.
+export const isFullPayment = (order: { kind?: string } | null | undefined) => order?.kind === "full";
 
 // Returned to the booking page so it can offer "Pay advance now".
 export type PaymentOffer = {
