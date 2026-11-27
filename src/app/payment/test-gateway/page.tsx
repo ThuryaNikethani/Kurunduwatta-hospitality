@@ -50,7 +50,7 @@ export default async function TestGatewayPage({ searchParams }: Props) {
                   <dd className="text-right">{order.guestName}</dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 border-t border-forest/10 pt-4">
-                  <dt className="font-medium">Amount (50% advance)</dt>
+                  <dt className="font-medium">Amount {order.kind === "full" ? "(full payment)" : "(50% advance)"}</dt>
                   <dd className="font-display text-3xl">{usd(order.amountCents)}</dd>
                 </div>
               </dl>
