@@ -135,6 +135,11 @@ CREATE TABLE IF NOT EXISTS guest_checkins (
   updated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS guest_checkins_booking_idx ON guest_checkins (booking_reference);
+-- A walk-in guest can fill their part on their own phone through a secret link (QR code).
+ALTER TABLE guest_checkins ADD COLUMN IF NOT EXISTS guest_token TEXT;
+ALTER TABLE guest_checkins ADD COLUMN IF NOT EXISTS guest_token_expires TIMESTAMPTZ;
+ALTER TABLE guest_checkins ADD COLUMN IF NOT EXISTS guest_submitted_at TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS guest_checkins_token_idx ON guest_checkins (guest_token);
 
 -- Prices and offers changed in /admin/prices. key: 'stays', 'offers', 'extras' or 'experiences'.
 -- A missing row means the defaults in src/data/placeholder.ts are used.
