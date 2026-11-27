@@ -6,8 +6,9 @@ import { sriLankaToday } from "@/lib/booking";
 import { mealPlanLabels } from "@/lib/pricing";
 import { TOTAL_ROOMS, dailyReport, isDate, paymentState, sourceLabels, type DailyReport } from "@/lib/reports";
 import { formatDate } from "@/components/booking/format";
-import ReportFrame, { PeriodForm, Section, Table, fieldClass } from "@/components/admin/reports/ReportFrame";
-import { ColumnChart, Meter, Stat, usd } from "@/components/admin/reports/charts";
+import ReportFrame, { CurrencyFields, PeriodForm, Section, Table, currencyQuery, fieldClass } from "@/components/admin/reports/ReportFrame";
+import { currencyFromParams, moneyFormatter } from "@/lib/currency";
+import { ColumnChart, Meter, Stat } from "@/components/admin/reports/charts";
 
 export const metadata: Metadata = { title: "Arrivals & departures", robots: { index: false } };
 
@@ -29,22 +30,26 @@ const guestCell = (r: Row) => (
 export default async function DailyReportPage({ searchParams }: Props) {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
-  const d = (await searchParams).date;
+  const params = await searchParams;
+  const d = params.date;
   const date = isDate(d) ? d : sriLankaToday();
-  const r = await dailyReport(date);
+  const [r, currency] = await Promise.all([dailyReport(date), currencyFromParams(params)]);
+  const usd = moneyFormatter(currency); // USD, or LKR at the chosen rate
 
   return (
     <ReportFrame
       title="Arrivals & departures"
       period={formatDate(date)}
       printedBy={admin.name}
-      csvHref={`/api/admin/reports/csv?report=today&date=${date}`}
+      csvHref={`/api/admin/reports/csv?report=today&date=${date}${currencyQuery(currency)}`}
+      currency={currency}
       controls={
         <PeriodForm>
           <label className="text-xs uppercase tracking-[0.15em] text-muted">
             Date
             <input type="date" name="date" defaultValue={date} className={fieldClass} />
           </label>
+          <CurrencyFields choice={currency} />
         </PeriodForm>
       }
     >
