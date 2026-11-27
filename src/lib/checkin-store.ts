@@ -168,13 +168,14 @@ export async function getGuestCheckIn(token: string): Promise<CheckInForm | null
 }
 
 // Saves what the guest filled in. Only the guest's own fields are taken; the link then stops working.
-export async function submitGuestCheckIn(token: string, input: unknown) {
+// Returns the booking reference, so the guest can be offered card payment.
+export async function submitGuestCheckIn(token: string, input: unknown): Promise<string> {
   const expired = "This link has expired or was already used. Please ask Reception for a new one.";
   if (!validToken(token)) throw new CheckInError(expired);
   if (!input || typeof input !== "object") throw new CheckInError("Invalid form.");
   const given = input as Record<string, unknown>;
   const db = await getDb();
-  await db.transaction(async (query) => {
+  return db.transaction(async (query) => {
     const [row] = await query<Row>(`SELECT ${COLUMNS} FROM guest_checkins WHERE guest_token = $1 AND guest_token_expires > now() FOR UPDATE`, [token]);
     if (!row) throw new CheckInError(expired);
     const merged: Record<string, unknown> = { ...withDefaults(row).form };
@@ -187,6 +188,7 @@ export async function submitGuestCheckIn(token: string, input: unknown) {
          guest_submitted_at = now(), guest_token = NULL, guest_token_expires = NULL WHERE id = $1`,
       [row.id, form.guestName, JSON.stringify(form)],
     );
+    return form.bookingReference;
   });
 }
 
