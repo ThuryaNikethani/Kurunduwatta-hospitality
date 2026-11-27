@@ -3,11 +3,12 @@ import Link from "next/link";
 import Container from "@/components/ui/Container";
 import AdminNav from "@/components/admin/AdminNav";
 import PrintButton from "./PrintButton";
+import { currencyNote, type CurrencyChoice } from "@/lib/currency";
 
 // The page around every report: admin menu and controls on screen, and the report sheet
 // with the company letterhead (the same header as the guest check-in form) that prints.
 
-export function Letterhead({ title, period }: { title: string; period: string }) {
+export function Letterhead({ title, period, note }: { title: string; period: string; note?: string }) {
   return (
     <header>
       <div className="flex items-start justify-between gap-3">
@@ -18,6 +19,7 @@ export function Letterhead({ title, period }: { title: string; period: string })
           <p className="mt-1 text-[10px] text-[#444] sm:text-[11px]">Kurunduwatta No.01, Pitigala, Sri Lanka</p>
           <h2 className="mt-1.5 text-[17px] font-bold uppercase text-[#2e9a4c] sm:text-[24px]">{title}</h2>
           <p className="mt-0.5 text-[12px] font-semibold text-[#444] sm:text-[13px]">{period}</p>
+          {note && <p className="mt-0.5 text-[10px] text-[#52514e] sm:text-[11px]">{note}</p>}
         </div>
         <Image src="/images/forms/kurunduwatta-villa.png" alt="Kurunduwatta Villa - Tea garden hotel" width={277} height={275} className="h-auto w-[80px] shrink-0 sm:w-[120px]" />
       </div>
@@ -74,6 +76,7 @@ export default function ReportFrame({
   controls,
   csvHref,
   printedBy,
+  currency,
   children,
 }: {
   title: string;
@@ -81,6 +84,7 @@ export default function ReportFrame({
   controls: React.ReactNode;
   csvHref: string;
   printedBy: string;
+  currency?: CurrencyChoice; // reports with amounts: shown in USD or LKR
   children: React.ReactNode;
 }) {
   const printedAt = new Date().toLocaleString("en-GB", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
@@ -104,10 +108,10 @@ export default function ReportFrame({
         </div>
 
         <div className="print-area mx-auto max-w-[1000px] bg-white px-5 py-6 text-[#0b0b0b] shadow-sm sm:px-8 print:max-w-none print:p-0 print:shadow-none">
-          <Letterhead title={title} period={period} />
+          <Letterhead title={title} period={period} note={currency?.currency === "LKR" ? currencyNote(currency) : undefined} />
           <div className="mt-6 space-y-5">{children}</div>
           <p className="mt-8 border-t border-[#e1e0d9] pt-3 text-[11px] text-[#898781]">
-            Printed {printedAt} by {printedBy} · Kurunduwatta Villa booking system · Amounts in US dollars
+            Printed {printedAt} by {printedBy} · Kurunduwatta Villa booking system{currency ? ` · ${currencyNote(currency)}` : ""}
           </p>
         </div>
       </Container>
@@ -128,3 +132,35 @@ export function PeriodForm({ children }: { children: React.ReactNode }) {
 }
 
 export const fieldClass = "mt-1 block border border-forest/20 bg-white px-3 py-2 text-sm";
+
+// Currency for a report: US dollars, or rupees at the day's rate (staff can type another rate)
+export function CurrencyFields({ choice }: { choice: CurrencyChoice }) {
+  return (
+    <>
+      <label className="text-xs uppercase tracking-[0.15em] text-muted">
+        Currency
+        <select name="currency" defaultValue={choice.currency === "LKR" || choice.missingRate ? "LKR" : "USD"} className={fieldClass}>
+          <option value="USD">USD</option>
+          <option value="LKR">LKR (Sri Lankan rupees)</option>
+        </select>
+      </label>
+      <label className="text-xs uppercase tracking-[0.15em] text-muted">
+        LKR for USD 1
+        <input
+          type="number"
+          name="rate"
+          min={50}
+          max={5000}
+          step="0.01"
+          defaultValue={choice.rate ? choice.rate.toFixed(2) : ""}
+          placeholder="e.g. 300.00"
+          className={`${fieldClass} w-32`}
+        />
+        <span className="mt-1 block normal-case tracking-normal">{choice.live ? `Today: ${choice.live.rate.toFixed(2)}` : "Today's rate unavailable - type one"}</span>
+      </label>
+    </>
+  );
+}
+
+// Adds the currency to a CSV download link
+export const currencyQuery = (choice: CurrencyChoice) => (choice.currency === "LKR" ? `&currency=LKR&rate=${choice.rate.toFixed(2)}` : "");
