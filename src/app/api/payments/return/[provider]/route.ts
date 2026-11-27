@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { paymentOfferForBooking, recordSuccessfulPayment, signResult, siteOrigin } from "@/lib/payments";
+import { orderAlreadyPaid, paymentOfferForBooking, recordSuccessfulPayment, signResult, siteOrigin } from "@/lib/payments";
 import { getPaymentProvider } from "@/lib/payments/providers";
 import { getBooking } from "@/lib/reservations";
 
@@ -25,7 +25,7 @@ async function handleReturn(request: Request, { params }: Props) {
 
   const { order, status } = result;
   // The guest may reload this page: record the payment only once.
-  if (status === "paid" && booking.paymentStatus !== "paid") {
+  if (status === "paid" && !orderAlreadyPaid(order, booking)) {
     await recordSuccessfulPayment(order, provider.label, result.reference).catch((error) =>
       console.error("Payment emails failed", error),
     );
@@ -33,6 +33,7 @@ async function handleReturn(request: Request, { params }: Props) {
 
   const signed = signResult({
     reference: order.reference,
+    kind: order.kind,
     status,
     amountCents: order.amountCents,
     currency: order.currency,
