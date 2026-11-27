@@ -147,6 +147,9 @@ input[type="date"]::-webkit-date-and-time-value {
     background: none !important;
     border: 0 !important;
     transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    opacity: 1 !important; /* even while a page fade-in is still running */
   }
 
   .print-area {
