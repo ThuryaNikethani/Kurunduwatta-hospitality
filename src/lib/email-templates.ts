@@ -329,6 +329,43 @@ export function bookingConfirmedToGuest(b: BookingStatusEmailData): Omit<EmailMe
   };
 }
 
+// Sent when Reception books a walk-in guest (arrived without a booking). A walk-in pays the
+// whole stay, so the payment line says what is paid and what is still due.
+export function walkInConfirmedToGuest(b: BookingStatusEmailData & { amountDueCents: number }): Omit<EmailMessage, "to"> {
+  const first = b.guestName.trim().split(/\s+/)[0] || "there";
+  const paid = b.totalCents - b.amountDueCents;
+  const payment =
+    b.amountDueCents <= 0
+      ? "Paid in full, thank you"
+      : paid > 0
+        ? `${usd(paid)} received, ${usd(b.amountDueCents)} still to pay`
+        : `${usd(b.amountDueCents)} still to pay (by card below, or at Reception)`;
+  return {
+    subject: `Your stay ${b.reference} is confirmed | ${site.name}`,
+    replyTo: site.bookingEmail,
+    ...compose(
+      `Welcome to ${site.name}, ${first}!`,
+      "Your room is booked and your stay is confirmed. Here are your booking details.",
+      [
+        ["Reference", b.reference],
+        ["Room / villa", b.stayName],
+        ["Check-in", b.checkIn],
+        ["Check-out", `${b.checkOut}, by ${site.checkOut}`],
+        ["Nights", nightsOf(b.checkIn, b.checkOut)],
+        ["Guests", `${b.adults} adult(s)${b.children ? `, ${b.children} child(ren)` : ""}`],
+        ["Meal plan", mealPlanLabels[b.mealPlan] ?? b.mealPlan],
+        ["Total", usd(b.totalCents)],
+        ["Payment", payment],
+        ["Free for you", "A visit to the Athukorala Tea Factory with tea tasting. Ask at Reception."],
+      ],
+      `Need anything during your stay? Call or WhatsApp ${site.phone}, or ask at Reception.`,
+      b.amountDueCents > 0 && b.payUrl
+        ? { label: `Pay ${usd(b.amountDueCents)} by card`, url: b.payUrl, note: "This secure link is valid for 48 hours. You can also pay at Reception." }
+        : undefined,
+    ),
+  };
+}
+
 export function bookingCancelledToGuest(b: BookingStatusEmailData): Omit<EmailMessage, "to"> {
   const first = b.guestName.trim().split(/\s+/)[0] || "there";
   return {
