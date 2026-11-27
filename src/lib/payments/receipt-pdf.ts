@@ -24,7 +24,8 @@ export async function buildReceiptPdf(receipt: PaymentReceipt): Promise<Uint8Arr
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Payment receipt ${order.reference}`);
   pdf.setAuthor(site.name);
-  pdf.setSubject("Advance payment receipt");
+  const full = order.kind === "full";
+  pdf.setSubject(full ? "Payment receipt" : "Advance payment receipt");
 
   const page = pdf.addPage([595.28, 841.89]); // A4
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
@@ -114,11 +115,11 @@ export async function buildReceiptPdf(receipt: PaymentReceipt): Promise<Uint8Arr
   // Advance paid highlight
   y -= 34;
   page.drawRectangle({ x: M, y: y - 14, width: W - 2 * M, height: 34, color: MIST });
-  text("Advance paid (50%)", M + 12, y, 12, bold);
+  text(full ? "Paid" : "Advance paid (50%)", M + 12, y, 12, bold);
   right(usd(order.amountCents), W - M - 12, y, 14, bold);
   y -= 34;
-  text("Balance due on arrival", M, y, 10, regular, MUTED);
-  right(usd(order.totalCents - order.amountCents), W - M, y, 10);
+  text(full ? "Still to pay" : "Balance due on arrival", M, y, 10, regular, MUTED);
+  right(full ? usd(0) : usd(order.totalCents - order.amountCents), W - M, y, 10);
   y -= 12;
   rule(y);
 
@@ -132,8 +133,12 @@ export async function buildReceiptPdf(receipt: PaymentReceipt): Promise<Uint8Arr
   y -= 80;
   text("Notes", M, y, 10, bold);
   const notes = [
-    "A 50% advance payment confirms the reservation. The remaining balance is settled on arrival / check-in.",
-    "Once a booking is confirmed, it cannot be cancelled. Advance payments are subject to the property's booking terms.",
+    ...(full
+      ? ["Your stay is paid in full."]
+      : [
+          "A 50% advance payment confirms the reservation. The remaining balance is settled on arrival / check-in.",
+          "Once a booking is confirmed, it cannot be cancelled. Advance payments are subject to the property's booking terms.",
+        ]),
     `Check-in from ${site.checkIn}. Check-out at ${site.checkOut}.`,
   ];
   for (const note of notes) {
