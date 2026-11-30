@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { mealPlans, type MealPlan, type Stay } from "@/lib/types";
+import { mealPlans, type Experience, type Extra, type MealPlan, type Stay } from "@/lib/types";
 import { calculateQuote, formatPrice, mealPlanLabels, ratesFor } from "@/lib/pricing";
 import { ErrorMessage, Field, inputClass } from "@/components/booking/fields";
+import { Option, Stepper } from "@/components/booking/StepExtras";
 import { addDays, formatDate } from "@/components/booking/format";
 
 type Room = { staySlug: string; available: boolean; reason: string | null };
@@ -24,7 +25,7 @@ const paidOptions: { value: Paid; label: string }[] = [
 
 // Staff form for a guest who arrives without a booking: shows which rooms are free
 // from tonight, takes the guest's details and payment, then opens the check-in form.
-export default function WalkInForm({ stays, today }: { stays: Stay[]; today: string }) {
+export default function WalkInForm({ stays, extras, experiences, today }: { stays: Stay[]; extras: Extra[]; experiences: Experience[]; today: string }) {
   const [nights, setNights] = useState(1);
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
@@ -32,6 +33,9 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
   const [checking, setChecking] = useState(false);
   const [staySlug, setStaySlug] = useState("");
   const [mealPlan, setMealPlan] = useState<MealPlan>("BB");
+  const [extraIds, setExtraIds] = useState<string[]>([]);
+  const [experienceSlugs, setExperienceSlugs] = useState<string[]>([]);
+  const [experienceUnits, setExperienceUnits] = useState<Record<string, number>>({});
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
@@ -75,7 +79,20 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
   }, [nights, guests, validNights]);
 
   const stay = stays.find((s) => s.slug === staySlug) ?? null;
-  const websitePrice = stay && validNights ? calculateQuote({ stay, nights, guests, mealPlan, extras: [], experiences: [] }).total : null;
+  const toggle = (list: string[], item: string) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+  const quote =
+    stay && validNights
+      ? calculateQuote({
+          stay,
+          nights,
+          guests,
+          mealPlan,
+          extras: extras.filter((e) => extraIds.includes(e.id)),
+          experiences: experiences.filter((e) => experienceSlugs.includes(e.slug)),
+          experienceUnits,
+        })
+      : null;
+  const websitePrice = quote ? quote.total : null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -96,6 +113,9 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
           adults,
           children,
           mealPlan,
+          extraIds,
+          experienceSlugs,
+          experienceUnits,
           guestName,
           guestPhone,
           guestEmail,
@@ -244,6 +264,55 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
             ))}
           </select>
         </Field>
+        <fieldset className="sm:col-span-2">
+          <legend className="eyebrow">Activities (optional)</legend>
+          <p className="mt-1 text-xs text-muted">The same activities guests can book on the website. Priced for {guests} guest{guests === 1 ? "" : "s"}, or per kayak, boat ride or bike.</p>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {experiences.map((experience) => {
+              const checked = experienceSlugs.includes(experience.slug);
+              return (
+                <Option
+                  key={experience.slug}
+                  checked={checked}
+                  onChange={() => setExperienceSlugs((s) => toggle(s, experience.slug))}
+                  title={experience.title}
+                  description={experience.duration}
+                  price={`${formatPrice(experience.priceFrom)} per ${experience.perUnit ?? "person"}`}
+                >
+                  {experience.perUnit && checked && (
+                    <span className="mt-3 flex items-center gap-3 text-sm" onClick={(e) => e.preventDefault()}>
+                      <span className="text-muted">How many {experience.perUnit}s?</span>
+                      <Stepper
+                        value={experienceUnits[experience.slug] ?? 1}
+                        label={`Number of ${experience.perUnit}s`}
+                        onChange={(n) => setExperienceUnits((u) => ({ ...u, [experience.slug]: n }))}
+                      />
+                    </span>
+                  )}
+                </Option>
+              );
+            })}
+          </div>
+        </fieldset>
+        <fieldset className="sm:col-span-2">
+          <legend className="eyebrow">Extras (optional)</legend>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {extras.map((extra) => (
+              <Option
+                key={extra.id}
+                checked={extraIds.includes(extra.id)}
+                onChange={() => setExtraIds((ids) => toggle(ids, extra.id))}
+                title={extra.name}
+                description={extra.description}
+                price={
+                  extra.freeOnFullBoard && mealPlan === "FB"
+                    ? "Free with Full Board"
+                    : `${formatPrice(extra.price)} ${extra.unit === "person-night" ? "per person / night" : "per stay"}`
+                }
+              />
+            ))}
+          </div>
+        </fieldset>
         <Field label="Total (USD)">
           <input
             type="number"
@@ -255,6 +324,11 @@ export default function WalkInForm({ stays, today }: { stays: Stay[]; today: str
             className={`${inputClass} placeholder:text-muted/60`}
           />
           <span className="mt-1 block text-xs text-muted">Leave empty to use the website price incl. service charge.</span>
+          {quote && quote.lines.length > 0 && (
+            <span className="mt-1 block text-xs text-muted">
+              Includes {quote.lines.map((l) => `${l.label} (${formatPrice(l.amount)})`).join(", ")}
+            </span>
+          )}
         </Field>
         <fieldset className="sm:col-span-2">
           <legend className="eyebrow">Payment</legend>
