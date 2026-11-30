@@ -50,6 +50,7 @@ export default function FolioDesk({
   url,
   qrSvg,
   lkrRate,
+  serviceRate,
 }: {
   booking: BookingInfo;
   stayName: string;
@@ -60,6 +61,7 @@ export default function FolioDesk({
   url: string | null;
   qrSvg: string | null;
   lkrRate: number | null;
+  serviceRate: number; // % on orders, 0 = none
 }) {
   const router = useRouter();
   const closed = Boolean(folio?.closedAt);
@@ -89,7 +91,7 @@ export default function FolioDesk({
     return () => clearInterval(timer);
   }, [closed, router]);
 
-  const bill = billFor(booking, orders);
+  const bill = billFor(booking, orders, serviceRate);
   const rateNumber = Number(rate);
   const lkrOk = Number.isFinite(rateNumber) && rateNumber > 50 && rateNumber < 5000;
   const m: Money = currency === "LKR" && lkrOk ? { currency: "LKR", rate: rateNumber } : { currency: "USD", rate: 1 };
