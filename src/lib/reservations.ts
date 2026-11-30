@@ -232,6 +232,10 @@ export type ManualBookingInput = {
   advancePaid: boolean;
   paidInFull?: boolean; // walk-in guests often pay the whole stay at Reception
   notes: string;
+  // Activities and extras, chosen the same way as on the website (walk-in guests)
+  extraIds?: string[];
+  experienceSlugs?: string[];
+  experienceUnits?: Record<string, number>;
 };
 
 export type BlockInput = { staySlug: string; checkIn: string; checkOut: string; reason: string };
@@ -271,9 +275,23 @@ export async function createManualBooking(input: ManualBookingInput) {
   if (!paymentMethods.includes(input.paymentMethod)) throw new BookingError("Please choose a payment method.");
 
   const mealPlan = validMealPlan(input.mealPlan);
-  const total =
-    input.total ??
-    calculateQuote({ stay, nights: countNights(input.checkIn, input.checkOut), guests: input.adults + children, mealPlan, extras: [], experiences: [] }).total;
+  const strings = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : []);
+  const extraIds = strings(input.extraIds);
+  const experienceSlugs = strings(input.experienceSlugs);
+  const units = input.experienceUnits && typeof input.experienceUnits === "object" ? input.experienceUnits : {};
+  const [allExtras, allExperiences] = extraIds.length || experienceSlugs.length ? await Promise.all([getExtras(), getExperiences()]) : [[], []];
+  const chosenExtras = allExtras.filter((e) => extraIds.includes(e.id));
+  const chosenExperiences = allExperiences.filter((e) => experienceSlugs.includes(e.slug));
+  const quote = calculateQuote({
+    stay,
+    nights: countNights(input.checkIn, input.checkOut),
+    guests: input.adults + children,
+    mealPlan,
+    extras: chosenExtras,
+    experiences: chosenExperiences,
+    experienceUnits: units,
+  });
+  const total = input.total ?? quote.total;
   const totalCents = Math.round(total * 100);
   const reference = newReference();
 
@@ -291,8 +309,8 @@ export async function createManualBooking(input: ManualBookingInput) {
       guestCountry: input.guestCountry.trim(),
       arrivalTime: "",
       requests: "",
-      extras: [],
-      experiences: [],
+      extras: chosenExtras.map((e) => e.name),
+      experiences: quote.lines.filter((l) => chosenExperiences.some((e) => l.label.startsWith(e.title))).map((l) => l.label),
       offer: null,
       paymentMethod: input.paymentMethod,
       totalCents,
