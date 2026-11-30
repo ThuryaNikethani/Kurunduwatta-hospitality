@@ -27,6 +27,11 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // Reception scans a guest's QR code with the camera on this page only (the last match wins)
+      {
+        source: "/admin/pos/guests",
+        headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }],
+      },
     ];
   },
   experimental: {
