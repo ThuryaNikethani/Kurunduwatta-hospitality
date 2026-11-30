@@ -32,14 +32,22 @@ export type FolioOrder = {
   guestNotified: string;
 };
 
-// What the guest owes: the room (less what was paid before check-in) plus accepted orders
+// What the guest owes: the room (less what was paid before check-in) plus accepted orders,
+// plus the service charge on those orders when it is switched on.
 export type Bill = {
   roomCents: number;
   roomPaidCents: number;
   ordersCents: number; // accepted and done orders
+  serviceRate: number; // % on orders, 0 = no service charge
+  serviceCents: number;
   waitingCents: number; // orders not accepted yet (not on the bill)
   dueCents: number;
 };
+
+// Staff choose whether orders carry a service charge, and how much
+export type PosSettings = { serviceCharge: boolean; serviceRate: number };
+export const defaultPosSettings: PosSettings = { serviceCharge: false, serviceRate: 10 };
+export const MAX_SERVICE_RATE = 25;
 
 export const MAX_QTY = 20;
 export const MAX_LINES = 30;
@@ -47,12 +55,25 @@ export const MAX_LINES = 30;
 // Orders on the bill
 export const onBill = (o: Pick<FolioOrder, "status">) => o.status === "accepted" || o.status === "done";
 
-export function billFor(booking: { totalCents: number; advanceCents: number; paymentStatus: string }, orders: FolioOrder[]): Bill {
+// serviceRate: % added to the orders (0 = none)
+export function billFor(booking: { totalCents: number; advanceCents: number; paymentStatus: string }, orders: FolioOrder[], serviceRate = 0): Bill {
   const roomPaidCents = booking.paymentStatus === "paid" ? Math.min(booking.advanceCents, booking.totalCents) : 0;
   const ordersCents = orders.filter(onBill).reduce((n, o) => n + o.totalCents, 0);
+  const serviceCents = serviceRate > 0 ? Math.round((ordersCents * serviceRate) / 100) : 0;
   const waitingCents = orders.filter((o) => o.status === "new").reduce((n, o) => n + o.totalCents, 0);
-  return { roomCents: booking.totalCents, roomPaidCents, ordersCents, waitingCents, dueCents: booking.totalCents - roomPaidCents + ordersCents };
+  return {
+    roomCents: booking.totalCents,
+    roomPaidCents,
+    ordersCents,
+    serviceRate,
+    serviceCents,
+    waitingCents,
+    dueCents: booking.totalCents - roomPaidCents + ordersCents + serviceCents,
+  };
 }
+
+// "10" or "12.5"
+export const percent = (rate: number) => `${Number(rate.toFixed(2))}%`;
 
 export type Money = { currency: "USD" | "LKR"; rate: number };
 
@@ -71,6 +92,7 @@ export function billRows(stayName: string, orders: FolioOrder[], bill: Bill) {
   for (const o of orders.filter(onBill)) {
     for (const l of o.lines) rows.push({ label: `Order #${o.id}: ${lineLabel(l)}`, cents: l.unitCents * l.qty });
   }
+  if (bill.serviceCents) rows.push({ label: `Service charge ${percent(bill.serviceRate)} on orders`, cents: bill.serviceCents });
   return rows;
 }
 
