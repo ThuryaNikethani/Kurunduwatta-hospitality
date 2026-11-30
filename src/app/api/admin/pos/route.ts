@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/admin-auth";
-import { FolioError, boardOrders, closeFolio, getFolio, openFolio, placeOrder, updateOrder, type OrderAction } from "@/lib/folio";
+import { FolioError, boardOrders, closeFolio, getFolio, openFolio, placeOrder, savePosSettings, updateOrder, type OrderAction } from "@/lib/folio";
 import { emailBill, emailOrderUpdate, paidNote } from "@/lib/folio-mail";
 import { siteOrigin } from "@/lib/payments";
 import { logActivity } from "@/lib/staff";
@@ -22,6 +22,8 @@ type Body = {
   currency?: string;
   rate?: number;
   emailGuest?: boolean;
+  serviceCharge?: boolean;
+  serviceRate?: number;
 };
 
 // POST /api/admin/pos
@@ -30,6 +32,7 @@ type Body = {
 //   open     - open a guest's bill and make their QR code
 //   checkout - the guest pays and the bill closes
 //   email-bill
+//   settings - service charge on orders (on/off and %)
 export async function POST(request: Request) {
   const admin = await getAdmin();
   if (!admin) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
@@ -78,6 +81,11 @@ export async function POST(request: Request) {
         const email = await emailBill(reference, paidNote(folio.paidMethod, folio.paidCents, folio.paidCurrency, folio.paidRate));
         if (!email.emailed) return NextResponse.json({ error: email.emailError ?? "This guest has no email address." }, { status: 400 });
         return NextResponse.json(email);
+      }
+      case "settings": {
+        const settings = await savePosSettings(body, admin.name);
+        await logActivity(admin.name, "Changed the service charge on orders", "pos", settings.serviceCharge ? `${settings.serviceRate}%` : "off");
+        return NextResponse.json({ settings });
       }
       default:
         return NextResponse.json({ error: "Invalid request." }, { status: 400 });
