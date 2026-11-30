@@ -25,6 +25,8 @@ export const inbox = {
   bookings: () => process.env.BOOKING_EMAIL_TO || site.bookingEmail,
   enquiries: () => process.env.ENQUIRY_EMAIL_TO || site.bookingEmail,
   feedback: () => process.env.FEEDBACK_EMAIL_TO || site.email,
+  // New guest orders from their room bill QR code (falls back to the bookings inbox)
+  orders: () => process.env.ORDERS_EMAIL_TO || process.env.BOOKING_EMAIL_TO || site.bookingEmail,
 };
 
 export function emailConfigured() {
