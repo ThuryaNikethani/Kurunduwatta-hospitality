@@ -8,7 +8,7 @@ import { sriLankaToday } from "./booking";
 import { getBooking, type BookingRow } from "./reservations";
 import { getStay } from "./cms";
 import { posCatalog } from "./pos-catalog";
-import { MAX_LINES, MAX_QTY, billFor, type Bill, type FolioOrder, type OrderLine, type PosItem } from "./pos";
+import { MAX_LINES, MAX_QTY, MAX_SERVICE_RATE, billFor, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
 
 export class FolioError extends Error {}
 
@@ -23,11 +23,13 @@ export type Folio = {
   paidMethod: string;
   paidCurrency: string;
   paidRate: number | null;
+  serviceRate: number | null; // % used at check-out (null = none)
 };
 
 const FOLIO = `booking_reference AS "bookingReference", token, created_by AS "createdBy", created_at::text AS "createdAt",
   closed_at::text AS "closedAt", closed_by AS "closedBy", paid_cents AS "paidCents", paid_method AS "paidMethod",
-  paid_currency AS "paidCurrency", paid_rate::float8 AS "paidRate"`;
+  paid_currency AS "paidCurrency", paid_rate::float8 AS "paidRate",
+  service_rate::float8 AS "serviceRate"`;
 
 // p: table prefix, e.g. "o." when joined with bookings
 const orderColumns = (p = "") => `${p}id AS id, ${p}booking_reference AS "bookingReference", ${p}source AS source, ${p}status AS status,
@@ -35,6 +37,57 @@ const orderColumns = (p = "") => `${p}id AS id, ${p}booking_reference AS "bookin
   ${p}accepted_by AS "acceptedBy", ${p}accepted_at::text AS "acceptedAt", ${p}done_at::text AS "doneAt", ${p}cancelled_at::text AS "cancelledAt",
   ${p}cancel_reason AS "cancelReason", ${p}guest_notified AS "guestNotified"`;
 const ORDER = orderColumns();
+
+// ---------- Service charge on orders (a setting staff can change) ----------
+
+const SETTINGS_KEY = "pos-settings";
+
+export async function getPosSettings(): Promise<PosSettings> {
+  const db = await getDb();
+  const [row] = await db.query<{ value: Partial<PosSettings> }>("SELECT value FROM site_content WHERE key = $1", [SETTINGS_KEY]);
+  const v = row?.value ?? {};
+  const rate = Number(v.serviceRate);
+  return {
+    serviceCharge: v.serviceCharge === true,
+    serviceRate: Number.isFinite(rate) && rate > 0 && rate <= MAX_SERVICE_RATE ? rate : defaultPosSettings.serviceRate,
+  };
+}
+
+export async function savePosSettings(input: { serviceCharge?: unknown; serviceRate?: unknown }, staffName: string): Promise<PosSettings> {
+  const rate = Math.round(Number(input.serviceRate) * 100) / 100;
+  if (!Number.isFinite(rate) || rate <= 0 || rate > MAX_SERVICE_RATE) throw new FolioError(`Please enter a service charge from 0.01% to ${MAX_SERVICE_RATE}%.`);
+  const value: PosSettings = { serviceCharge: input.serviceCharge === true, serviceRate: rate };
+  const db = await getDb();
+  await db.query(
+    `INSERT INTO site_content (key, value, updated_by, updated_at) VALUES ($1, $2::text::jsonb, $3, now())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+    [SETTINGS_KEY, JSON.stringify(value), staffName],
+  );
+  return value;
+}
+
+// Who last changed the service charge setting
+export async function posSettingsChange() {
+  const db = await getDb();
+  const [row] = await db.query<{ updatedBy: string; updatedAt: string }>(
+    `SELECT updated_by AS "updatedBy", updated_at::text AS "updatedAt" FROM site_content WHERE key = $1`,
+    [SETTINGS_KEY],
+  );
+  return row ?? null;
+}
+
+// The service charge % for a bill: what was used at check-out for a closed bill,
+// otherwise today's setting (0 when switched off).
+export function serviceRateFor(folio: Pick<Folio, "closedAt" | "serviceRate"> | null, settings: PosSettings) {
+  if (folio?.closedAt) return folio.serviceRate ?? 0;
+  return settings.serviceCharge ? settings.serviceRate : 0;
+}
+
+// A guest's bill with the right service charge
+export async function billForBooking(booking: BookingRow, orders: FolioOrder[], folio?: Folio | null): Promise<Bill> {
+  const f = folio === undefined ? await getFolio(booking.reference) : folio;
+  return billFor(booking, orders, serviceRateFor(f, await getPosSettings()));
+}
 
 const validToken = (token: string) => /^[A-Za-z0-9_-]{32}$/.test(token);
 
@@ -181,7 +234,9 @@ export async function closeFolio(reference: string, input: { method: string; cur
   if (currency === "LKR" && !(input.rate && input.rate > 50 && input.rate < 5000)) throw new FolioError("Please enter the LKR rate used.");
   const orders = await ordersFor(reference);
   if (orders.some((o) => o.status === "new")) throw new FolioError("Some orders are still waiting. Accept or cancel them first.");
-  const bill = billFor(booking, orders);
+  const settings = await getPosSettings();
+  const serviceRate = settings.serviceCharge ? settings.serviceRate : 0;
+  const bill = billFor(booking, orders, serviceRate);
 
   const db = await getDb();
   const token = randomBytes(24).toString("base64url");
@@ -192,9 +247,10 @@ export async function closeFolio(reference: string, input: { method: string; cur
     staffName,
   ]);
   const [closed] = await db.query<Folio>(
-    `UPDATE guest_folios SET closed_at = now(), closed_by = $2, paid_cents = $3, paid_method = $4, paid_currency = $5, paid_rate = $6
+    `UPDATE guest_folios SET closed_at = now(), closed_by = $2, paid_cents = $3, paid_method = $4, paid_currency = $5, paid_rate = $6,
+            service_rate = $7
        WHERE booking_reference = $1 AND closed_at IS NULL RETURNING ${FOLIO}`,
-    [reference, staffName, bill.dueCents, input.method, currency, currency === "LKR" ? input.rate : null],
+    [reference, staffName, bill.dueCents, input.method, currency, currency === "LKR" ? input.rate : null, serviceRate || null],
   );
   if (!closed) throw new FolioError("This guest has already checked out.");
   return { folio: closed, bill };
@@ -213,6 +269,7 @@ export async function inHouseGuests(): Promise<InHouse[]> {
       ORDER BY b.stay_slug, b.check_in`,
     [today],
   );
+  const settings = await getPosSettings();
   return Promise.all(
     refs.map(async ({ reference }) => {
       const [booking, folio, orders] = await Promise.all([getBooking(reference), getFolio(reference), ordersFor(reference)]);
@@ -220,7 +277,7 @@ export async function inHouseGuests(): Promise<InHouse[]> {
         booking: booking!,
         stayName: (await getStay(booking!.staySlug))?.name ?? booking!.staySlug,
         folio,
-        bill: billFor(booking!, orders),
+        bill: billFor(booking!, orders, serviceRateFor(folio, settings)),
         waiting: orders.filter((o) => o.status === "new").length,
       };
     }),
