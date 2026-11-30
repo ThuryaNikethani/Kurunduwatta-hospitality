@@ -2,8 +2,8 @@
 import { getStay } from "./cms";
 import { inbox, sendEmail } from "./email";
 import { billToGuest, newOrderToHotel, orderAcceptedToGuest, orderCancelledToGuest, type OrderEmailData } from "./email-templates";
-import { getFolio, markGuestNotified, ordersFor } from "./folio";
-import { billFor, billRows, money, type FolioOrder } from "./pos";
+import { billForBooking, getFolio, markGuestNotified, ordersFor } from "./folio";
+import { billRows, money, type FolioOrder } from "./pos";
 import { getBooking, type BookingRow } from "./reservations";
 
 async function orderData(order: FolioOrder, booking: BookingRow): Promise<OrderEmailData> {
@@ -43,7 +43,7 @@ export async function emailOrderUpdate(order: FolioOrder, origin: string): Promi
       const [folio, orders] = await Promise.all([getFolio(booking.reference), ordersFor(booking.reference)]);
       message = orderAcceptedToGuest({
         ...data,
-        billCents: billFor(booking, orders).dueCents,
+        billCents: (await billForBooking(booking, orders, folio)).dueCents,
         orderUrl: folio && !folio.closedAt ? `${origin}/order/${folio.token}` : undefined,
       });
     }
@@ -63,7 +63,7 @@ export async function emailBill(reference: string, paid: string): Promise<{ emai
     if (!booking?.guestEmail) return { emailed: null, emailError: null };
     const stayName = (await getStay(booking.staySlug))?.name ?? booking.staySlug;
     const orders = await ordersFor(reference);
-    const bill = billFor(booking, orders);
+    const bill = await billForBooking(booking, orders);
     await sendEmail({
       to: booking.guestEmail,
       ...billToGuest({
