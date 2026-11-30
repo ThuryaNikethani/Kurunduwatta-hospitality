@@ -389,3 +389,89 @@ export function bookingCancelledToGuest(b: BookingStatusEmailData): Omit<EmailMe
     ),
   };
 }
+
+// ---------- Guest orders and bills (POS) ----------
+
+export type OrderEmailData = {
+  orderId: number;
+  reference: string;
+  guestName: string;
+  stayName: string;
+  lines: { name: string; qty: number; unitCents: number; unit: string | null }[];
+  totalCents: number;
+  note: string;
+};
+
+const orderRows = (o: OrderEmailData): Row[] =>
+  o.lines.map((l) => [`${l.qty} ×`, `${l.name}${l.unit ? ` (per ${l.unit})` : ""} - ${usd(l.unitCents * l.qty)}`]);
+
+// To the villa team: a guest ordered with their QR code
+export function newOrderToHotel(o: OrderEmailData & { boardUrl: string }): Omit<EmailMessage, "to"> {
+  return {
+    subject: `New order #${o.orderId} - ${o.stayName} (${o.guestName})`,
+    ...compose(
+      `New order from ${o.stayName}`,
+      `${o.guestName} (${o.reference}) ordered from their room. Accept it to add it to their bill.`,
+      [...orderRows(o), ["Total", usd(o.totalCents)], ["Note", o.note]],
+      "",
+      { label: "Open the orders screen", url: o.boardUrl },
+    ),
+  };
+}
+
+// To the guest: their order was accepted and is now on their room bill
+export function orderAcceptedToGuest(o: OrderEmailData & { billCents: number; orderUrl?: string }): Omit<EmailMessage, "to"> {
+  const first = o.guestName.trim().split(/\s+/)[0] || "there";
+  return {
+    subject: `Your order #${o.orderId} is confirmed | ${site.name}`,
+    replyTo: site.bookingEmail,
+    ...compose(
+      `Order confirmed`,
+      `Dear ${first}, we have your order and it has been added to your room bill. You pay the bill when you check out.`,
+      [...orderRows(o), ["Order total", usd(o.totalCents)], ["Note", o.note], ["Your bill so far", usd(o.billCents)]],
+      `Need anything else? Call or WhatsApp ${site.phone}, or ask at Reception.`,
+      o.orderUrl ? { label: "Order more or see your bill", url: o.orderUrl } : undefined,
+    ),
+  };
+}
+
+// To the guest: their order couldn't be taken (not charged)
+export function orderCancelledToGuest(o: OrderEmailData & { reason: string }): Omit<EmailMessage, "to"> {
+  const first = o.guestName.trim().split(/\s+/)[0] || "there";
+  return {
+    subject: `Your order #${o.orderId} | ${site.name}`,
+    replyTo: site.bookingEmail,
+    ...compose(
+      `Sorry, we couldn't take this order`,
+      `Dear ${first}, your order below was cancelled and is not on your bill.`,
+      [...orderRows(o), ["Reason", o.reason]],
+      `Please call or WhatsApp ${site.phone}, or ask at Reception, and we'll help.`,
+    ),
+  };
+}
+
+export type BillEmailData = {
+  reference: string;
+  guestName: string;
+  stayName: string;
+  checkIn: string;
+  checkOut: string;
+  rows: { label: string; cents: number }[]; // room, paid, each order
+  dueCents: number;
+  paid: string; // e.g. "Paid by card, LKR 45,000 at USD 1 = LKR 300.00"
+};
+
+// To the guest at check-out: their final bill
+export function billToGuest(b: BillEmailData): Omit<EmailMessage, "to"> {
+  const first = b.guestName.trim().split(/\s+/)[0] || "there";
+  return {
+    subject: `Your bill ${b.reference} | ${site.name}`,
+    replyTo: site.bookingEmail,
+    ...compose(
+      `Thank you for staying with us, ${first}!`,
+      `Here is your bill for ${b.stayName}, ${b.checkIn} to ${b.checkOut}.`,
+      [...b.rows.map((r): Row => [r.label, r.cents < 0 ? `- ${usd(-r.cents)}` : usd(r.cents)]), ["Total paid at check-out", usd(b.dueCents)], ["Payment", b.paid]],
+      `We hope to welcome you back to the tea garden soon.`,
+    ),
+  };
+}
