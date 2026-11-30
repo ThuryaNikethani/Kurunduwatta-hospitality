@@ -181,6 +181,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
           <Link href={`/admin/check-in/new?booking=${saved}`} className="border border-forest bg-forest px-6 py-3 text-cream hover:bg-moss">
             Fill it here
           </Link>
+          <Link href={`/admin/pos/${saved}`} className="border border-forest/20 px-5 py-3 hover:border-forest/50">Ordering QR &amp; bill</Link>
           <Link href="/admin" className="border border-forest/20 px-5 py-3 hover:border-forest/50">View bookings</Link>
         </div>
         <ErrorMessage message={error} />
