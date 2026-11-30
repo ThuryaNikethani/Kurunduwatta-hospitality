@@ -331,7 +331,9 @@ export function bookingConfirmedToGuest(b: BookingStatusEmailData): Omit<EmailMe
 
 // Sent when Reception books a walk-in guest (arrived without a booking). A walk-in pays the
 // whole stay, so the payment line says what is paid and what is still due.
-export function walkInConfirmedToGuest(b: BookingStatusEmailData & { amountDueCents: number }): Omit<EmailMessage, "to"> {
+export function walkInConfirmedToGuest(
+  b: BookingStatusEmailData & { amountDueCents: number; extras?: string[]; experiences?: string[] },
+): Omit<EmailMessage, "to"> {
   const first = b.guestName.trim().split(/\s+/)[0] || "there";
   const paid = b.totalCents - b.amountDueCents;
   const payment =
@@ -354,6 +356,8 @@ export function walkInConfirmedToGuest(b: BookingStatusEmailData & { amountDueCe
         ["Nights", nightsOf(b.checkIn, b.checkOut)],
         ["Guests", `${b.adults} adult(s)${b.children ? `, ${b.children} child(ren)` : ""}`],
         ["Meal plan", mealPlanLabels[b.mealPlan] ?? b.mealPlan],
+        ["Extras", b.extras?.join(", ") ?? ""],
+        ["Activities", b.experiences?.join(", ") ?? ""],
         ["Total", usd(b.totalCents)],
         ["Payment", payment],
         ["Free for you", "A visit to the Athukorala Tea Factory with tea tasting. Ask at Reception."],
