@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { getAdmin } from "@/lib/admin-auth";
-import { getFolio, ordersFor } from "@/lib/folio";
+import { getFolio, getPosSettings, ordersFor, serviceRateFor } from "@/lib/folio";
 import { getBooking } from "@/lib/reservations";
 import { getStay } from "@/lib/cms";
 import { posCatalog } from "@/lib/pos-catalog";
@@ -24,7 +24,14 @@ export default async function FolioPage({ params }: Props) {
   const reference = decodeURIComponent((await params).reference);
   const booking = await getBooking(reference);
   if (!booking || booking.kind !== "booking") notFound();
-  const [folio, orders, stay, catalog, live] = await Promise.all([getFolio(reference), ordersFor(reference), getStay(booking.staySlug), posCatalog(), usdToLkr()]);
+  const [folio, orders, stay, catalog, live, settings] = await Promise.all([
+    getFolio(reference),
+    ordersFor(reference),
+    getStay(booking.staySlug),
+    posCatalog(),
+    usdToLkr(),
+    getPosSettings(),
+  ]);
 
   // The guest's ordering link on the address staff are using now
   let url: string | null = null;
@@ -68,6 +75,7 @@ export default async function FolioPage({ params }: Props) {
           url={url}
           qrSvg={qrSvg}
           lkrRate={live?.rate ?? null}
+          serviceRate={serviceRateFor(folio, settings)}
         />
       </Container>
     </section>
