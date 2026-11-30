@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { MAX_QTY, lineLabel, money, statusLabels, type Bill, type Money, type OrderLine, type OrderStatus, type PosItem } from "@/lib/pos";
+import { MAX_QTY, lineLabel, money, percent, statusLabels, type Bill, type Money, type OrderLine, type OrderStatus, type PosItem } from "@/lib/pos";
 import { formatDate } from "@/components/booking/format";
 
 type GuestOrderRow = { id: number; status: OrderStatus; lines: OrderLine[]; totalCents: number; note: string; createdAt: string; cancelReason: string };
@@ -204,6 +204,12 @@ export default function GuestOrder({
               <dt className="text-muted">Confirmed orders</dt>
               <dd>{money(bill.ordersCents, m)}</dd>
             </div>
+            {bill.serviceCents > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-muted">Service charge {percent(bill.serviceRate)}</dt>
+                <dd>{money(bill.serviceCents, m)}</dd>
+              </div>
+            )}
             <div className="flex justify-between font-semibold">
               <dt>To pay at check-out</dt>
               <dd>{money(bill.dueCents, m)}</dd>
@@ -286,6 +292,7 @@ export default function GuestOrder({
                     className="mt-1 w-full border border-forest/20 bg-white px-2 py-1 text-sm"
                   />
                 </label>
+                {bill.serviceRate > 0 && <p className="mt-2 text-xs text-muted">A {percent(bill.serviceRate)} service charge is added to your bill.</p>}
                 {error && <p role="alert" className="mt-2 text-xs text-amber-deep">{error}</p>}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <button type="button" onClick={send} disabled={busy} className="bg-amber px-6 py-3 text-xs uppercase tracking-[0.2em] text-forest disabled:opacity-40">
