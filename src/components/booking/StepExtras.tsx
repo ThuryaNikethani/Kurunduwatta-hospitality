@@ -127,7 +127,7 @@ export default function StepExtras({
   );
 }
 
-function Stepper({ value, label, onChange }: { value: number; label: string; onChange: (n: number) => void }) {
+export function Stepper({ value, label, onChange }: { value: number; label: string; onChange: (n: number) => void }) {
   const button = "h-8 w-8 border border-forest/20 hover:border-forest/50 disabled:opacity-30";
   return (
     <span className="flex items-center gap-2" role="group" aria-label={label}>
@@ -142,7 +142,7 @@ function Stepper({ value, label, onChange }: { value: number; label: string; onC
   );
 }
 
-function Option({
+export function Option({
   checked,
   onChange,
   title,
