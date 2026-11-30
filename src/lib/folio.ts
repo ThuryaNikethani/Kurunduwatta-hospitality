@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { getDb } from "./db";
 import { sriLankaToday } from "./booking";
 import { getBooking, type BookingRow } from "./reservations";
-import { getStay } from "./cms";
+import { getStay, getStays } from "./cms";
 import { posCatalog } from "./pos-catalog";
 import { MAX_LINES, MAX_QTY, MAX_SERVICE_RATE, billFor, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
 
@@ -254,6 +254,51 @@ export async function closeFolio(reference: string, input: { method: string; cur
   );
   if (!closed) throw new FolioError("This guest has already checked out.");
   return { folio: closed, bill };
+}
+
+// ---------- Finding a guest ----------
+
+export type GuestMatch = { booking: BookingRow; stayName: string; when: "staying" | "upcoming" | "past" | "cancelled"; folio: Folio | null };
+
+// Reception looks a guest up by name, booking reference, phone, email or room. Guests staying
+// now come first, then upcoming stays, then past ones, and cancelled bookings last.
+export async function findGuests(q: string): Promise<GuestMatch[]> {
+  const text = q.trim().slice(0, 100);
+  if (text.length < 2) return [];
+  const today = sriLankaToday();
+  const stays = await getStays();
+  const roomSlugs = stays.filter((s) => s.name.toLowerCase().includes(text.toLowerCase())).map((s) => s.slug);
+  // 077 123 4567 and +94 77 123 4567 are the same number: compare the last 9 digits
+  const allDigits = text.replace(/\D/g, "");
+  const digits = allDigits.length >= 9 ? allDigits.slice(-9) : allDigits.replace(/^0+/, "");
+  const like = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const db = await getDb();
+  const rows = await db.query<{ reference: string }>(
+    `SELECT reference FROM bookings
+      WHERE kind = 'booking'
+        AND (guest_name ILIKE $1 OR reference ILIKE $1 OR guest_email ILIKE $1 OR stay_slug = ANY($2::text[])
+             OR ($3 <> '' AND regexp_replace(guest_phone, '[^0-9]', '', 'g') LIKE '%' || $3 || '%'))
+      ORDER BY (status <> 'cancelled' AND check_in <= $4::date AND check_out >= $4::date) DESC,
+               (status <> 'cancelled') DESC, (check_in > $4::date) DESC, check_in DESC
+      LIMIT 30`,
+    [like, roomSlugs, digits.length >= 4 ? digits : "", today],
+  );
+  return Promise.all(
+    rows.map(async ({ reference }) => {
+      const [booking, folio] = await Promise.all([getBooking(reference), getFolio(reference)]);
+      const b = booking!;
+      const when = b.status === "cancelled" ? "cancelled" : b.checkIn > today ? "upcoming" : b.checkOut < today || folio?.closedAt ? "past" : "staying";
+      return { booking: b, stayName: stays.find((s) => s.slug === b.staySlug)?.name ?? b.staySlug, when, folio };
+    }),
+  );
+}
+
+// The booking a guest's QR code belongs to (Reception scans it at the cashier)
+export async function referenceByToken(token: string): Promise<string | null> {
+  if (!validToken(token)) return null;
+  const db = await getDb();
+  const [row] = await db.query<{ reference: string }>(`SELECT booking_reference AS reference FROM guest_folios WHERE token = $1`, [token]);
+  return row?.reference ?? null;
 }
 
 export type InHouse = { booking: BookingRow; stayName: string; folio: Folio | null; bill: Bill; waiting: number };
