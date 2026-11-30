@@ -122,6 +122,27 @@ input[type="date"]::-webkit-date-and-time-value {
   }
 }
 
+/* Shown only on an 80 mm receipt */
+.receipt-only {
+  display: none;
+}
+
+/* Printing on an 80 mm receipt printer (guest bills, kitchen tickets): narrow, no big
+   letterhead. html.print-receipt is set only while printing; it applies on screen too so
+   the receipt's length can be measured first. */
+html.print-receipt .print-area {
+  width: 72mm !important;
+  font-size: 11px;
+}
+
+html.print-receipt .print-area .a4-only {
+  display: none !important;
+}
+
+html.print-receipt .print-area .receipt-only {
+  display: block !important;
+}
+
 /* Printing a page with a .print-area (e.g. the guest check-in form): print only that
    area, on one A4 sheet, with its background colours. Everything else is hidden and
    the elements around it lose their spacing. */
