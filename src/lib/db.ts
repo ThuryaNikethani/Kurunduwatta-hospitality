@@ -141,6 +141,44 @@ ALTER TABLE guest_checkins ADD COLUMN IF NOT EXISTS guest_token_expires TIMESTAM
 ALTER TABLE guest_checkins ADD COLUMN IF NOT EXISTS guest_submitted_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS guest_checkins_token_idx ON guest_checkins (guest_token);
 
+-- A guest's room bill (folio) while they stay: the QR code they order with, and the
+-- payment taken at check-out. One per booking.
+CREATE TABLE IF NOT EXISTS guest_folios (
+  booking_reference  TEXT PRIMARY KEY,
+  token              TEXT UNIQUE NOT NULL,
+  created_by         TEXT NOT NULL DEFAULT '',
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  closed_at          TIMESTAMPTZ,
+  closed_by          TEXT NOT NULL DEFAULT '',
+  paid_cents         INT NOT NULL DEFAULT 0,
+  paid_method        TEXT NOT NULL DEFAULT '',
+  paid_currency      TEXT NOT NULL DEFAULT 'USD',
+  paid_rate          NUMERIC
+);
+
+-- Food, drinks, activities and services ordered during the stay. Only accepted (or done)
+-- orders are on the bill. source: 'guest' (QR code) or 'staff' (cashier).
+-- status: new -> accepted -> done, or cancelled.
+CREATE TABLE IF NOT EXISTS folio_orders (
+  id                 SERIAL PRIMARY KEY,
+  booking_reference  TEXT NOT NULL,
+  source             TEXT NOT NULL,
+  status             TEXT NOT NULL DEFAULT 'new',
+  lines              JSONB NOT NULL,
+  total_cents        INT NOT NULL,
+  note               TEXT NOT NULL DEFAULT '',
+  created_by         TEXT NOT NULL DEFAULT '',
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  accepted_by        TEXT NOT NULL DEFAULT '',
+  accepted_at        TIMESTAMPTZ,
+  done_at            TIMESTAMPTZ,
+  cancelled_at       TIMESTAMPTZ,
+  cancel_reason      TEXT NOT NULL DEFAULT '',
+  guest_notified     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS folio_orders_booking_idx ON folio_orders (booking_reference);
+CREATE INDEX IF NOT EXISTS folio_orders_status_idx ON folio_orders (status, created_at);
+
 -- Prices and offers changed in /admin/prices. key: 'stays', 'offers', 'extras' or 'experiences'.
 -- A missing row means the defaults in src/data/placeholder.ts are used.
 CREATE TABLE IF NOT EXISTS site_content (
