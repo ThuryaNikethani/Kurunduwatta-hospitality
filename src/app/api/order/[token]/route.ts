@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { FolioError, folioByToken, ordersFor, placeOrder } from "@/lib/folio";
+import { FolioError, billForBooking, folioByToken, ordersFor, placeOrder } from "@/lib/folio";
 import { emailNewOrder } from "@/lib/folio-mail";
-import { billFor } from "@/lib/pos";
 import { siteOrigin } from "@/lib/payments";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -19,7 +18,7 @@ export async function GET(request: Request, { params }: Props) {
   return NextResponse.json(
     {
       orders: orders.map((o) => ({ id: o.id, status: o.status, lines: o.lines, totalCents: o.totalCents, note: o.note, createdAt: o.createdAt, cancelReason: o.cancelReason })),
-      bill: billFor(found.booking, orders),
+      bill: await billForBooking(found.booking, orders, found.folio),
     },
     { headers: { "Cache-Control": "no-store" } },
   );
