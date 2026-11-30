@@ -29,6 +29,8 @@ async function emailWalkIn(request: Request, reference: string): Promise<{ email
         adults: b.adults,
         children: b.children,
         mealPlan: b.mealPlan,
+        extras: b.extras,
+        experiences: b.experiences,
         totalCents: b.totalCents,
         advanceCents: b.advanceCents,
         advancePaid: b.paymentStatus === "paid",
