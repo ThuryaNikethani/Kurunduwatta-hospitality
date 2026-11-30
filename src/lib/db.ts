@@ -176,6 +176,9 @@ CREATE TABLE IF NOT EXISTS folio_orders (
   cancel_reason      TEXT NOT NULL DEFAULT '',
   guest_notified     TEXT NOT NULL DEFAULT ''
 );
+-- The service charge % used on the bill at check-out (NULL = none), so later changes to the
+-- setting don't change bills already paid.
+ALTER TABLE guest_folios ADD COLUMN IF NOT EXISTS service_rate NUMERIC;
 CREATE INDEX IF NOT EXISTS folio_orders_booking_idx ON folio_orders (booking_reference);
 CREATE INDEX IF NOT EXISTS folio_orders_status_idx ON folio_orders (status, created_at);
 
