@@ -1,0 +1,245 @@
+// Guest bills (server only). Guests pay for the room before they move in; everything else
+// during the stay - food, drinks, activities, services - goes on their room bill and is paid
+// at check-out. Guests order with their own QR code (staff accept the order before it is
+// charged), or at the cashier (staff add it straight to the bill).
+import { randomBytes } from "node:crypto";
+import { getDb } from "./db";
+import { sriLankaToday } from "./booking";
+import { getBooking, type BookingRow } from "./reservations";
+import { getStay } from "./cms";
+import { posCatalog } from "./pos-catalog";
+import { MAX_LINES, MAX_QTY, billFor, type Bill, type FolioOrder, type OrderLine, type PosItem } from "./pos";
+
+export class FolioError extends Error {}
+
+export type Folio = {
+  bookingReference: string;
+  token: string;
+  createdBy: string;
+  createdAt: string;
+  closedAt: string | null;
+  closedBy: string;
+  paidCents: number;
+  paidMethod: string;
+  paidCurrency: string;
+  paidRate: number | null;
+};
+
+const FOLIO = `booking_reference AS "bookingReference", token, created_by AS "createdBy", created_at::text AS "createdAt",
+  closed_at::text AS "closedAt", closed_by AS "closedBy", paid_cents AS "paidCents", paid_method AS "paidMethod",
+  paid_currency AS "paidCurrency", paid_rate::float8 AS "paidRate"`;
+
+// p: table prefix, e.g. "o." when joined with bookings
+const orderColumns = (p = "") => `${p}id AS id, ${p}booking_reference AS "bookingReference", ${p}source AS source, ${p}status AS status,
+  ${p}lines AS lines, ${p}total_cents AS "totalCents", ${p}note AS note, ${p}created_by AS "createdBy", ${p}created_at::text AS "createdAt",
+  ${p}accepted_by AS "acceptedBy", ${p}accepted_at::text AS "acceptedAt", ${p}done_at::text AS "doneAt", ${p}cancelled_at::text AS "cancelledAt",
+  ${p}cancel_reason AS "cancelReason", ${p}guest_notified AS "guestNotified"`;
+const ORDER = orderColumns();
+
+const validToken = (token: string) => /^[A-Za-z0-9_-]{32}$/.test(token);
+
+// A booking whose guest is staying now (or arrives / leaves today) and can run a bill
+function staying(b: BookingRow | null, today = sriLankaToday()): b is BookingRow {
+  return Boolean(
+    b && b.kind === "booking" && b.status !== "cancelled" && (b.status === "confirmed" || b.paymentStatus === "paid") && b.checkIn <= today && b.checkOut >= today,
+  );
+}
+
+export async function getFolio(reference: string): Promise<Folio | null> {
+  const db = await getDb();
+  const [row] = await db.query<Folio>(`SELECT ${FOLIO} FROM guest_folios WHERE booking_reference = $1`, [reference]);
+  return row ?? null;
+}
+
+export async function ordersFor(reference: string): Promise<FolioOrder[]> {
+  const db = await getDb();
+  return db.query<FolioOrder>(`SELECT ${ORDER} FROM folio_orders WHERE booking_reference = $1 ORDER BY created_at, id`, [reference]);
+}
+
+// Opens the guest's bill and makes their QR code (or returns the one they already have)
+export async function openFolio(reference: string, staffName: string): Promise<Folio> {
+  const booking = await getBooking(reference);
+  if (!staying(booking)) throw new FolioError("A bill can be opened only for a confirmed guest who is staying now.");
+  const db = await getDb();
+  const token = randomBytes(24).toString("base64url");
+  await db.query(`INSERT INTO guest_folios (booking_reference, token, created_by) VALUES ($1, $2, $3) ON CONFLICT (booking_reference) DO NOTHING`, [
+    reference,
+    token,
+    staffName,
+  ]);
+  const folio = (await getFolio(reference))!;
+  if (folio.closedAt) throw new FolioError("This guest has already checked out.");
+  return folio;
+}
+
+// The guest's order page (from their QR code): only while they stay and the bill is open
+export async function folioByToken(token: string) {
+  if (!validToken(token)) return null;
+  const db = await getDb();
+  const [folio] = await db.query<Folio>(`SELECT ${FOLIO} FROM guest_folios WHERE token = $1`, [token]);
+  if (!folio || folio.closedAt) return null;
+  const booking = await getBooking(folio.bookingReference);
+  if (!staying(booking)) return null;
+  return { folio, booking };
+}
+
+type LineInput = { itemId?: unknown; qty?: unknown; name?: unknown; price?: unknown };
+
+// Prices always come from the price list on the server. Staff can also add a line of their
+// own (e.g. laundry) with a name and price.
+function priceLines(input: unknown, catalog: PosItem[], staff: boolean): OrderLine[] {
+  if (!Array.isArray(input) || input.length === 0) throw new FolioError("Please choose at least one item.");
+  if (input.length > MAX_LINES) throw new FolioError(`Please order at most ${MAX_LINES} different items at a time.`);
+  return input.map((raw: LineInput) => {
+    const qty = Number(raw?.qty ?? 1);
+    if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) throw new FolioError(`Please choose a quantity from 1 to ${MAX_QTY}.`);
+    if (typeof raw?.itemId === "string" && raw.itemId) {
+      const item = catalog.find((i) => i.id === raw.itemId);
+      if (!item) throw new FolioError("One of the items is no longer on the menu. Please refresh the page.");
+      return { itemId: item.id, name: item.name, unitCents: item.priceCents, qty, unit: item.unit };
+    }
+    if (!staff) throw new FolioError("Please choose items from the menu.");
+    const name = typeof raw?.name === "string" ? raw.name.trim() : "";
+    const price = Number(raw?.price);
+    if (!name || name.length > 100) throw new FolioError("Please enter a name for the item (up to 100 characters).");
+    if (!Number.isFinite(price) || price <= 0 || price > 10000) throw new FolioError(`Please enter a price in USD for "${name}".`);
+    return { itemId: null, name, unitCents: Math.round(price * 100), qty, unit: null };
+  });
+}
+
+// A new order. From the guest's QR code it waits for staff to accept it; from the cashier it
+// goes straight onto the bill.
+export async function placeOrder(input: { reference: string; lines: unknown; note?: unknown; staffName?: string }): Promise<FolioOrder> {
+  const staff = Boolean(input.staffName);
+  const booking = await getBooking(input.reference);
+  if (!staying(booking)) throw new FolioError("Orders can be added only while the guest is staying.");
+  const folio = await getFolio(input.reference);
+  if (folio?.closedAt) throw new FolioError("This guest has already checked out.");
+  const note = typeof input.note === "string" ? input.note.trim() : "";
+  if (note.length > 300) throw new FolioError("Please keep the note under 300 characters.");
+  const lines = priceLines(input.lines, await posCatalog(), staff);
+  const total = lines.reduce((n, l) => n + l.unitCents * l.qty, 0);
+
+  const db = await getDb();
+  const [order] = await db.query<FolioOrder>(
+    staff
+      ? `INSERT INTO folio_orders (booking_reference, source, status, lines, total_cents, note, created_by, accepted_by, accepted_at)
+         VALUES ($1, 'staff', 'accepted', $2::text::jsonb, $3, $4, $5, $5, now()) RETURNING ${ORDER}`
+      : `INSERT INTO folio_orders (booking_reference, source, status, lines, total_cents, note, created_by)
+         VALUES ($1, 'guest', 'new', $2::text::jsonb, $3, $4, $5) RETURNING ${ORDER}`,
+    [input.reference, JSON.stringify(lines), total, note, staff ? input.staffName : "guest"],
+  );
+  return order;
+}
+
+export type OrderAction = "accept" | "done" | "cancel";
+
+// Staff accept a guest's order (it goes on the bill), mark it served, or cancel it.
+export async function updateOrder(id: number, action: OrderAction, staffName: string, reason = ""): Promise<FolioOrder> {
+  if (!Number.isInteger(id)) throw new FolioError("Order not found.");
+  if (reason.length > 200) throw new FolioError("Please keep the reason under 200 characters.");
+  const db = await getDb();
+  const [current] = await db.query<FolioOrder>(`SELECT ${ORDER} FROM folio_orders WHERE id = $1`, [id]);
+  if (!current) throw new FolioError("Order not found.");
+  const folio = await getFolio(current.bookingReference);
+  if (folio?.closedAt) throw new FolioError("This guest has already checked out, so the bill can't change.");
+  const booking = await getBooking(current.bookingReference);
+  if (action !== "cancel" && (!booking || booking.status === "cancelled")) throw new FolioError("This booking was cancelled, so the order can't be added to a bill.");
+
+  const allowed: Record<OrderAction, string[]> = { accept: ["new"], done: ["new", "accepted"], cancel: ["new", "accepted"] };
+  if (!allowed[action].includes(current.status)) throw new FolioError(`This order is already ${current.status === "done" ? "served" : current.status}.`);
+  // $1 id, $2 the status it had, $3 staff name or the reason
+  const set =
+    action === "accept"
+      ? `status = 'accepted', accepted_by = $3, accepted_at = now()`
+      : action === "done"
+        ? `status = 'done', done_at = now(), accepted_by = CASE WHEN accepted_at IS NULL THEN $3 ELSE accepted_by END, accepted_at = COALESCE(accepted_at, now())`
+        : `status = 'cancelled', cancelled_at = now(), cancel_reason = $3`;
+  // Only if nobody else changed it in the meantime
+  const [order] = await db.query<FolioOrder>(`UPDATE folio_orders SET ${set} WHERE id = $1 AND status = $2 RETURNING ${ORDER}`, [
+    id,
+    current.status,
+    action === "cancel" ? reason : staffName,
+  ]);
+  if (!order) throw new FolioError("Someone else just changed this order. Please refresh.");
+  return order;
+}
+
+export async function markGuestNotified(id: number, how: string) {
+  const db = await getDb();
+  await db.query(`UPDATE folio_orders SET guest_notified = $2 WHERE id = $1`, [id, how]);
+}
+
+export const paymentMethods = ["cash", "card", "bank-transfer"] as const;
+
+// Check-out: the guest pays what is still due and the bill closes (their QR code stops working).
+export async function closeFolio(reference: string, input: { method: string; currency: string; rate: number | null }, staffName: string) {
+  const booking = await getBooking(reference);
+  if (!booking || booking.kind !== "booking" || booking.status === "cancelled") throw new FolioError("Booking not found.");
+  if (!paymentMethods.includes(input.method as (typeof paymentMethods)[number])) throw new FolioError("Please choose how the guest paid.");
+  const currency = input.currency === "LKR" ? "LKR" : "USD";
+  if (currency === "LKR" && !(input.rate && input.rate > 50 && input.rate < 5000)) throw new FolioError("Please enter the LKR rate used.");
+  const orders = await ordersFor(reference);
+  if (orders.some((o) => o.status === "new")) throw new FolioError("Some orders are still waiting. Accept or cancel them first.");
+  const bill = billFor(booking, orders);
+
+  const db = await getDb();
+  const token = randomBytes(24).toString("base64url");
+  // A guest whose bill was never opened can still check out here
+  await db.query(`INSERT INTO guest_folios (booking_reference, token, created_by) VALUES ($1, $2, $3) ON CONFLICT (booking_reference) DO NOTHING`, [
+    reference,
+    token,
+    staffName,
+  ]);
+  const [closed] = await db.query<Folio>(
+    `UPDATE guest_folios SET closed_at = now(), closed_by = $2, paid_cents = $3, paid_method = $4, paid_currency = $5, paid_rate = $6
+       WHERE booking_reference = $1 AND closed_at IS NULL RETURNING ${FOLIO}`,
+    [reference, staffName, bill.dueCents, input.method, currency, currency === "LKR" ? input.rate : null],
+  );
+  if (!closed) throw new FolioError("This guest has already checked out.");
+  return { folio: closed, bill };
+}
+
+export type InHouse = { booking: BookingRow; stayName: string; folio: Folio | null; bill: Bill; waiting: number };
+
+// Guests staying now (and those leaving today whose bill is still open), for Reception
+export async function inHouseGuests(): Promise<InHouse[]> {
+  const today = sriLankaToday();
+  const db = await getDb();
+  const refs = await db.query<{ reference: string }>(
+    `SELECT b.reference FROM bookings b LEFT JOIN guest_folios f ON f.booking_reference = b.reference
+      WHERE b.kind = 'booking' AND b.status <> 'cancelled' AND (b.status = 'confirmed' OR b.payment_status = 'paid')
+        AND b.check_in <= $1::date AND b.check_out >= $1::date AND f.closed_at IS NULL
+      ORDER BY b.stay_slug, b.check_in`,
+    [today],
+  );
+  return Promise.all(
+    refs.map(async ({ reference }) => {
+      const [booking, folio, orders] = await Promise.all([getBooking(reference), getFolio(reference), ordersFor(reference)]);
+      return {
+        booking: booking!,
+        stayName: (await getStay(booking!.staySlug))?.name ?? booking!.staySlug,
+        folio,
+        bill: billFor(booking!, orders),
+        waiting: orders.filter((o) => o.status === "new").length,
+      };
+    }),
+  );
+}
+
+export type BoardOrder = FolioOrder & { guestName: string; staySlug: string; guestEmail: string; guestPhone: string };
+
+// Orders for the staff screen: everything waiting or still to serve (for guests still staying),
+// and the last 18 hours' orders
+export async function boardOrders(): Promise<BoardOrder[]> {
+  const db = await getDb();
+  return db.query<BoardOrder>(
+    `SELECT ${orderColumns("o.")}, b.guest_name AS "guestName", b.stay_slug AS "staySlug",
+            b.guest_email AS "guestEmail", b.guest_phone AS "guestPhone"
+       FROM folio_orders o JOIN bookings b ON b.reference = o.booking_reference
+            LEFT JOIN guest_folios f ON f.booking_reference = o.booking_reference
+      WHERE (o.status IN ('new', 'accepted') AND b.status <> 'cancelled' AND f.closed_at IS NULL)
+         OR (o.status IN ('done', 'cancelled') AND o.created_at > now() - interval '18 hours')
+      ORDER BY o.created_at DESC, o.id DESC LIMIT 200`,
+  );
+}
