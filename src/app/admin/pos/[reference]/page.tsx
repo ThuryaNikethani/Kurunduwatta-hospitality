@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
@@ -9,6 +10,10 @@ import { getStay } from "@/lib/cms";
 import { posCatalog } from "@/lib/pos-catalog";
 import { usdToLkr } from "@/lib/currency";
 import { sriLankaToday } from "@/lib/booking";
+import { checkInsForBookings } from "@/lib/checkin-store";
+import { mealPlanLabels } from "@/lib/pricing";
+import { sourceLabels } from "@/lib/reports";
+import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
 import AdminNav from "@/components/admin/AdminNav";
 import FolioDesk from "@/components/pos/FolioDesk";
@@ -32,6 +37,7 @@ export default async function FolioPage({ params }: Props) {
     usdToLkr(),
     getPosSettings(),
   ]);
+  const checkInId = (await checkInsForBookings([reference])).get(reference) ?? null;
 
   // The guest's ordering link on the address staff are using now
   let url: string | null = null;
@@ -54,6 +60,26 @@ export default async function FolioPage({ params }: Props) {
           {stay?.name ?? booking.staySlug} · {booking.reference}
         </p>
         <AdminNav />
+        <GuestDetails
+          rows={[
+            ["Reference", booking.reference],
+            ["Stay", `${formatDate(booking.checkIn)} → ${formatDate(booking.checkOut)}`],
+            ["Guests", `${booking.adults} adult${booking.adults === 1 ? "" : "s"}${booking.children ? `, ${booking.children} child${booking.children === 1 ? "" : "ren"}` : ""}`],
+            ["Meal plan", mealPlanLabels[booking.mealPlan] ?? booking.mealPlan],
+            ["Phone", booking.guestPhone],
+            ["Email", booking.guestEmail],
+            ["Country", booking.guestCountry],
+            ["Booked by", sourceLabels[booking.source] ?? booking.source],
+            ["Booking", `${booking.status === "confirmed" ? "Confirmed" : booking.status === "cancelled" ? "Cancelled" : "Pending"} · room ${booking.paymentStatus === "paid" ? (booking.advanceCents >= booking.totalCents ? "paid in full" : "advance paid") : "not paid yet"}`],
+            ["Extras booked", booking.extras.join(", ")],
+            ["Activities booked", booking.experiences.join(", ")],
+            ["Arrival time", booking.arrivalTime],
+            ["Guest's requests", booking.requests],
+            ["Staff notes", booking.adminNotes],
+          ]}
+          checkInId={checkInId}
+          walkIn={booking.source === "walk-in"}
+        />
         <FolioDesk
           booking={{
             reference: booking.reference,
@@ -78,6 +104,37 @@ export default async function FolioPage({ params }: Props) {
           serviceRate={serviceRateFor(folio, settings)}
         />
       </Container>
+    </section>
+  );
+}
+
+// Everything about the guest's booking at the top of their bill page
+function GuestDetails({ rows, checkInId, walkIn }: { rows: [string, string][]; checkInId: number | null; walkIn: boolean }) {
+  return (
+    <section className="mb-8 border border-forest/10 bg-cream p-6 print:hidden">
+      <h2 className="font-display text-3xl">Guest details</h2>
+      <dl className="mt-4 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+        {rows
+          .filter(([, v]) => v)
+          .map(([label, value]) => (
+            <div key={label} className="flex gap-3">
+              <dt className="w-36 shrink-0 text-muted">{label}</dt>
+              <dd className="min-w-0 break-words">{value}</dd>
+            </div>
+          ))}
+      </dl>
+      <div className="mt-4 flex flex-wrap gap-4 text-sm">
+        {checkInId ? (
+          <Link href={`/admin/check-in/${checkInId}`} className="text-leaf-deep underline">
+            Check-in form ✓
+          </Link>
+        ) : walkIn ? (
+          <span className="text-muted">No check-in form yet</span>
+        ) : null}
+        <Link href="/admin?view=all" className="text-leaf-deep underline">
+          All bookings
+        </Link>
+      </div>
     </section>
   );
 }
