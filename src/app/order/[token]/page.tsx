@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { folioByToken, ordersFor } from "@/lib/folio";
+import { billForBooking, folioByToken, ordersFor } from "@/lib/folio";
 import { posCatalog } from "@/lib/pos-catalog";
-import { billFor } from "@/lib/pos";
 import { getStay } from "@/lib/cms";
 import { usdToLkr } from "@/lib/currency";
 import Container from "@/components/ui/Container";
@@ -34,6 +33,7 @@ export default async function GuestOrderPage({ params }: Props) {
 
   const { booking } = found;
   const [catalog, orders, stay, live] = await Promise.all([posCatalog(), ordersFor(booking.reference), getStay(booking.staySlug), usdToLkr()]);
+  const bill = await billForBooking(booking, orders, found.folio);
 
   return (
     <section className="min-h-svh bg-mist pt-28 pb-40">
@@ -45,7 +45,7 @@ export default async function GuestOrderPage({ params }: Props) {
           checkOut={booking.checkOut}
           catalog={catalog}
           initialOrders={orders.map((o) => ({ id: o.id, status: o.status, lines: o.lines, totalCents: o.totalCents, note: o.note, createdAt: o.createdAt, cancelReason: o.cancelReason }))}
-          initialBill={billFor(booking, orders)}
+          initialBill={bill}
           lkrRate={live?.rate ?? null}
         />
       </Container>
