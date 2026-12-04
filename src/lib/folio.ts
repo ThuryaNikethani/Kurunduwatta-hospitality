@@ -8,7 +8,7 @@ import { sriLankaToday } from "./booking";
 import { getBooking, type BookingRow } from "./reservations";
 import { getStay, getStays } from "./cms";
 import { posCatalog } from "./pos-catalog";
-import { MAX_LINES, MAX_QTY, MAX_SERVICE_RATE, billFor, needsPrice, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
+import { MAX_LINES, MAX_QTY, MAX_REQUEST_LENGTH, MAX_SERVICE_RATE, billFor, needsPrice, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
 
 export class FolioError extends Error {}
 
@@ -155,7 +155,7 @@ function priceLines(input: unknown, catalog: PosItem[], staff: boolean): OrderLi
     // A guest can ask for something that isn't on the menu (tissues, water...). They can't set a
     // price: Reception sets it when accepting the order (0 if free).
     if (!staff) {
-      if (!name || name.length > 60) throw new FolioError("Please write what you need in a few words (up to 60 characters).");
+      if (!name || name.length > MAX_REQUEST_LENGTH) throw new FolioError(`Please write what you need in up to ${MAX_REQUEST_LENGTH} letters.`);
       return { itemId: null, name, unitCents: 0, qty, unit: null, request: true };
     }
     const price = Number(raw?.price);
