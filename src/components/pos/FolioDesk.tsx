@@ -8,6 +8,7 @@ import type { Folio } from "@/lib/folio";
 import { formatDate } from "@/components/booking/format";
 import SheetHeader from "./SheetHeader";
 import PrintButtons from "./PrintButtons";
+import QrShare from "./QrShare";
 
 type BookingInfo = {
   reference: string;
@@ -286,9 +287,10 @@ export default function FolioDesk({
                       rel="noreferrer"
                       className="text-leaf-deep underline"
                     >
-                      Send on WhatsApp
+                      Send link on WhatsApp
                     </a>
                   )}
+                  <QrShare qrSvg={qrSvg} url={url} guest={booking.guestName} stay={stayName} />
                   <PrintButtons label="Print QR card" onBeforePrint={() => setSheet("qr")} />
                 </div>
               </div>
