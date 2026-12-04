@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MAX_QTY, billFor, billRows, lineLabel, money, statusLabels, type FolioOrder, type Money, type PosItem } from "@/lib/pos";
+import { MAX_QTY, billFor, billRows, lineLabel, money, needsPrice, statusLabels, type FolioOrder, type Money, type PosItem } from "@/lib/pos";
+import RequestPrices, { requestPrices, type PriceInputs } from "./RequestPrices";
 import type { Folio } from "@/lib/folio";
 import { formatDate } from "@/components/booking/format";
 import SheetHeader from "./SheetHeader";
@@ -76,6 +77,7 @@ export default function FolioDesk({
   const [customName, setCustomName] = useState("");
   const [customPrice, setCustomPrice] = useState("");
   const [note, setNote] = useState("");
+  const [prices, setPrices] = useState<Record<number, PriceInputs>>({}); // order id -> prices typed for requests
   const [emailGuest, setEmailGuest] = useState(true);
   // Bill and check-out
   const [currency, setCurrency] = useState<Money["currency"]>(closed && folio?.paidCurrency === "LKR" ? "LKR" : "USD");
@@ -163,7 +165,16 @@ export default function FolioDesk({
       if (typed === null) return;
       reason = typed;
     }
-    run({ action, id: o.id, reason }, (data) => `✓ Order #${o.id} ${action === "accept" ? "accepted" : action === "done" ? "marked served" : "cancelled"}.${emailed(data)}`);
+    let typed: Record<string, number> | undefined;
+    if (action !== "cancel" && o.lines.some(needsPrice)) {
+      const r = requestPrices(o.lines, prices[o.id] ?? {});
+      if ("error" in r) {
+        setError(`Order #${o.id}: ${r.error}`);
+        return;
+      }
+      typed = r.prices;
+    }
+    run({ action, id: o.id, reason, prices: typed }, (data) => `✓ Order #${o.id} ${action === "accept" ? "accepted" : action === "done" ? "marked served" : "cancelled"}.${emailed(data)}`);
   }
 
   function checkout() {
@@ -397,7 +408,8 @@ export default function FolioDesk({
                   <span className="font-medium">
                     #{o.id} · {when(o.createdAt)} · {o.source === "guest" ? "QR code" : `cashier (${o.createdBy})`}
                   </span>
-                  <span className="block text-muted">{o.lines.map(lineLabel).join(", ")}</span>
+                  <span className="block text-muted">{o.lines.map((l) => `${lineLabel(l)}${l.request ? " (not on the menu)" : ""}`).join(", ")}</span>
+                  {!closed && o.status === "new" && <RequestPrices lines={o.lines} values={prices[o.id] ?? {}} onChange={(v) => setPrices((p) => ({ ...p, [o.id]: v }))} />}
                   {o.note && <span className="block text-xs">Note: {o.note}</span>}
                   {o.status === "cancelled" && o.cancelReason && <span className="block text-xs text-muted">Reason: {o.cancelReason}</span>}
                 </span>
