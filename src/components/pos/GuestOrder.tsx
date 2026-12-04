@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { MAX_LINES, MAX_QTY, lineLabel, money, needsPrice, percent, statusLabels, type Bill, type Money, type OrderLine, type OrderStatus, type PosItem } from "@/lib/pos";
+import { MAX_LINES, MAX_QTY, MAX_REQUEST_LENGTH, lineLabel, money, needsPrice, percent, statusLabels, type Bill, type Money, type OrderLine, type OrderStatus, type PosItem } from "@/lib/pos";
 import { formatDate } from "@/components/booking/format";
 
 type GuestOrderRow = { id: number; status: OrderStatus; lines: OrderLine[]; totalCents: number; note: string; createdAt: string; cancelReason: string };
@@ -286,7 +286,7 @@ export default function GuestOrder({
               setError(`One order can have up to ${MAX_LINES} different things. Send this order, then start another.`);
               return;
             }
-            setRequests((r) => [...r, { key: Date.now(), name, qty: requestQty }]);
+            setRequests((r) => [...r, { key: Date.now(), name, qty: Math.min(MAX_QTY, Math.max(1, Math.floor(requestQty) || 1)) }]);
             setRequestName("");
             setRequestQty(1);
           }}
@@ -297,18 +297,23 @@ export default function GuestOrder({
             <input
               value={requestName}
               onChange={(e) => setRequestName(e.target.value)}
-              maxLength={60}
+              maxLength={MAX_REQUEST_LENGTH}
               placeholder="e.g. Tissues, bottle of water"
               className="mt-1 block w-full border border-forest/20 bg-white px-3 py-2 text-sm"
             />
           </label>
           <label className="text-xs text-muted">
             How many
-            <select value={requestQty} onChange={(e) => setRequestQty(Number(e.target.value))} className="mt-1 block border border-forest/20 bg-white px-2 py-2 text-sm">
-              {Array.from({ length: MAX_QTY }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>{n}</option>
-              ))}
-            </select>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_QTY}
+              value={requestQty}
+              onChange={(e) => setRequestQty(Math.min(MAX_QTY, Math.max(0, Math.floor(Number(e.target.value)) || 0)))}
+              onBlur={() => setRequestQty((n) => Math.max(1, n))}
+              className="mt-1 block w-20 border border-forest/20 bg-white px-2 py-2 text-sm"
+            />
           </label>
           <button type="submit" disabled={!requestName.trim()} className="border border-forest bg-forest px-4 py-2.5 text-xs uppercase tracking-[0.15em] text-cream disabled:opacity-40">
             Add
