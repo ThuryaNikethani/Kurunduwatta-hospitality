@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { lineLabel, money, type FolioOrder, type OrderStatus } from "@/lib/pos";
+import { lineLabel, money, needsPrice, type FolioOrder, type OrderStatus } from "@/lib/pos";
+import RequestPrices, { requestPrices, type PriceInputs } from "./RequestPrices";
 import SheetHeader from "./SheetHeader";
 import { printSheet } from "./PrintButtons";
 
@@ -37,6 +38,7 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ticket, setTicket] = useState<BoardRow | null>(null);
+  const [prices, setPrices] = useState<Record<number, PriceInputs>>({}); // order id -> prices typed for requests
   const seen = useRef(new Set(initial.filter((o) => o.status === "new").map((o) => o.id)));
   const audio = useRef<AudioContext | null>(null);
 
@@ -85,10 +87,19 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
       if (typed === null) return;
       reason = typed;
     }
+    let typed: Record<string, number> | undefined;
+    if (action !== "cancel" && o.lines.some(needsPrice)) {
+      const r = requestPrices(o.lines, prices[o.id] ?? {});
+      if ("error" in r) {
+        setError(`Order #${o.id}: ${r.error}`);
+        return;
+      }
+      typed = r.prices;
+    }
     setBusy(o.id);
     setError(null);
     try {
-      const res = await fetch("/api/admin/pos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, id: o.id, reason }) });
+      const res = await fetch("/api/admin/pos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, id: o.id, reason, prices: typed }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Couldn't save.");
       if (action !== "done") {
@@ -175,9 +186,13 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
                     </Link>
                     <ul className="mt-2 space-y-0.5">
                       {o.lines.map((l, i) => (
-                        <li key={i}>{lineLabel(l)}</li>
+                        <li key={i}>
+                          {lineLabel(l)}
+                          {l.request && <span className="text-xs text-amber-deep"> (not on the menu)</span>}
+                        </li>
                       ))}
                     </ul>
+                    {o.status === "new" && <RequestPrices lines={o.lines} values={prices[o.id] ?? {}} onChange={(v) => setPrices((p) => ({ ...p, [o.id]: v }))} />}
                     {o.note && <p className="mt-2 bg-amber/15 px-2 py-1 text-xs">Note: {o.note}</p>}
                     <p className="mt-2 font-medium">{money(o.totalCents)}</p>
                     {o.status === "cancelled" && <p className="mt-1 text-xs text-muted">Cancelled{o.cancelReason ? `: ${o.cancelReason}` : ""}</p>}
