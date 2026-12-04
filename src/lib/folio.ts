@@ -8,7 +8,7 @@ import { sriLankaToday } from "./booking";
 import { getBooking, type BookingRow } from "./reservations";
 import { getStay, getStays } from "./cms";
 import { posCatalog } from "./pos-catalog";
-import { MAX_LINES, MAX_QTY, MAX_SERVICE_RATE, billFor, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
+import { MAX_LINES, MAX_QTY, MAX_REQUESTS, MAX_SERVICE_RATE, billFor, needsPrice, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
 
 export class FolioError extends Error {}
 
@@ -151,8 +151,13 @@ function priceLines(input: unknown, catalog: PosItem[], staff: boolean): OrderLi
       if (!item) throw new FolioError("One of the items is no longer on the menu. Please refresh the page.");
       return { itemId: item.id, name: item.name, unitCents: item.priceCents, qty, unit: item.unit };
     }
-    if (!staff) throw new FolioError("Please choose items from the menu.");
-    const name = typeof raw?.name === "string" ? raw.name.trim() : "";
+    const name = typeof raw?.name === "string" ? raw.name.trim().replace(/\s+/g, " ") : "";
+    // A guest can ask for something that isn't on the menu (tissues, water...). They can't set a
+    // price: Reception sets it when accepting the order (0 if free).
+    if (!staff) {
+      if (!name || name.length > 60) throw new FolioError("Please write what you need in a few words (up to 60 characters).");
+      return { itemId: null, name, unitCents: 0, qty, unit: null, request: true };
+    }
     const price = Number(raw?.price);
     if (!name || name.length > 100) throw new FolioError("Please enter a name for the item (up to 100 characters).");
     if (!Number.isFinite(price) || price <= 0 || price > 10000) throw new FolioError(`Please enter a price in USD for "${name}".`);
@@ -171,6 +176,7 @@ export async function placeOrder(input: { reference: string; lines: unknown; not
   const note = typeof input.note === "string" ? input.note.trim() : "";
   if (note.length > 300) throw new FolioError("Please keep the note under 300 characters.");
   const lines = priceLines(input.lines, await posCatalog(), staff);
+  if (lines.filter((l) => l.request).length > MAX_REQUESTS) throw new FolioError(`Please ask for at most ${MAX_REQUESTS} things that aren't on the menu at a time.`);
   const total = lines.reduce((n, l) => n + l.unitCents * l.qty, 0);
 
   const db = await getDb();
@@ -188,7 +194,20 @@ export async function placeOrder(input: { reference: string; lines: unknown; not
 export type OrderAction = "accept" | "done" | "cancel";
 
 // Staff accept a guest's order (it goes on the bill), mark it served, or cancel it.
-export async function updateOrder(id: number, action: OrderAction, staffName: string, reason = ""): Promise<FolioOrder> {
+// Reception's prices (USD) for a guest's requests, by line number: { "2": 1.5, "3": 0 }
+function priceRequests(lines: OrderLine[], prices: unknown): OrderLine[] {
+  const given = (prices && typeof prices === "object" ? prices : {}) as Record<string, unknown>;
+  return lines.map((l, i) => {
+    if (!needsPrice(l)) return l;
+    const raw = given[String(i)];
+    const price = raw === "" || raw === null || raw === undefined ? NaN : Number(raw);
+    if (!Number.isFinite(price) || price < 0 || price > 10000) throw new FolioError(`Please enter a price in USD for "${l.name}" (0 if it's free).`);
+    return { ...l, unitCents: Math.round(price * 100), priced: true };
+  });
+}
+
+// prices: for accepting an order with guest requests - see priceRequests
+export async function updateOrder(id: number, action: OrderAction, staffName: string, reason = "", prices?: unknown): Promise<FolioOrder> {
   if (!Number.isInteger(id)) throw new FolioError("Order not found.");
   if (reason.length > 200) throw new FolioError("Please keep the reason under 200 characters.");
   const db = await getDb();
@@ -201,7 +220,10 @@ export async function updateOrder(id: number, action: OrderAction, staffName: st
 
   const allowed: Record<OrderAction, string[]> = { accept: ["new"], done: ["new", "accepted"], cancel: ["new", "accepted"] };
   if (!allowed[action].includes(current.status)) throw new FolioError(`This order is already ${current.status === "done" ? "served" : current.status}.`);
-  // $1 id, $2 the status it had, $3 staff name or the reason
+  // Going on the bill: the guest's requests need their prices first
+  const priced = action !== "cancel" && current.lines.some(needsPrice) ? priceRequests(current.lines, prices) : null;
+  // $1 id, $2 the status it had, $3 staff name or the reason, ($4 lines, $5 total when priced)
+  const repriced = priced ? `, lines = $4::text::jsonb, total_cents = $5` : "";
   const set =
     action === "accept"
       ? `status = 'accepted', accepted_by = $3, accepted_at = now()`
@@ -209,10 +231,11 @@ export async function updateOrder(id: number, action: OrderAction, staffName: st
         ? `status = 'done', done_at = now(), accepted_by = CASE WHEN accepted_at IS NULL THEN $3 ELSE accepted_by END, accepted_at = COALESCE(accepted_at, now())`
         : `status = 'cancelled', cancelled_at = now(), cancel_reason = $3`;
   // Only if nobody else changed it in the meantime
-  const [order] = await db.query<FolioOrder>(`UPDATE folio_orders SET ${set} WHERE id = $1 AND status = $2 RETURNING ${ORDER}`, [
+  const [order] = await db.query<FolioOrder>(`UPDATE folio_orders SET ${set}${repriced} WHERE id = $1 AND status = $2 RETURNING ${ORDER}`, [
     id,
     current.status,
     action === "cancel" ? reason : staffName,
+    ...(priced ? [JSON.stringify(priced), priced.reduce((n, l) => n + l.unitCents * l.qty, 0)] : []),
   ]);
   if (!order) throw new FolioError("Someone else just changed this order. Please refresh.");
   return order;
