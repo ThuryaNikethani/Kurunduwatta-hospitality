@@ -10,7 +10,19 @@ export type PosItem = {
   image?: string;
 };
 
-export type OrderLine = { itemId: string | null; name: string; unitCents: number; qty: number; unit: string | null };
+export type OrderLine = {
+  itemId: string | null;
+  name: string;
+  unitCents: number;
+  qty: number;
+  unit: string | null;
+  request?: boolean; // asked for by the guest, not on the menu: Reception sets the price
+  priced?: boolean; // the price of a request has been set
+};
+
+// A guest's request (e.g. tissues) still waiting for Reception to set its price
+export const needsPrice = (l: OrderLine) => Boolean(l.request && !l.priced);
+export const MAX_REQUESTS = 5;
 
 export type OrderStatus = "new" | "accepted" | "done" | "cancelled";
 
