@@ -8,7 +8,7 @@ import { sriLankaToday } from "./booking";
 import { getBooking, type BookingRow } from "./reservations";
 import { getStay, getStays } from "./cms";
 import { posCatalog } from "./pos-catalog";
-import { MAX_LINES, MAX_QTY, MAX_REQUESTS, MAX_SERVICE_RATE, billFor, needsPrice, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
+import { MAX_LINES, MAX_QTY, MAX_SERVICE_RATE, billFor, needsPrice, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
 
 export class FolioError extends Error {}
 
@@ -176,7 +176,6 @@ export async function placeOrder(input: { reference: string; lines: unknown; not
   const note = typeof input.note === "string" ? input.note.trim() : "";
   if (note.length > 300) throw new FolioError("Please keep the note under 300 characters.");
   const lines = priceLines(input.lines, await posCatalog(), staff);
-  if (lines.filter((l) => l.request).length > MAX_REQUESTS) throw new FolioError(`Please ask for at most ${MAX_REQUESTS} things that aren't on the menu at a time.`);
   const total = lines.reduce((n, l) => n + l.unitCents * l.qty, 0);
 
   const db = await getDb();
