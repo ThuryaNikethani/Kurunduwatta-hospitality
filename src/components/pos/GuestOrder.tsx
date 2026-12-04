@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { MAX_QTY, lineLabel, money, percent, statusLabels, type Bill, type Money, type OrderLine, type OrderStatus, type PosItem } from "@/lib/pos";
+import { MAX_QTY, MAX_REQUESTS, lineLabel, money, needsPrice, percent, statusLabels, type Bill, type Money, type OrderLine, type OrderStatus, type PosItem } from "@/lib/pos";
 import { formatDate } from "@/components/booking/format";
 
 type GuestOrderRow = { id: number; status: OrderStatus; lines: OrderLine[]; totalCents: number; note: string; createdAt: string; cancelReason: string };
@@ -38,6 +38,10 @@ export default function GuestOrder({
 }) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [note, setNote] = useState("");
+  // Things that aren't on the menu (Reception sets the price)
+  const [requests, setRequests] = useState<{ key: number; name: string; qty: number }[]>([]);
+  const [requestName, setRequestName] = useState("");
+  const [requestQty, setRequestQty] = useState(1);
   const [orders, setOrders] = useState(initialOrders);
   const [bill, setBill] = useState(initialBill);
   const [currency, setCurrency] = useState<Money["currency"]>("USD");
@@ -51,7 +55,7 @@ export default function GuestOrder({
   const m: Money = currency === "LKR" && lkrRate ? { currency: "LKR", rate: lkrRate } : { currency: "USD", rate: 1 };
   const categories = useMemo(() => [...new Set(catalog.map((i) => i.category))], [catalog]);
   const chosen = catalog.filter((i) => cart[i.id]);
-  const count = chosen.reduce((n, i) => n + cart[i.id], 0);
+  const count = chosen.reduce((n, i) => n + cart[i.id], 0) + requests.reduce((n, r) => n + r.qty, 0);
   const total = chosen.reduce((n, i) => n + i.priceCents * cart[i.id], 0);
 
   // Keep the orders and bill up to date while the page is open
@@ -93,12 +97,13 @@ export default function GuestOrder({
       const res = await fetch(`/api/order/${token}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lines: chosen.map((i) => ({ itemId: i.id, qty: cart[i.id] })), note }),
+        body: JSON.stringify({ lines: [...chosen.map((i) => ({ itemId: i.id, qty: cart[i.id] })), ...requests.map((r) => ({ name: r.name, qty: r.qty }))], note }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Couldn't send the order.");
       setSent(data.id);
       setCart({});
+      setRequests([]);
       setNote("");
       setReviewing(false);
       const fresh = await fetch(`/api/order/${token}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null));
@@ -183,8 +188,11 @@ export default function GuestOrder({
                   </span>
                   <span className={`px-2 py-0.5 text-xs ${statusClass[o.status]}`}>{statusLabels[o.status]}</span>
                 </div>
-                <p className="mt-1 text-muted">{o.lines.map(lineLabel).join(", ")}</p>
-                <p className="mt-1">{money(o.totalCents, m)}</p>
+                <p className="mt-1 text-muted">{o.lines.map((l) => `${lineLabel(l)}${needsPrice(l) ? " (price set by Reception)" : ""}`).join(", ")}</p>
+                <p className="mt-1">
+                  {money(o.totalCents, m)}
+                  {o.lines.some(needsPrice) && <span className="text-xs text-muted"> + items priced by Reception</span>}
+                </p>
                 {o.status === "cancelled" && o.cancelReason && <p className="mt-1 text-xs text-amber-deep">{o.cancelReason}</p>}
               </li>
             ))}
@@ -264,6 +272,63 @@ export default function GuestOrder({
         })}
       </div>
 
+      {/* Something that isn't on the menu */}
+      <section className="mt-6 border border-forest/10 bg-cream p-5">
+        <h2 className="font-display text-2xl">Something not on the menu?</h2>
+        <p className="mt-1 text-sm text-muted">Ask for anything else - tissues, drinking water, an extra pillow. Reception confirms it and tells you the price, if any.</p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = requestName.trim();
+            if (!name) return;
+            if (requests.length >= MAX_REQUESTS) {
+              setError(`You can ask for up to ${MAX_REQUESTS} things at a time.`);
+              return;
+            }
+            setRequests((r) => [...r, { key: Date.now(), name, qty: requestQty }]);
+            setRequestName("");
+            setRequestQty(1);
+          }}
+          className="mt-3 flex flex-wrap items-end gap-3"
+        >
+          <label className="min-w-[180px] flex-1 text-xs text-muted">
+            What do you need?
+            <input
+              value={requestName}
+              onChange={(e) => setRequestName(e.target.value)}
+              maxLength={60}
+              placeholder="e.g. Tissues, bottle of water"
+              className="mt-1 block w-full border border-forest/20 bg-white px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="text-xs text-muted">
+            How many
+            <select value={requestQty} onChange={(e) => setRequestQty(Number(e.target.value))} className="mt-1 block border border-forest/20 bg-white px-2 py-2 text-sm">
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" disabled={!requestName.trim()} className="border border-forest bg-forest px-4 py-2.5 text-xs uppercase tracking-[0.15em] text-cream disabled:opacity-40">
+            Add
+          </button>
+        </form>
+        {requests.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm">
+            {requests.map((r) => (
+              <li key={r.key} className="flex items-center justify-between gap-3">
+                <span>
+                  {r.qty} × {r.name} <span className="text-xs text-muted">(price set by Reception)</span>
+                </span>
+                <button type="button" onClick={() => setRequests((list) => list.filter((x) => x.key !== r.key))} aria-label={`Remove ${r.name}`} className="text-muted">
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {count > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-forest/15 bg-cream/95 px-4 py-4 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur">
           <div className="mx-auto max-w-2xl">
@@ -278,6 +343,14 @@ export default function GuestOrder({
                         {i.unit ? ` (per ${i.unit})` : ""}
                       </span>
                       <span className="shrink-0">{money(i.priceCents * cart[i.id], m)}</span>
+                    </li>
+                  ))}
+                  {requests.map((r) => (
+                    <li key={r.key} className="flex justify-between gap-3">
+                      <span>
+                        {r.qty} × {r.name}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted">price set by Reception</span>
                     </li>
                   ))}
                 </ul>
@@ -296,7 +369,7 @@ export default function GuestOrder({
                 {error && <p role="alert" className="mt-2 text-xs text-amber-deep">{error}</p>}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <button type="button" onClick={send} disabled={busy} className="bg-amber px-6 py-3 text-xs uppercase tracking-[0.2em] text-forest disabled:opacity-40">
-                    {busy ? "Sending…" : `Send order · ${money(total, m)}`}
+                    {busy ? "Sending…" : `Send order · ${money(total, m)}${requests.length ? " +" : ""}`}
                   </button>
                   <button type="button" onClick={() => setReviewing(false)} className="text-xs uppercase tracking-[0.15em] text-muted">
                     Add more
@@ -306,7 +379,10 @@ export default function GuestOrder({
             ) : (
               <button type="button" onClick={() => setReviewing(true)} className="flex w-full items-center justify-between bg-forest px-5 py-4 text-cream">
                 <span className="text-xs uppercase tracking-[0.2em]">Review order ({count})</span>
-                <span>{money(total, m)}</span>
+                <span>
+                  {money(total, m)}
+                  {requests.length ? " +" : ""}
+                </span>
               </button>
             )}
           </div>
