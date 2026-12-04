@@ -60,8 +60,10 @@ export type PosSettings = { serviceCharge: boolean; serviceRate: number };
 export const defaultPosSettings: PosSettings = { serviceCharge: false, serviceRate: 10 };
 export const MAX_SERVICE_RATE = 25;
 
-export const MAX_QTY = 20;
-export const MAX_LINES = 30;
+// Generous limits no real order reaches: they only stop mistakes (1000 bottles) and misuse
+export const MAX_QTY = 99;
+export const MAX_LINES = 100;
+export const MAX_REQUEST_LENGTH = 150; // letters in a guest's request for something not on the menu
 
 // Orders on the bill
 export const onBill = (o: Pick<FolioOrder, "status">) => o.status === "accepted" || o.status === "done";
