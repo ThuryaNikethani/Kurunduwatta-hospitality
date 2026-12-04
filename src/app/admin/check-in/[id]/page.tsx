@@ -47,6 +47,7 @@ export default async function CheckInPage({ params, searchParams }: Props) {
           qrSvg={qrSvg}
           submittedAt={saved.updatedBy === "Guest" ? saved.guestSubmittedAt : null}
           guestPhone={saved.form.contactNumber}
+          guestName={saved.form.guestName}
           hours={GUEST_LINK_HOURS}
         />
         {/* A new version (e.g. the guest's answers) shows the form afresh */}
