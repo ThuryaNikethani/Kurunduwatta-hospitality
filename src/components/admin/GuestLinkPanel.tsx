@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import QrShare from "@/components/pos/QrShare";
 
 type Props = {
   url: string | null; // the guest's link while it can be used
   qrSvg: string | null; // QR code of the link (made on the server)
   submittedAt: string | null;
   guestPhone: string;
+  guestName: string;
   hours: number;
 };
 
@@ -15,7 +17,7 @@ const when = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZo
 
 // Staff: the QR code a walk-in guest scans to fill their part of the check-in form on their
 // own phone. While waiting, the page checks every few seconds and shows the answers when they arrive.
-export default function GuestLinkPanel({ url, qrSvg, submittedAt, guestPhone, hours }: Props) {
+export default function GuestLinkPanel({ url, qrSvg, submittedAt, guestPhone, guestName, hours }: Props) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const waiting = Boolean(url);
@@ -61,9 +63,19 @@ export default function GuestLinkPanel({ url, qrSvg, submittedAt, guestPhone, ho
               rel="noreferrer"
               className="text-leaf-deep underline"
             >
-              Send on WhatsApp
+              Send link on WhatsApp
             </a>
           )}
+          <QrShare
+            qrSvg={qrSvg}
+            url={url}
+            guest={guestName || "Guest"}
+            stay={`Link works for ${hours} hours, once`}
+            heading="Guest check-in form"
+            lines={["Scan with your phone camera to fill in", "your check-in form and sign it."]}
+            message={`Welcome to Kurunduwatta Villa! Scan this QR code, or open ${url}, to fill in your check-in form.`}
+            filePrefix="kurunduwatta-check-in-qr"
+          />
         </div>
       </div>
     </div>
