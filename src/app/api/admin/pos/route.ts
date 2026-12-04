@@ -15,6 +15,7 @@ type Body = {
   action?: string;
   id?: number;
   reason?: string;
+  prices?: unknown;
   reference?: string;
   lines?: unknown;
   note?: unknown;
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
       case "accept":
       case "done":
       case "cancel": {
-        const order = await updateOrder(Number(body.id), body.action as OrderAction, admin.name, typeof body.reason === "string" ? body.reason.trim() : "");
+        const order = await updateOrder(Number(body.id), body.action as OrderAction, admin.name, typeof body.reason === "string" ? body.reason.trim() : "", body.prices);
         const verb = { accept: "Accepted order", done: "Served order", cancel: "Cancelled order" }[body.action];
         await logActivity(admin.name, verb, order.bookingReference, `#${order.id}`);
         const email = body.action === "done" ? { emailed: null, emailError: null } : await emailOrderUpdate(order, origin);
