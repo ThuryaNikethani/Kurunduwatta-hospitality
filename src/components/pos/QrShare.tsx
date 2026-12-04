@@ -8,8 +8,10 @@ import { useEffect, useState } from "react";
 const W = 600;
 const H = 800;
 
-// The QR code on a small card: hotel name, guest and room, and what to do
-async function qrCard(qrSvg: string, guest: string, stay: string): Promise<Blob> {
+type Card = { heading: string; guest: string; sub: string; lines: [string, string] };
+
+// The QR code on a small card: hotel name, what it is for, the guest, and what to do
+async function qrCard(qrSvg: string, card: Card): Promise<Blob> {
   const img = new Image();
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`;
   await img.decode();
@@ -25,24 +27,43 @@ async function qrCard(qrSvg: string, guest: string, stay: string): Promise<Blob>
   ctx.fillText("KURUNDUWATTA VILLA", W / 2, 62);
   ctx.fillStyle = "#13281b";
   ctx.font = "26px Arial, sans-serif";
-  ctx.fillText("Order to your room", W / 2, 104);
+  ctx.fillText(card.heading, W / 2, 104);
   ctx.drawImage(img, 80, 130, 440, 440);
   ctx.font = "bold 24px Arial, sans-serif";
-  ctx.fillText(guest.slice(0, 40), W / 2, 618);
+  ctx.fillText(card.guest.slice(0, 40), W / 2, 618);
   ctx.font = "22px Arial, sans-serif";
   ctx.fillStyle = "#444444";
-  ctx.fillText(stay.slice(0, 44), W / 2, 652);
-  ctx.fillText("Scan with your phone camera to order", W / 2, 712);
-  ctx.fillText("food, drinks, activities and more.", W / 2, 742);
+  ctx.fillText(card.sub.slice(0, 44), W / 2, 652);
+  ctx.fillText(card.lines[0], W / 2, 712);
+  ctx.fillText(card.lines[1], W / 2, 742);
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))), "image/png"));
 }
 
-export default function QrShare({ qrSvg, url, guest, stay }: { qrSvg: string; url: string; guest: string; stay: string }) {
+// Defaults: the guest's QR code for ordering to their room. The check-in form passes its own wording.
+export default function QrShare({
+  qrSvg,
+  url,
+  guest,
+  stay,
+  heading = "Order to your room",
+  lines = ["Scan with your phone camera to order", "food, drinks, activities and more."],
+  message = `Welcome to Kurunduwatta Villa! Scan this QR code, or open ${url}, to order food, drinks and activities to your room.`,
+  filePrefix = "kurunduwatta-order-qr",
+}: {
+  qrSvg: string;
+  url: string;
+  guest: string;
+  stay: string;
+  heading?: string;
+  lines?: [string, string];
+  message?: string;
+  filePrefix?: string;
+}) {
+  const card: Card = { heading, guest, sub: stay, lines };
   const [canShare, setCanShare] = useState(false);
   const [canCopy, setCanCopy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
-  const fileName = `kurunduwatta-order-qr-${guest.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "guest"}.png`;
-  const message = `Welcome to Kurunduwatta Villa! Scan this QR code, or open ${url}, to order food, drinks and activities to your room.`;
+  const fileName = `${filePrefix}-${guest.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "guest"}.png`;
 
   // What this browser can do (checked after the page loads)
   useEffect(() => {
@@ -54,7 +75,7 @@ export default function QrShare({ qrSvg, url, guest, stay }: { qrSvg: string; ur
   async function share() {
     setStatus(null);
     try {
-      const file = new File([await qrCard(qrSvg, guest, stay)], fileName, { type: "image/png" });
+      const file = new File([await qrCard(qrSvg, card)], fileName, { type: "image/png" });
       await navigator.share({ files: [file], text: message });
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return; // closed the share menu
@@ -65,7 +86,7 @@ export default function QrShare({ qrSvg, url, guest, stay }: { qrSvg: string; ur
   async function copy() {
     setStatus(null);
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": qrCard(qrSvg, guest, stay) })]);
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": qrCard(qrSvg, card) })]);
       setStatus("✓ QR picture copied. In WhatsApp, open the guest's chat and paste it (Ctrl+V).");
     } catch {
       setStatus("Couldn't copy the picture here. Use Download instead.");
@@ -74,7 +95,7 @@ export default function QrShare({ qrSvg, url, guest, stay }: { qrSvg: string; ur
 
   async function download() {
     setStatus(null);
-    const href = URL.createObjectURL(await qrCard(qrSvg, guest, stay));
+    const href = URL.createObjectURL(await qrCard(qrSvg, card));
     const a = document.createElement("a");
     a.href = href;
     a.download = fileName;
