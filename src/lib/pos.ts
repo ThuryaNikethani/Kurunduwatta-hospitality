@@ -22,7 +22,6 @@ export type OrderLine = {
 
 // A guest's request (e.g. tissues) still waiting for Reception to set its price
 export const needsPrice = (l: OrderLine) => Boolean(l.request && !l.priced);
-export const MAX_REQUESTS = 5;
 
 export type OrderStatus = "new" | "accepted" | "done" | "cancelled";
 
