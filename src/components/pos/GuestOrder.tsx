@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { MAX_QTY, MAX_REQUESTS, lineLabel, money, needsPrice, percent, statusLabels, type Bill, type Money, type OrderLine, type OrderStatus, type PosItem } from "@/lib/pos";
+import { MAX_LINES, MAX_QTY, lineLabel, money, needsPrice, percent, statusLabels, type Bill, type Money, type OrderLine, type OrderStatus, type PosItem } from "@/lib/pos";
 import { formatDate } from "@/components/booking/format";
 
 type GuestOrderRow = { id: number; status: OrderStatus; lines: OrderLine[]; totalCents: number; note: string; createdAt: string; cancelReason: string };
@@ -281,8 +281,9 @@ export default function GuestOrder({
             e.preventDefault();
             const name = requestName.trim();
             if (!name) return;
-            if (requests.length >= MAX_REQUESTS) {
-              setError(`You can ask for up to ${MAX_REQUESTS} things at a time.`);
+            // The same limit as for any order: up to MAX_LINES different things
+            if (chosen.length + requests.length >= MAX_LINES) {
+              setError(`One order can have up to ${MAX_LINES} different things. Send this order, then start another.`);
               return;
             }
             setRequests((r) => [...r, { key: Date.now(), name, qty: requestQty }]);
@@ -304,7 +305,7 @@ export default function GuestOrder({
           <label className="text-xs text-muted">
             How many
             <select value={requestQty} onChange={(e) => setRequestQty(Number(e.target.value))} className="mt-1 block border border-forest/20 bg-white px-2 py-2 text-sm">
-              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+              {Array.from({ length: MAX_QTY }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>{n}</option>
               ))}
             </select>
@@ -313,6 +314,7 @@ export default function GuestOrder({
             Add
           </button>
         </form>
+        {error && !reviewing && <p role="alert" className="mt-2 text-xs text-amber-deep">{error}</p>}
         {requests.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm">
             {requests.map((r) => (
