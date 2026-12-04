@@ -397,13 +397,16 @@ export type OrderEmailData = {
   reference: string;
   guestName: string;
   stayName: string;
-  lines: { name: string; qty: number; unitCents: number; unit: string | null }[];
+  lines: { name: string; qty: number; unitCents: number; unit: string | null; request?: boolean; priced?: boolean }[];
   totalCents: number;
   note: string;
 };
 
 const orderRows = (o: OrderEmailData): Row[] =>
-  o.lines.map((l) => [`${l.qty} ×`, `${l.name}${l.unit ? ` (per ${l.unit})` : ""} - ${usd(l.unitCents * l.qty)}`]);
+  o.lines.map((l) => [
+    `${l.qty} ×`,
+    `${l.name}${l.unit ? ` (per ${l.unit})` : ""}${l.request && !l.priced ? " (not on the menu) - price to be set" : ` - ${usd(l.unitCents * l.qty)}`}`,
+  ]);
 
 // To the villa team: a guest ordered with their QR code
 export function newOrderToHotel(o: OrderEmailData & { boardUrl: string }): Omit<EmailMessage, "to"> {
