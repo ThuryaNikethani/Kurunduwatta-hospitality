@@ -4,7 +4,6 @@ import { getAdmin } from "@/lib/admin-auth";
 import { getHomepage } from "@/lib/cms";
 import { photoChoices, siteContentChanges } from "@/lib/content-store";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import HomepageEditor from "@/components/admin/HomepageEditor";
 
 export const metadata: Metadata = { title: "Homepage", robots: { index: false } };
@@ -21,7 +20,6 @@ export default async function AdminHomepagePage() {
       <Container>
         <h1 className="font-display text-5xl">Homepage</h1>
         <p className="mt-2 mb-8 text-sm text-muted">Saved changes show on the website straight away. Pick a photo from the list, or upload a new one.</p>
-        <AdminNav />
         <HomepageEditor content={content} images={images} change={changes.homepage} />
       </Container>
     </section>
