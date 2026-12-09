@@ -5,7 +5,6 @@ import { getExperiences, getExtras, getOffers, getStays } from "@/lib/cms";
 import { experiences as ownExperiences, extras as ownExtras } from "@/data/placeholder";
 import { photoChoices, siteContentChanges } from "@/lib/content-store";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import PricesEditor from "@/components/admin/PricesEditor";
 
 export const metadata: Metadata = { title: "Prices & offers", robots: { index: false } };
@@ -31,7 +30,6 @@ export default async function AdminPricesPage() {
         <p className="mt-2 mb-8 text-sm text-muted">
           Prices are in USD. Saved changes show on the website and in new bookings straight away. Bookings already made keep their price.
         </p>
-        <AdminNav />
         <PricesEditor
           stays={stays.map((s) => ({ slug: s.slug, name: s.name, rates: s.rates, tiers: s.occupancyRates?.map((t) => ({ label: `${t.label} (${t.guests} guests)`, rates: t.rates })) }))}
           offers={offers}
