@@ -5,7 +5,6 @@ import { getAdmin } from "@/lib/admin-auth";
 import { boardOrders, getPosSettings, posSettingsChange } from "@/lib/folio";
 import { getStays } from "@/lib/cms";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import OrdersBoard from "@/components/pos/OrdersBoard";
 import ServiceChargeSetting from "@/components/pos/ServiceChargeSetting";
 
@@ -31,7 +30,6 @@ export default async function OrdersPage() {
           </Link>
           .
         </p>
-        <AdminNav />
         <ServiceChargeSetting initial={settings} changed={changed} />
         <OrdersBoard initial={orders} stayNames={Object.fromEntries(stays.map((s) => [s.slug, s.name]))} />
       </Container>
