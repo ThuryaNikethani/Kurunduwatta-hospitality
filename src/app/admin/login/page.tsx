@@ -9,7 +9,7 @@ import AdminLoginForm from "@/components/admin/AdminLoginForm";
 export const metadata: Metadata = { title: "Staff sign in", robots: { index: false } };
 
 export default async function AdminLoginPage() {
-  if (await isAdmin()) redirect("/admin");
+  if (await isAdmin()) redirect("/admin/dashboard");
   const withEmail = (await countStaff()) > 0;
 
   return (
