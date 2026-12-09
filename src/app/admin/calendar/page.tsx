@@ -6,7 +6,6 @@ import { nightsBetween, resources, stayResources } from "@/lib/inventory";
 import { bookingsBetween } from "@/lib/reservations";
 import { todayIso } from "@/lib/booking";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 
 export const metadata: Metadata = { title: "Occupancy calendar", robots: { index: false } };
 
@@ -52,7 +51,6 @@ export default async function AdminCalendarPage({ searchParams }: Props) {
       <Container>
         <h1 className="font-display text-5xl">Occupancy calendar</h1>
         <p className="mt-2 mb-8 text-sm text-muted">Booked rooms per night. Hover a cell to see the bookings.</p>
-        <AdminNav />
 
         <div className="mb-6 flex items-center justify-between gap-4">
           <Link href={`/admin/calendar?month=${shiftMonth(month, -1)}`} className="border border-forest/20 px-4 py-2 text-sm hover:border-forest/50">
