@@ -183,3 +183,63 @@ html.print-receipt .print-area .receipt-only {
     display: none;
   }
 }
+
+/* Admin dashboard look (see AdminShell): rounded buttons, boxes and cards with soft shadows.
+   Printed sheets (.print-area) are left exactly as they are. */
+.admin-main :is(button, a)[class*="px-"]:not(.print-area *) {
+  border-radius: 0.75rem;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.admin-main :is(button, a)[class*="tracking-[0.2em]"]:not(.print-area *),
+.admin-main :is(div, nav):is([class*="tracking-[0.2em]"]) :is(button, a)[class*="px-"]:not(.print-area *) {
+  letter-spacing: 0.1em;
+}
+.admin-main :is(button, a):is([class*="bg-amber"], [class~="bg-forest"]):not(:disabled):not(.print-area *):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -6px rgb(19 40 27 / 0.35);
+}
+.admin-main span[class*="px-"][class*="py-"]:not(.print-area *) {
+  border-radius: 9999px;
+}
+.admin-main
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea):not(
+    .print-area *
+  ) {
+  border: 1px solid rgb(19 40 27 / 0.15);
+  border-radius: 0.75rem;
+  background-color: #fff;
+  padding: 0.55rem 0.8rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.admin-main :is(input, select, textarea):not(.print-area *):focus {
+  border-color: var(--color-leaf-deep);
+  box-shadow: 0 0 0 3px rgb(181 211 67 / 0.35);
+  outline: none;
+}
+.admin-main :is(article, section, form, div, p, li, details, a):is([class~="bg-cream"], [class~="bg-white"], [class~="bg-cream/60"]):not(.print-area, .print-area *) {
+  border-radius: 1rem;
+  border-color: rgb(19 40 27 / 0.08);
+  box-shadow: 0 1px 2px rgb(19 40 27 / 0.04), 0 10px 28px -14px rgb(19 40 27 / 0.18);
+}
+.admin-main a:is([class~="bg-cream"], [class~="bg-white"]):not(.print-area *):hover {
+  box-shadow: 0 1px 2px rgb(19 40 27 / 0.05), 0 16px 32px -14px rgb(19 40 27 / 0.28);
+  transform: translateY(-2px);
+}
+.admin-main label[class~="border"]:not(.print-area *) {
+  border-radius: 0.75rem;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.admin-main [class~="gap-px"]:not(.print-area *) {
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgb(19 40 27 / 0.04), 0 10px 28px -14px rgb(19 40 27 / 0.18);
+}
+.admin-main [class~="gap-px"] > * {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+@media print {
+  .admin-main * {
+    box-shadow: none !important;
+  }
+}
