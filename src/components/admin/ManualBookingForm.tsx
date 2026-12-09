@@ -111,7 +111,7 @@ export default function ManualBookingForm({ stays, today, initialMode }: { stays
         <p className="mt-3 font-display text-4xl tracking-wider">{saved.reference}</p>
         <p className="mt-3 text-muted">These nights can no longer be booked on the website.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3 text-xs uppercase tracking-[0.2em]">
-          <Link href="/admin" className="border border-forest bg-forest px-5 py-3 text-cream">View bookings</Link>
+          <Link href="/admin/bookings" className="border border-forest bg-forest px-5 py-3 text-cream">View bookings</Link>
           <Link href="/admin/calendar" className="border border-forest/20 px-5 py-3 hover:border-forest/50">Occupancy calendar</Link>
           <button type="button" onClick={() => setSaved(null)} className="border border-forest/20 px-5 py-3 uppercase hover:border-forest/50">
             Add another
