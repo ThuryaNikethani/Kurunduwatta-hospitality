@@ -44,7 +44,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
             </svg>
           </button>
-          <Link href="/admin" className="shrink-0">
+          <Link href="/admin/dashboard" className="shrink-0">
             <Image src="/images/logo.png" alt={site.name} width={160} height={84} priority className="h-10 w-auto md:h-11" />
           </Link>
           <div className="min-w-0 border-l border-forest/15 pl-3">
