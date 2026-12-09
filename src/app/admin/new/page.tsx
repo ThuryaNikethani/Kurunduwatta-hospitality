@@ -4,7 +4,6 @@ import { isAdmin } from "@/lib/admin-auth";
 import { getStays } from "@/lib/cms";
 import { todayIso } from "@/lib/booking";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import ManualBookingForm from "@/components/admin/ManualBookingForm";
 
 export const metadata: Metadata = { title: "Add booking", robots: { index: false } };
@@ -23,7 +22,6 @@ export default async function AdminNewBookingPage({ searchParams }: Props) {
         <p className="mt-2 mb-8 text-sm text-muted">
           Bookings taken outside the website must be added here, so the same room is never sold twice.
         </p>
-        <AdminNav />
         <ManualBookingForm stays={await getStays()} today={todayIso()} initialMode={mode} />
       </Container>
     </section>
