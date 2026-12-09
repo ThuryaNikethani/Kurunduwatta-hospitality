@@ -6,6 +6,7 @@ import Analytics from "@/components/providers/Analytics";
 import Header from "@/components/layout/Header";
 import { getFeaturedOffer } from "@/lib/cms";
 import Footer from "@/components/layout/Footer";
+import HideOnAdmin from "@/components/layout/HideOnAdmin";
 import WhatsAppButton from "@/components/layout/WhatsAppButton";
 import CookieNotice from "@/components/layout/CookieNotice";
 import { hotelJsonLd } from "@/lib/seo";
@@ -44,7 +45,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SmoothScroll>
           <Header featured={featured && { slug: featured.slug, title: featured.title, saving: featured.saving, featuredUntil: featured.featuredUntil }} />
           <main>{children}</main>
-          <Footer />
+          <HideOnAdmin>
+            <Footer />
+          </HideOnAdmin>
         </SmoothScroll>
         <WhatsAppButton />
         <CookieNotice />
