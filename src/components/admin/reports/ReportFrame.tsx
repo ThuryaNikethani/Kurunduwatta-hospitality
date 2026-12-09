@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import PrintButton from "./PrintButton";
 import { currencyNote, type CurrencyChoice } from "@/lib/currency";
 
@@ -110,7 +109,6 @@ export default function ReportFrame({
       <Container>
         <h1 className="font-display text-5xl">{title}</h1>
         <p className="mt-2 mb-8 text-sm text-muted">{period}</p>
-        <AdminNav />
 
         <div className="mb-6 flex flex-wrap items-end gap-3 print:hidden">
           <Link href="/admin/reports" className="border border-forest/20 px-4 py-2.5 text-xs uppercase tracking-[0.2em] text-muted hover:border-forest/50">
