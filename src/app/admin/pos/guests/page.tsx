@@ -7,7 +7,6 @@ import { sriLankaToday } from "@/lib/booking";
 import { money } from "@/lib/pos";
 import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import GuestFinder from "@/components/pos/GuestFinder";
 
 export const metadata: Metadata = { title: "Guests staying now", robots: { index: false } };
@@ -38,7 +37,6 @@ export default async function InHousePage({ searchParams }: Props) {
         <p className="mt-2 mb-8 text-sm text-muted">
           Open a guest&apos;s bill to give them their QR code for ordering, add orders at the cashier, and check them out.
         </p>
-        <AdminNav />
         <GuestFinder key={q} initial={q} />
 
         {q ? (
