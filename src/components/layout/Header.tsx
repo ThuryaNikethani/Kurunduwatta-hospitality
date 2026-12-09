@@ -54,6 +54,8 @@ export default function Header({ featured }: { featured: FeaturedOffer | null })
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  if (pathname.startsWith("/admin")) return null; // the admin dashboard has its own sidebar menu
+
   const overHero = pathname === "/" && !scrolled;
   const showStrip = featured && !stripClosed && !scrolled && !pathname.startsWith("/admin");
 
