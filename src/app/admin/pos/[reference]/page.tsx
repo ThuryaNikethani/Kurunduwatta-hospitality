@@ -15,7 +15,6 @@ import { mealPlanLabels } from "@/lib/pricing";
 import { sourceLabels } from "@/lib/reports";
 import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import FolioDesk from "@/components/pos/FolioDesk";
 
 export const metadata: Metadata = { title: "Guest bill", robots: { index: false } };
@@ -59,7 +58,6 @@ export default async function FolioPage({ params }: Props) {
         <p className="mt-2 mb-8 text-sm text-muted">
           {stay?.name ?? booking.staySlug} · {booking.reference}
         </p>
-        <AdminNav />
         <GuestDetails
           rows={[
             ["Reference", booking.reference],
