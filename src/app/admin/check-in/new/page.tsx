@@ -6,7 +6,6 @@ import { checkInFromBooking, emptyCheckIn } from "@/lib/checkin-form";
 import { checkInsForBookings } from "@/lib/checkin-store";
 import { getBooking } from "@/lib/reservations";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import CheckInFormSheet from "@/components/admin/CheckInFormSheet";
 
 export const metadata: Metadata = { title: "New check-in form", robots: { index: false } };
@@ -42,7 +41,6 @@ export default async function NewCheckInPage({ searchParams }: Props) {
         <p className="mt-2 mb-8 text-sm text-muted">
           Fill it with the guest at Reception. The guest can sign on this screen, or print the form and sign on paper.
         </p>
-        <AdminNav />
         <CheckInFormSheet id={null} initial={initial} />
       </Container>
     </section>
