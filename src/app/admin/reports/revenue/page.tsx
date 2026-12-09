@@ -98,7 +98,7 @@ export default async function RevenueReportPage({ searchParams }: Props) {
           head={["Booking", "Guest", "Room / villa", "Dates", "Nights", "Revenue", "Payment"]}
           empty="No bookings this month."
           rows={r.lines.map((l) => [
-            <Link key="r" href="/admin?view=all" className="whitespace-nowrap font-medium hover:text-leaf-deep">{l.booking.reference}</Link>,
+            <Link key="r" href="/admin/bookings?view=all" className="whitespace-nowrap font-medium hover:text-leaf-deep">{l.booking.reference}</Link>,
             <span key="g">
               {l.booking.guestName}
               <span className="block text-[11px] text-[#898781]">{sourceLabels[l.booking.source] ?? l.booking.source} · {mealPlanLabels[l.booking.mealPlan]}</span>
