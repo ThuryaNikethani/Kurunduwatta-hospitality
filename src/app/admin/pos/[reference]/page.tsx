@@ -129,7 +129,7 @@ function GuestDetails({ rows, checkInId, walkIn }: { rows: [string, string][]; c
         ) : walkIn ? (
           <span className="text-muted">No check-in form yet</span>
         ) : null}
-        <Link href="/admin?view=all" className="text-leaf-deep underline">
+        <Link href="/admin/bookings?view=all" className="text-leaf-deep underline">
           All bookings
         </Link>
       </div>
