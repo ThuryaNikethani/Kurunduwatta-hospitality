@@ -9,6 +9,7 @@ type Group = { label: string; icon: string; href?: string; items?: Item[] };
 
 // Main menus; the ones with sub menus open underneath when clicked
 export const groups: Group[] = [
+  { label: "Dashboard", icon: "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z", href: "/admin/dashboard" },
   {
     label: "Bookings",
     icon: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
