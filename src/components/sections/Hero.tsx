@@ -1,10 +1,10 @@
 "use client";
 
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import BookingBar from "./BookingBar";
 import LeafFall from "./LeafFall";
 import Emphasis from "@/components/ui/Emphasis";
@@ -49,22 +49,9 @@ function Leaves() {
 }
 
 // Full-screen hero: background photo with falling leaves, one short headline, and the
-// booking search along the bottom edge. Once the search scrolls away, a slim copy sticks
-// under the header (tablets and larger); phones get a single button instead.
+// booking search along the bottom edge (tablets and larger); phones get a single button instead.
+// No floating copy while scrolling: it covered the sections below. The header's Book Now stays.
 export default function Hero({ eyebrow, title, photo, photoPosition }: HomeContent["hero"]) {
-  const barSpot = useRef<HTMLDivElement>(null);
-  const [sticky, setSticky] = useState(false);
-
-  useEffect(() => {
-    const el = barSpot.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setSticky(!entry.isIntersecting && entry.boundingClientRect.top < 0), {
-      rootMargin: "-80px 0px 0px 0px",
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <section className="theme-dark leaf-pattern relative flex min-h-svh flex-col overflow-hidden text-cream">
       {/* Background photo, falling tea leaves on top */}
@@ -102,7 +89,7 @@ export default function Hero({ eyebrow, title, photo, photoPosition }: HomeConte
         transition={{ delay: 0.9, duration: 1 }}
         className="relative mx-auto w-full max-w-7xl px-4 pb-8 md:px-8 md:pb-12"
       >
-        <div ref={barSpot} className="hidden md:block">
+        <div className="hidden md:block">
           <BookingBar />
         </div>
         <Link
@@ -113,20 +100,6 @@ export default function Hero({ eyebrow, title, photo, photoPosition }: HomeConte
         </Link>
       </motion.div>
 
-      <AnimatePresence>
-        {sticky && (
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            className="fixed inset-x-0 top-[4.5rem] z-40 hidden md:block"
-          >
-            <div className="mx-auto max-w-7xl px-4 pt-3 md:px-8">
-              <BookingBar compact />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   );
 }
