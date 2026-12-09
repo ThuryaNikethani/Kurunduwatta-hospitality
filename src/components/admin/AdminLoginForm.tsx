@@ -24,7 +24,7 @@ export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
       body: JSON.stringify(withEmail ? { email, password, code } : { password }),
     });
     if (res.ok) {
-      router.replace("/admin");
+      router.replace("/admin/dashboard");
       router.refresh();
     } else {
       const data = await res.json();
