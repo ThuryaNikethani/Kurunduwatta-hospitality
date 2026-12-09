@@ -19,6 +19,7 @@ const links = [
   { href: "/admin/staff", label: "Staff" },
 ];
 
+// The admin menu, shown down the admin sidebar (see AdminShell)
 export default function AdminNav() {
   const pathname = usePathname();
   const router = useRouter();
@@ -30,21 +31,21 @@ export default function AdminNav() {
   }
 
   return (
-    <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-forest/10 pb-4">
-      <nav className="flex flex-wrap gap-2 text-xs uppercase tracking-[0.2em]">
+    <div className="flex flex-col gap-6">
+      <nav className="flex flex-col gap-1 text-xs uppercase tracking-[0.2em]">
         {links.map((l) => (
           <Link
             key={l.href}
             href={l.href}
-            className={`border px-4 py-2 transition-colors ${
-              pathname === l.href ? "border-forest bg-forest text-cream" : "border-forest/20 text-muted hover:border-forest/50"
+            className={`px-4 py-2.5 transition-colors ${
+              pathname === l.href ? "bg-leaf text-forest" : "text-cream/75 hover:bg-cream/10 hover:text-cream"
             }`}
           >
             {l.label}
           </Link>
         ))}
       </nav>
-      <button type="button" onClick={signOut} className="text-xs uppercase tracking-[0.2em] text-muted hover:text-forest">
+      <button type="button" onClick={signOut} className="px-4 text-left text-xs uppercase tracking-[0.2em] text-cream/60 hover:text-cream">
         Sign out
       </button>
     </div>
