@@ -8,7 +8,6 @@ import { checkInsForBookings, listCheckIns } from "@/lib/checkin-store";
 import { bookingsBetween } from "@/lib/reservations";
 import { addDays, formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 
 export const metadata: Metadata = { title: "Check-in forms", robots: { index: false } };
 
@@ -31,7 +30,6 @@ export default async function CheckInListPage() {
         <p className="mt-2 mb-8 text-sm text-muted">
           Guests who arrive without a booking fill this form. Guests who booked ahead already gave their details when they booked. Saved forms stay here and can be printed any time.
         </p>
-        <AdminNav />
 
         <div className="mb-8 flex flex-wrap gap-2">
           <Link href="/admin/walk-in" className={`${link} border-amber bg-amber text-forest hover:bg-amber-light`}>
