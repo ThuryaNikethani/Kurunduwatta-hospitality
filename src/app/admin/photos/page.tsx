@@ -4,7 +4,6 @@ import { getAdmin } from "@/lib/admin-auth";
 import { listUploads, uploadsConfigured } from "@/lib/photo-store";
 import { photosInUse } from "@/lib/content-store";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import PhotoLibrary from "@/components/admin/PhotoLibrary";
 
 export const metadata: Metadata = { title: "Photos", robots: { index: false } };
@@ -23,7 +22,6 @@ export default async function AdminPhotosPage() {
         <p className="mt-2 mb-8 text-sm text-muted">
           Upload your own photos here (or with the Upload button next to any photo in Homepage and Prices & offers), then choose them there.
         </p>
-        <AdminNav />
         <PhotoLibrary photos={photos.map((p) => ({ ...p, inUse: inUse.includes(p.url) }))} configured={uploadsConfigured()} />
       </Container>
     </section>
