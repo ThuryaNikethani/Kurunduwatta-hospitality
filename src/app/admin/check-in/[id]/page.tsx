@@ -5,7 +5,6 @@ import QRCode from "qrcode";
 import { getAdmin } from "@/lib/admin-auth";
 import { GUEST_LINK_HOURS, getCheckIn } from "@/lib/checkin-store";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import CheckInFormSheet from "@/components/admin/CheckInFormSheet";
 import GuestLinkPanel from "@/components/admin/GuestLinkPanel";
 
@@ -41,7 +40,6 @@ export default async function CheckInPage({ params, searchParams }: Props) {
           Started by {saved.createdBy} on {when(saved.createdAt)}
           {saved.updatedAt !== saved.createdAt && ` · last changed by ${saved.updatedBy} on ${when(saved.updatedAt)}`}
         </p>
-        <AdminNav />
         <GuestLinkPanel
           url={url}
           qrSvg={qrSvg}
