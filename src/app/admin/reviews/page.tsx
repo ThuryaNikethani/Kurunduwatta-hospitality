@@ -7,7 +7,6 @@ import { categoryLabels } from "@/lib/reviews";
 import { listStoredReviews } from "@/lib/review-store";
 import { reviewCategories } from "@/lib/types";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import ReviewModeration from "@/components/admin/ReviewModeration";
 import Stars from "@/components/reviews/Stars";
 
@@ -38,7 +37,6 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
         <p className="mt-2 mb-8 text-sm text-muted">
           Reviews written on the website appear on the Reviews page only after you approve them. Only the guest&apos;s first name is shown.
         </p>
-        <AdminNav />
 
         <div className="mb-6 flex flex-wrap gap-2 text-xs uppercase tracking-[0.2em]">
           {tabs.map((t) => (
