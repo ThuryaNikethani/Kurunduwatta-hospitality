@@ -9,7 +9,6 @@ import { activityFor, type Activity } from "@/lib/staff";
 import { checkInsForBookings } from "@/lib/checkin-store";
 import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import BookingActions from "@/components/admin/BookingActions";
 
 export const metadata: Metadata = { title: "Bookings", robots: { index: false } };
@@ -85,7 +84,6 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
         <p className="mt-2 mb-8 text-sm text-muted">
           New requests hold their dates for {HOLD_HOURS} hours. Confirm them or mark the advance paid to keep the dates.
         </p>
-        <AdminNav />
 
         <div className="mb-8 grid grid-cols-2 gap-px bg-forest/10 md:grid-cols-4">
           {stats.map((s) => (
