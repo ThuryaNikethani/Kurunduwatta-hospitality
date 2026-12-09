@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin-auth";
 import { MIN_PASSWORD, listStaff, recentActivity } from "@/lib/staff";
 import Container from "@/components/ui/Container";
-import AdminNav from "@/components/admin/AdminNav";
 import StaffManager from "@/components/admin/StaffManager";
 
 export const metadata: Metadata = { title: "Staff", robots: { index: false } };
@@ -25,7 +24,6 @@ export default async function AdminStaffPage() {
             ? "Create the first owner account. After that, everyone signs in with their own email and password, and the shared password stops working."
             : `Signed in as ${admin.name} (${admin.role}).`}
         </p>
-        <AdminNav />
         <StaffManager
           me={{ id: admin.id, role: admin.role, shared: admin.shared, totpEnabled: admin.totpEnabled }}
           staff={staff}
