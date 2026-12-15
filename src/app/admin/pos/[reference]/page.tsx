@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { getAdminI18n, getAdminT } from "@/lib/i18n/admin-server";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { getAdmin } from "@/lib/admin-auth";
+import type { T } from "@/lib/i18n/translate";
 import { getFolio, getPosSettings, ordersFor, serviceRateFor } from "@/lib/folio";
 import { getBooking } from "@/lib/reservations";
 import { getStay } from "@/lib/cms";
@@ -18,7 +20,9 @@ import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
 import FolioDesk from "@/components/pos/FolioDesk";
 
-export const metadata: Metadata = { title: "Guest bill", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminT())("Guest bill"), robots: { index: false } };
+}
 
 type Props = { params: Promise<{ reference: string }> };
 
@@ -26,6 +30,7 @@ type Props = { params: Promise<{ reference: string }> };
 // in USD or LKR, and check-out.
 export default async function FolioPage({ params }: Props) {
   if (!(await getAdmin())) redirect("/admin/login");
+  const { t, locale } = await getAdminI18n();
   const reference = decodeURIComponent((await params).reference);
   const booking = await getBooking(reference);
   if (!booking || booking.kind !== "booking") notFound();
@@ -55,29 +60,47 @@ export default async function FolioPage({ params }: Props) {
   return (
     <section className="min-h-svh bg-mist pt-32 pb-24">
       <Container>
-        <h1 className="font-display text-5xl">Bill · {booking.guestName}</h1>
+        <h1 className="font-display text-5xl">{t("Bill")} · {booking.guestName}</h1>
         <p className="mt-2 mb-8 text-sm text-muted">
           {stay?.name ?? booking.staySlug} · {booking.reference}
         </p>
         <GuestDetails
           rows={[
-            ["Reference", booking.reference],
-            ["Stay", `${formatDate(booking.checkIn)} → ${formatDate(booking.checkOut)}`],
-            ["Guests", `${booking.adults} adult${booking.adults === 1 ? "" : "s"}${booking.children ? `, ${booking.children} child${booking.children === 1 ? "" : "ren"}` : ""}`],
-            ["Meal plan", mealPlanLabels[booking.mealPlan] ?? booking.mealPlan],
-            ["Phone", booking.guestPhone],
-            ["Email", booking.guestEmail],
-            ["Country", booking.guestCountry],
-            ["Booked by", sourceLabels[booking.source] ?? booking.source],
-            ["Booking", `${booking.status === "confirmed" ? "Confirmed" : booking.status === "cancelled" ? "Cancelled" : "Pending"} · room ${booking.paymentStatus === "paid" ? (booking.advanceCents >= booking.totalCents ? "paid in full" : "advance paid") : "not paid yet"}`],
-            ["Extras booked", booking.extras.join(", ")],
-            ["Activities booked", booking.experiences.join(", ")],
-            ["Arrival time", booking.arrivalTime],
-            ["Guest's requests", booking.requests],
-            ["Staff notes", booking.adminNotes],
+            [t("Reference"), booking.reference],
+            [t("Stay"), `${formatDate(booking.checkIn, locale)} → ${formatDate(booking.checkOut, locale)}`],
+            [
+              t("Guests"),
+              [
+                t(booking.adults === 1 ? "{count} adult" : "{count} adults", { count: booking.adults }),
+                booking.children ? t(booking.children === 1 ? "{count} child" : "{count} children", { count: booking.children }) : "",
+              ]
+                .filter(Boolean)
+                .join(", "),
+            ],
+            [t("Meal plan"), mealPlanLabels[booking.mealPlan] ? t(mealPlanLabels[booking.mealPlan]) : booking.mealPlan],
+            [t("Phone"), booking.guestPhone],
+            [t("Email"), booking.guestEmail],
+            [t("Country"), booking.guestCountry],
+            [t("Booked by"), sourceLabels[booking.source] ? t(sourceLabels[booking.source]) : booking.source],
+            [
+              t("Booking"),
+              `${booking.status === "confirmed" ? t("Confirmed") : booking.status === "cancelled" ? t("Cancelled") : t("Pending")} · ${
+                booking.paymentStatus === "paid"
+                  ? booking.advanceCents >= booking.totalCents
+                    ? t("room paid in full")
+                    : t("room advance paid")
+                  : t("room not paid yet")
+              }`,
+            ],
+            [t("Extras booked"), booking.extras.join(", ")],
+            [t("Activities booked"), booking.experiences.join(", ")],
+            [t("Arrival time"), booking.arrivalTime],
+            [t("Guest's requests"), booking.requests],
+            [t("Staff notes"), booking.adminNotes],
           ]}
           checkInId={checkInId}
           walkIn={booking.source === "walk-in"}
+          t={t}
         />
         <FolioDesk
           booking={{
@@ -108,10 +131,10 @@ export default async function FolioPage({ params }: Props) {
 }
 
 // Everything about the guest's booking at the top of their bill page
-function GuestDetails({ rows, checkInId, walkIn }: { rows: [string, string][]; checkInId: number | null; walkIn: boolean }) {
+function GuestDetails({ rows, checkInId, walkIn, t }: { rows: [string, string][]; checkInId: number | null; walkIn: boolean; t: T }) {
   return (
     <section className="mb-8 border border-forest/10 bg-cream p-6 print:hidden">
-      <h2 className="font-display text-3xl">Guest details</h2>
+      <h2 className="font-display text-3xl">{t("Guest details")}</h2>
       <dl className="mt-4 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
         {rows
           .filter(([, v]) => v)
@@ -125,13 +148,13 @@ function GuestDetails({ rows, checkInId, walkIn }: { rows: [string, string][]; c
       <div className="mt-4 flex flex-wrap gap-4 text-sm">
         {checkInId ? (
           <Link href={`/admin/check-in/${checkInId}`} className="text-leaf-deep underline">
-            Check-in form ✓
+            {t("Check-in form")} ✓
           </Link>
         ) : walkIn ? (
-          <span className="text-muted">No check-in form yet</span>
+          <span className="text-muted">{t("No check-in form yet")}</span>
         ) : null}
         <Link href="/admin/bookings?view=all" className="text-leaf-deep underline">
-          All bookings
+          {t("All bookings")}
         </Link>
       </div>
     </section>
