@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getAdminI18n, getAdminT } from "@/lib/i18n/admin-server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
@@ -11,7 +12,9 @@ import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
 import BookingActions from "@/components/admin/BookingActions";
 
-export const metadata: Metadata = { title: "Bookings", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminT())("Bookings"), robots: { index: false } };
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -48,6 +51,8 @@ function statusBadge(b: BookingRow) {
 export default async function AdminBookingsPage({ searchParams }: Props) {
   if (!(await isAdmin())) redirect("/admin/login");
 
+  const { t, messageT, locale } = await getAdminI18n();
+  const nightsText = (n: number) => (n === 1 ? t("1 night") : t("{count} nights", { count: n }));
   const viewParam = (await searchParams).view;
   const view = views.find((v) => v.value === viewParam)?.value ?? "upcoming";
   const [bookings, stays, offers] = await Promise.all([listBookings(view), getStays(), getOffers()]);
@@ -61,9 +66,15 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
     if (!items?.length) return null;
     return (
       <p className="mt-3 text-xs text-muted/80">
-        History:{" "}
+        {t("History:")}{" "}
         {items
-          .map((a) => `${a.action} by ${a.staffName}, ${new Date(a.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" })}`)
+          .map((a) =>
+            t("{action} by {name}, {time}", {
+              action: messageT(a.action),
+              name: a.staffName,
+              time: new Date(a.createdAt).toLocaleString(locale, { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" }),
+            }),
+          )
           .join(" · ")}
       </p>
     );
@@ -80,37 +91,37 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
   return (
     <section className="min-h-svh bg-mist pt-32 pb-24">
       <Container>
-        <h1 className="font-display text-5xl">Bookings</h1>
+        <h1 className="font-display text-5xl">{t("Bookings")}</h1>
         <p className="mt-2 mb-8 text-sm text-muted">
-          New requests hold their dates for {HOLD_HOURS} hours. Confirm them or mark the advance paid to keep the dates.
+          {t("New requests hold their dates for {hours} hours. Confirm them or mark the advance paid to keep the dates.", { hours: HOLD_HOURS })}
         </p>
 
         <div className="mb-8 grid grid-cols-2 gap-px bg-forest/10 md:grid-cols-4">
           {stats.map((s) => (
             <div key={s.label} className="bg-cream p-5">
               <p className="font-display text-4xl">{s.value}</p>
-              <p className="mt-1 text-xs uppercase tracking-[0.15em] text-muted">{s.label}</p>
+              <p className="mt-1 text-xs uppercase tracking-[0.15em] text-muted">{t(s.label)}</p>
             </div>
           ))}
         </div>
 
         <div className="mb-6 flex flex-wrap gap-2 text-xs uppercase tracking-[0.2em]">
-          <Link href="/admin/new" className="border border-amber bg-amber px-4 py-2 text-forest hover:bg-amber-light">+ Phone / WhatsApp booking</Link>
-          <Link href="/admin/walk-in" className="border border-amber bg-amber px-4 py-2 text-forest hover:bg-amber-light">+ Walk-in guest</Link>
-          <Link href="/admin/new?mode=block" className="mr-auto border border-forest/20 px-4 py-2 text-muted hover:border-forest/50">Block dates</Link>
+          <Link href="/admin/new" className="border border-amber bg-amber px-4 py-2 text-forest hover:bg-amber-light">{t("+ Phone / WhatsApp booking")}</Link>
+          <Link href="/admin/walk-in" className="border border-amber bg-amber px-4 py-2 text-forest hover:bg-amber-light">{t("+ Walk-in guest")}</Link>
+          <Link href="/admin/new?mode=block" className="mr-auto border border-forest/20 px-4 py-2 text-muted hover:border-forest/50">{t("Block dates")}</Link>
           {views.map((v) => (
             <Link
               key={v.value}
               href={`/admin/bookings?view=${v.value}`}
               className={`border px-4 py-2 ${view === v.value ? "border-forest bg-forest text-cream" : "border-forest/20 text-muted hover:border-forest/50"}`}
             >
-              {v.label}
+              {t(v.label)}
             </Link>
           ))}
         </div>
 
         {bookings.length === 0 ? (
-          <p className="border border-forest/10 bg-cream p-10 text-center text-muted">No bookings yet.</p>
+          <p className="border border-forest/10 bg-cream p-10 text-center text-muted">{t("No bookings yet.")}</p>
         ) : (
           <div className="space-y-4">
             {bookings.map((b) => {
@@ -121,12 +132,12 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                   <article key={b.reference} className={`border border-dashed border-forest/30 bg-cream/60 p-6 ${b.status === "cancelled" ? "opacity-60" : ""}`}>
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
-                        <p className="font-display text-2xl">{stayName(b.staySlug)} · closed</p>
+                        <p className="font-display text-2xl">{t("{room} · closed", { room: stayName(b.staySlug) })}</p>
                         <p className="mt-1 text-sm">
-                          {formatDate(b.checkIn)} → {formatDate(b.checkOut)} · {nights} night{nights === 1 ? "" : "s"} · {b.guestName}
+                          {formatDate(b.checkIn, locale)} → {formatDate(b.checkOut, locale)} · {nightsText(nights)} · {b.guestName}
                         </p>
                       </div>
-                      <span className={`px-3 py-1 text-[11px] uppercase tracking-[0.15em] ${badge.className}`}>{badge.label}</span>
+                      <span className={`px-3 py-1 text-[11px] uppercase tracking-[0.15em] ${badge.className}`}>{t(badge.label)}</span>
                     </div>
                     <div className="mt-4 border-t border-forest/10 pt-4">
                       <BookingActions reference={b.reference} status={b.status} paymentStatus={b.paymentStatus} holdExpired={false} isBlock />
@@ -143,23 +154,23 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                         {b.reference} · {stayName(b.staySlug)}
                       </p>
                       <p className="mt-1 text-sm">
-                        {formatDate(b.checkIn)} → {formatDate(b.checkOut)} · {nights} night{nights === 1 ? "" : "s"} · {b.adults} adult
-                        {b.adults === 1 ? "" : "s"}
-                        {b.children ? `, ${b.children} child${b.children === 1 ? "" : "ren"}` : ""}
+                        {formatDate(b.checkIn, locale)} → {formatDate(b.checkOut, locale)} · {nightsText(nights)} ·{" "}
+                        {b.adults === 1 ? t("1 adult") : t("{count} adults", { count: b.adults })}
+                        {b.children ? `, ${b.children === 1 ? t("1 child") : t("{count} children", { count: b.children })}` : ""}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2 text-[11px] uppercase tracking-[0.15em]">
-                      <span className="bg-forest/5 px-3 py-1 text-muted">{sourceLabels[b.source] ?? b.source}</span>
-                      <span className={`px-3 py-1 ${badge.className}`}>{badge.label}</span>
+                      <span className="bg-forest/5 px-3 py-1 text-muted">{sourceLabels[b.source] ? t(sourceLabels[b.source]) : b.source}</span>
+                      <span className={`px-3 py-1 ${badge.className}`}>{t(badge.label)}</span>
                       <span className={`px-3 py-1 ${b.paymentStatus === "paid" ? "bg-leaf/40 text-forest" : "bg-forest/10 text-muted"}`}>
-                        {b.paymentStatus === "paid" ? (b.advanceCents >= b.totalCents && b.totalCents > 0 ? "Paid in full" : "Advance paid") : "Advance unpaid"}
+                        {b.paymentStatus === "paid" ? (b.advanceCents >= b.totalCents && b.totalCents > 0 ? t("Paid in full") : t("Advance paid")) : t("Advance unpaid")}
                       </span>
                     </div>
                   </div>
 
                   <div className="mt-4 grid gap-4 text-sm md:grid-cols-3">
                     <div>
-                      <p className="eyebrow">Guest</p>
+                      <p className="eyebrow">{t("Guest")}</p>
                       <p className="mt-1 font-medium">{b.guestName}</p>
                       {b.guestEmail && (
                         <p className="text-muted">
@@ -172,21 +183,27 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                       </p>
                     </div>
                     <div>
-                      <p className="eyebrow">Payment</p>
-                      <p className="mt-1">Total {usd(b.totalCents)}</p>
-                      <p className="text-muted">Advance {usd(b.advanceCents)} · {paymentLabels[b.paymentMethod] ?? b.paymentMethod}</p>
-                      {b.transactionId && <p className="text-muted">Txn {b.transactionId}</p>}
+                      <p className="eyebrow">{t("Payment")}</p>
+                      <p className="mt-1">{t("Total {amount}", { amount: usd(b.totalCents) })}</p>
+                      <p className="text-muted">
+                        {t("Advance {amount}", { amount: usd(b.advanceCents) })} · {paymentLabels[b.paymentMethod] ? t(paymentLabels[b.paymentMethod]) : b.paymentMethod}
+                      </p>
+                      {b.transactionId && <p className="text-muted">{t("Txn {id}", { id: b.transactionId })}</p>}
                     </div>
                     <div>
-                      <p className="eyebrow">Details</p>
-                      <p className="mt-1 text-muted">Meal plan: {mealPlanLabels[b.mealPlan] ?? b.mealPlan}</p>
-                      {b.arrivalTime && <p className="text-muted">Arrival: {b.arrivalTime}</p>}
-                      {b.offer && <p className="text-muted">Offer: {offers.find((o) => o.slug === b.offer)?.title ?? b.offer}</p>}
-                      {b.extras.length > 0 && <p className="text-muted">Extras: {b.extras.join(", ")}</p>}
-                      {b.experiences.length > 0 && <p className="text-muted">Activities: {b.experiences.join(", ")}</p>}
-                      {b.requests && <p className="text-muted">Requests: {b.requests}</p>}
-                      {b.adminNotes && <p className="text-muted">Staff notes: {b.adminNotes}</p>}
-                      <p className="text-xs text-muted/70">Received {new Date(b.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}</p>
+                      <p className="eyebrow">{t("Details")}</p>
+                      <p className="mt-1 text-muted">
+                        {t("Meal plan:")} {mealPlanLabels[b.mealPlan] ? t(mealPlanLabels[b.mealPlan]) : b.mealPlan}
+                      </p>
+                      {b.arrivalTime && <p className="text-muted">{t("Arrival:")} {b.arrivalTime}</p>}
+                      {b.offer && <p className="text-muted">{t("Offer:")} {offers.find((o) => o.slug === b.offer)?.title ?? b.offer}</p>}
+                      {b.extras.length > 0 && <p className="text-muted">{t("Extras:")} {b.extras.join(", ")}</p>}
+                      {b.experiences.length > 0 && <p className="text-muted">{t("Activities:")} {b.experiences.join(", ")}</p>}
+                      {b.requests && <p className="text-muted">{t("Requests:")} {b.requests}</p>}
+                      {b.adminNotes && <p className="text-muted">{t("Staff notes:")} {b.adminNotes}</p>}
+                      <p className="text-xs text-muted/70">
+                        {t("Received {time}", { time: new Date(b.createdAt).toLocaleString(locale, { timeZone: "Asia/Colombo" }) })}
+                      </p>
                     </div>
                   </div>
 
@@ -206,7 +223,7 @@ export default async function AdminBookingsPage({ searchParams }: Props) {
                         href={checkIns.has(b.reference) ? `/admin/check-in/${checkIns.get(b.reference)}` : `/admin/check-in/new?booking=${b.reference}`}
                         className="mt-3 inline-block border border-forest/30 px-3 py-2 text-[11px] uppercase tracking-[0.15em] hover:border-forest"
                       >
-                        {checkIns.has(b.reference) ? "✓ Check-in form" : "Check-in form"}
+                        {checkIns.has(b.reference) ? `✓ ${t("Check-in form")}` : t("Check-in form")}
                       </Link>
                     )}
                     {historyLine(b.reference)}
