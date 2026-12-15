@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { useAdminT } from "./AdminLanguage";
 
 type Item = { href: string; label: string };
 type Group = { label: string; icon: string; href?: string; items?: Item[] };
@@ -66,6 +67,7 @@ function Icon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
 export default function AdminNav() {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useAdminT();
   // The group holding the page you're on starts open
   const [open, setOpen] = useState<string | null>(() => groups.find((g) => g.items?.some((i) => i.href === pathname))?.label ?? null);
 
@@ -78,14 +80,14 @@ export default function AdminNav() {
   const row = "flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors";
   return (
     <div className="flex flex-1 flex-col">
-      <nav className="flex flex-col gap-1" aria-label="Admin menu">
+      <nav className="flex flex-col gap-1" aria-label={t("Admin menu")}>
         {groups.map((g) => {
           if (g.href) {
             const active = pathname === g.href;
             return (
               <Link key={g.label} href={g.href} className={`${row} ${active ? "bg-leaf text-forest" : "text-cream/80 hover:bg-cream/10 hover:text-cream"}`}>
                 <Icon d={g.icon} />
-                {g.label}
+                {t(g.label)}
               </Link>
             );
           }
@@ -100,7 +102,7 @@ export default function AdminNav() {
                 className={`${row} ${holdsPage ? "text-cream" : "text-cream/80"} hover:bg-cream/10 hover:text-cream`}
               >
                 <Icon d={g.icon} />
-                <span className="flex-1 text-left">{g.label}</span>
+                <span className="flex-1 text-left">{t(g.label)}</span>
                 <Icon d="M6 9l6 6 6-6" className={`h-4 w-4 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
               </button>
               <div className={`grid transition-[grid-template-rows] duration-200 ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
@@ -117,7 +119,7 @@ export default function AdminNav() {
                             active ? "bg-leaf font-medium text-forest" : "text-cream/65 hover:bg-cream/10 hover:text-cream"
                           }`}
                         >
-                          {i.label}
+                          {t(i.label)}
                         </Link>
                       );
                     })}
@@ -130,7 +132,7 @@ export default function AdminNav() {
       </nav>
       <button type="button" onClick={signOut} className={`${row} mt-auto text-cream/60 hover:bg-cream/10 hover:text-cream`}>
         <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-        Sign out
+        {t("Sign out")}
       </button>
     </div>
   );
