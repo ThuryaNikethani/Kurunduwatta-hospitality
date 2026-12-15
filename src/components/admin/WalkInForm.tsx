@@ -9,6 +9,7 @@ import { ErrorMessage, Field, inputClass } from "@/components/booking/fields";
 import { Option, Stepper } from "@/components/booking/StepExtras";
 import { addDays, formatDate } from "@/components/booking/format";
 import ActivityTimePicker, { type DayTimes } from "@/components/booking/ActivityTimePicker";
+import { useAdminT } from "@/components/admin/AdminLanguage";
 import { capacityOf, isTimed, stayDays, type ActivityTime } from "@/lib/activity-hours";
 
 async function loadTimes(slug: string, day: string, units: number): Promise<DayTimes> {
@@ -59,6 +60,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const router = useRouter();
+  const { t, messageT, locale } = useAdminT();
 
   const guests = adults + children;
   const validNights = Number.isInteger(nights) && nights >= 1 && nights <= 60;
@@ -72,11 +74,11 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
       try {
         const res = await fetch(`/api/admin/manual-bookings?nights=${nights}&guests=${guests}`, { signal: controller.signal });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        if (!res.ok) throw new Error(data.error ? messageT(data.error) : "");
         setRooms(data.results);
         setStaySlug((current) => (data.results.some((r: Room) => r.staySlug === current && r.available) ? current : ""));
       } catch (err) {
-        if (!controller.signal.aborted) setError(err instanceof Error && err.message ? err.message : "Couldn't check the rooms.");
+        if (!controller.signal.aborted) setError(err instanceof Error && err.message ? err.message : t("Couldn't check the rooms."));
       } finally {
         if (!controller.signal.aborted) setChecking(false);
       }
@@ -85,7 +87,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
       clearTimeout(timer);
       controller.abort();
     };
-  }, [nights, guests, validNights]);
+  }, [nights, guests, validNights, t, messageT]);
 
   const stay = stays.find((s) => s.slug === staySlug) ?? null;
   const toggle = (list: string[], item: string) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
@@ -106,7 +108,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!stay) {
-      setError("Please choose a free room.");
+      setError(t("Please choose a free room."));
       return;
     }
     setBusy(true);
@@ -127,7 +129,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
           experienceUnits,
           // only for activities still ticked, and only days of this stay
           experienceTimes: Object.fromEntries(
-            Object.entries(experienceTimes).filter(([slug, t]) => experienceSlugs.includes(slug) && t.day >= today && t.day <= addDays(today, nights)),
+            Object.entries(experienceTimes).filter(([slug, time]) => experienceSlugs.includes(slug) && time.day >= today && time.day <= addDays(today, nights)),
           ),
           guestName,
           guestPhone,
@@ -142,11 +144,11 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error ? messageT(data.error) : "");
       setEmailResult({ emailed: data.emailed ?? null, emailError: data.emailError ?? null });
       setSaved(data.reference);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Couldn't save. Please try again.");
+      setError(err instanceof Error && err.message ? err.message : t("Couldn't save. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -163,10 +165,10 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
         body: JSON.stringify({ action: "guest-link", bookingReference: saved }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error ? messageT(data.error) : "");
       router.push(`/admin/check-in/${data.id}`);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Couldn't make the link. Please try again.");
+      setError(err instanceof Error && err.message ? err.message : t("Couldn't make the link. Please try again."));
       setBusy(false);
     }
   }
@@ -174,14 +176,14 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
   if (saved) {
     return (
       <div className="border border-forest/10 bg-cream p-10 text-center">
-        <p className="eyebrow">Walk-in guest booked</p>
+        <p className="eyebrow">{t("Walk-in guest booked")}</p>
         <p className="mt-3 font-display text-4xl tracking-wider">{saved}</p>
         <p className="mt-3 text-muted">
-          {stay?.name} · {formatDate(today)} → {formatDate(addDays(today, nights))}. The room can no longer be booked on the website.
+          {stay?.name} · {formatDate(today, locale)} → {formatDate(addDays(today, nights), locale)}. {t("The room can no longer be booked on the website.")}
         </p>
-        {emailResult?.emailed && <p className="mt-3 text-sm text-leaf-deep">✓ Confirmation emailed to {emailResult.emailed}</p>}
-        {emailResult?.emailError && <p role="alert" className="mt-3 text-sm text-amber-deep">{emailResult.emailError}</p>}
-        <p className="mt-8 text-sm">Now the guest&apos;s check-in form:</p>
+        {emailResult?.emailed && <p className="mt-3 text-sm text-leaf-deep">✓ {t("Confirmation emailed to {email}", { email: emailResult.emailed })}</p>}
+        {emailResult?.emailError && <p role="alert" className="mt-3 text-sm text-amber-deep">{messageT(emailResult.emailError)}</p>}
+        <p className="mt-8 text-sm">{t("Now the guest's check-in form:")}</p>
         <div className="mt-3 flex flex-wrap justify-center gap-3 text-xs uppercase tracking-[0.2em]">
           <button
             type="button"
@@ -189,13 +191,13 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
             disabled={busy}
             className="bg-amber px-6 py-3 uppercase tracking-[0.2em] text-forest hover:bg-amber-light disabled:opacity-40"
           >
-            {busy ? "…" : "Guest fills it on their phone (QR)"}
+            {busy ? "…" : t("Guest fills it on their phone (QR)")}
           </button>
           <Link href={`/admin/check-in/new?booking=${saved}`} className="border border-forest bg-forest px-6 py-3 text-cream hover:bg-moss">
-            Fill it here
+            {t("Fill it here")}
           </Link>
-          <Link href={`/admin/pos/${saved}`} className="border border-forest/20 px-5 py-3 hover:border-forest/50">Ordering QR &amp; bill</Link>
-          <Link href="/admin/bookings" className="border border-forest/20 px-5 py-3 hover:border-forest/50">View bookings</Link>
+          <Link href={`/admin/pos/${saved}`} className="border border-forest/20 px-5 py-3 hover:border-forest/50">{t("Ordering QR & bill")}</Link>
+          <Link href="/admin/bookings" className="border border-forest/20 px-5 py-3 hover:border-forest/50">{t("View bookings")}</Link>
         </div>
         <ErrorMessage message={error} />
       </div>
@@ -205,24 +207,24 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
   return (
     <form onSubmit={submit} className="border border-forest/10 bg-cream p-6 md:p-10">
       <p className="text-sm text-muted">
-        For a guest who arrives without a booking. Check-in is today, <strong className="text-forest">{formatDate(today)}</strong>.
+        {t("For a guest who arrives without a booking. Check-in is today,")} <strong className="text-forest">{formatDate(today, locale)}</strong>.
       </p>
 
       <div className="mt-8 grid gap-8 sm:grid-cols-3">
-        <Field label="Nights">
+        <Field label={t("Nights")}>
           <input type="number" min={1} max={60} required value={nights} onChange={(e) => setNights(Number(e.target.value))} className={inputClass} />
-          {validNights && <span className="mt-1 block text-xs text-muted">Check-out {formatDate(addDays(today, nights))}</span>}
+          {validNights && <span className="mt-1 block text-xs text-muted">{t("Check-out {date}", { date: formatDate(addDays(today, nights), locale) })}</span>}
         </Field>
-        <Field label="Adults">
+        <Field label={t("Adults")}>
           <input type="number" min={1} max={30} required value={adults} onChange={(e) => setAdults(Number(e.target.value))} className={inputClass} />
         </Field>
-        <Field label="Children">
+        <Field label={t("Children")}>
           <input type="number" min={0} max={20} value={children} onChange={(e) => setChildren(Number(e.target.value))} className={inputClass} />
         </Field>
       </div>
 
       <fieldset className="mt-10">
-        <legend className="eyebrow">Free rooms from tonight {checking && <span className="normal-case tracking-normal text-muted">· checking…</span>}</legend>
+        <legend className="eyebrow">{t("Free rooms from tonight")} {checking && <span className="normal-case tracking-normal text-muted">· {t("checking…")}</span>}</legend>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {stays.map((s) => {
             const room = rooms?.find((r) => r.staySlug === s.slug);
@@ -238,7 +240,11 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
                 <span>
                   <span className="block font-medium">{s.name}</span>
                   <span className="text-xs text-muted">
-                    {room ? (free ? `Free · ${formatPrice(ratesFor(s, guests).BB)} / night B&B` : room.reason) : "…"}
+                    {room
+                      ? free
+                        ? t("Free · {price} / night B&B", { price: formatPrice(ratesFor(s, guests).BB) })
+                        : room.reason && messageT(room.reason)
+                      : "…"}
                   </span>
                 </span>
               </label>
@@ -248,41 +254,45 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
       </fieldset>
 
       <div className="mt-10 grid gap-8 sm:grid-cols-2">
-        <Field label="Guest name">
+        <Field label={t("Guest name")}>
           <input required value={guestName} onChange={(e) => setGuestName(e.target.value)} className={inputClass} />
         </Field>
-        <Field label="Phone / WhatsApp">
+        <Field label={t("Phone / WhatsApp")}>
           <input type="tel" value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} className={inputClass} />
         </Field>
         <div>
-          <Field label="Email (optional)">
+          <Field label={t("Email (optional)")}>
             <input type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} className={inputClass} />
           </Field>
           {guestEmail.trim() && (
             <label className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-xs text-muted">
               <input type="checkbox" checked={emailGuest} onChange={(e) => setEmailGuest(e.target.checked)} className="h-3.5 w-3.5 accent-[#5f7d14]" />
-              Email the guest a booking confirmation
+              {t("Email the guest a booking confirmation")}
             </label>
           )}
         </div>
-        <Field label="Country (optional)">
+        <Field label={t("Country (optional)")}>
           <input value={guestCountry} onChange={(e) => setGuestCountry(e.target.value)} className={inputClass} />
         </Field>
-        <Field label="Meal plan">
+        <Field label={t("Meal plan")}>
           <select value={mealPlan} onChange={(e) => setMealPlan(e.target.value as MealPlan)} className={inputClass}>
             {mealPlans.map((p) => (
               <option key={p} value={p}>
-                {mealPlanLabels[p]}
-                {stay ? ` (${formatPrice(ratesFor(stay, guests)[p])} / night)` : ""}
+                {t(mealPlanLabels[p])}
+                {stay ? ` (${t("{price} / night", { price: formatPrice(ratesFor(stay, guests)[p]) })})` : ""}
               </option>
             ))}
           </select>
         </Field>
         <fieldset className="sm:col-span-2">
-          <legend className="eyebrow">Activities (optional)</legend>
+          <legend className="eyebrow">{t("Activities (optional)")}</legend>
           <p className="mt-1 text-xs text-muted">
-            The same activities guests can book on the website. Priced for {guests} guest{guests === 1 ? "" : "s"}, or per kayak, boat ride or bike. Choose a time now,
-            or later from the guest&apos;s QR code or Activity times.
+            {t(
+              guests === 1
+                ? "The same activities guests can book on the website. Priced for {count} guest, or per kayak, boat ride or bike. Choose a time now, or later from the guest's QR code or Activity times."
+                : "The same activities guests can book on the website. Priced for {count} guests, or per kayak, boat ride or bike. Choose a time now, or later from the guest's QR code or Activity times.",
+              { count: guests },
+            )}
           </p>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {experiences.map((experience) => {
@@ -297,15 +307,15 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
                   onChange={() => setExperienceSlugs((s) => toggle(s, experience.slug))}
                   title={experience.title}
                   description={experience.duration}
-                  price={experiencePriceLabel(experience, mealPlan)}
+                  price={messageT(experiencePriceLabel(experience, mealPlan))}
                 >
                   {experience.perUnit && checked && (
                     <span className="mt-3 flex items-center gap-3 text-sm" onClick={(e) => e.preventDefault()}>
-                      <span className="text-muted">How many {experience.perUnit}s?</span>
+                      <span className="text-muted">{t("How many {unit}s?", { unit: t(experience.perUnit) })}</span>
                       <Stepper
                         value={units}
                         max={timed ? capacityOf(experience) : undefined}
-                        label={`Number of ${experience.perUnit}s`}
+                        label={t("Number of {unit}s", { unit: t(experience.perUnit) })}
                         onChange={(n) => {
                           setExperienceUnits((u) => ({ ...u, [experience.slug]: n }));
                           setExperienceTimes(({ [experience.slug]: _, ...rest }) => rest); // free times depend on how many
@@ -318,7 +328,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
                       <ActivityTimePicker
                         // a new number of kayaks / bikes or nights needs a fresh list
                         key={`${experience.slug}-${units}-${nights}`}
-                        label={`Day and time for ${experience.title}`}
+                        label={t("Day and time for {activity}", { activity: experience.title })}
                         days={stayDays(today, addDays(today, nights))}
                         minutes={experience.slotMinutes}
                         value={chosenTime}
@@ -328,7 +338,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
                         loadTimes={(day) => loadTimes(experience.slug, day, experience.perUnit ? units : 1)}
                       />
                       <span className="mt-2 block text-xs text-muted">
-                        {chosenTime ? "Tap the time again to leave it for later." : "No time chosen: it can be set later."}
+                        {chosenTime ? t("Tap the time again to leave it for later.") : t("No time chosen: it can be set later.")}
                       </span>
                     </span>
                   )}
@@ -338,7 +348,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
           </div>
         </fieldset>
         <fieldset className="sm:col-span-2">
-          <legend className="eyebrow">Extras (optional)</legend>
+          <legend className="eyebrow">{t("Extras (optional)")}</legend>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {extras.map((extra) => (
               <Option
@@ -347,49 +357,49 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
                 onChange={() => setExtraIds((ids) => toggle(ids, extra.id))}
                 title={extra.name}
                 description={extra.description}
-                price={extraPriceLabel(extra, mealPlan)}
+                price={messageT(extraPriceLabel(extra, mealPlan))}
               />
             ))}
           </div>
         </fieldset>
-        <Field label="Total (USD)">
+        <Field label={t("Total (USD)")}>
           <input
             type="number"
             min={0}
             step="0.01"
             value={total}
             onChange={(e) => setTotal(e.target.value)}
-            placeholder={websitePrice !== null ? `${websitePrice} (website price)` : ""}
+            placeholder={websitePrice !== null ? t("{price} (website price)", { price: websitePrice }) : ""}
             className={`${inputClass} placeholder:text-muted/60`}
           />
-          <span className="mt-1 block text-xs text-muted">Leave empty to use the website price incl. service charge.</span>
+          <span className="mt-1 block text-xs text-muted">{t("Leave empty to use the website price incl. service charge.")}</span>
           {quote && quote.lines.length > 0 && (
             <span className="mt-1 block text-xs text-muted">
-              Includes {quote.lines.map((l) => `${l.label} (${formatPrice(l.amount)})`).join(", ")}
+              {t("Includes")} {quote.lines.map((l) => `${l.label} (${formatPrice(l.amount)})`).join(", ")}
             </span>
           )}
         </Field>
         <fieldset className="sm:col-span-2">
-          <legend className="eyebrow">Payment</legend>
+          <legend className="eyebrow">{t("Payment")}</legend>
           <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 text-sm">
             {paidOptions.map((o) => (
               <label key={o.value} className="flex cursor-pointer items-center gap-2">
                 <input type="radio" name="paid" checked={paid === o.value} onChange={() => setPaid(o.value)} className="accent-[#5f7d14]" />
-                {o.label}
+                {t(o.label)}
               </label>
             ))}
           </div>
         </fieldset>
         {paid !== "none" && (
-          <Field label="Paid by">
+          <Field label={t("Paid by")}>
             <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={inputClass}>
               {payments.map((p) => (
-                <option key={p.value} value={p.value}>{p.label}</option>
+                <option key={p.value} value={p.value}>{t(p.label)}</option>
               ))}
             </select>
           </Field>
         )}
-        <Field label="Notes (staff only)" className="sm:col-span-2">
+        <Field label={t("Notes (staff only)")} className="sm:col-span-2">
           <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={inputClass} />
         </Field>
       </div>
@@ -401,7 +411,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
         disabled={busy || !stay}
         className="mt-10 bg-amber px-10 py-4 text-sm uppercase tracking-[0.2em] text-forest transition-colors hover:bg-amber-light disabled:opacity-40"
       >
-        {busy ? "Saving…" : "Book and check in"}
+        {busy ? t("Saving…") : t("Book and check in")}
       </button>
     </form>
   );
