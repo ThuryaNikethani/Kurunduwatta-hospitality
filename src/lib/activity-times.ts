@@ -63,12 +63,21 @@ async function freeTimes(query: Query, e: TimedExperience, day: string, units: n
   });
 }
 
-export async function availableTimes(slug: string, day: string, units: number, exceptId = 0) {
-  if (!validDay(day)) return [];
+export type DayTimes = { times: string[]; booked: string[] };
+
+// The time picker's list for a day: the start times still free, and the ones already booked
+// (shown as "Booked"). Times already gone today are in neither.
+export async function availableTimes(slug: string, day: string, units: number, exceptId = 0): Promise<DayTimes> {
+  const none = { times: [], booked: [] };
+  if (!validDay(day)) return none;
   const e = (await timedExperiences()).find((x) => x.slug === slug);
-  if (!e) return [];
+  const today = sriLankaToday();
+  if (!e || day < today) return none;
   const db = await getDb();
-  return freeTimes(db.query, e, day, Math.max(1, Math.floor(units) || 1), exceptId);
+  const times = await freeTimes(db.query, e, day, Math.max(1, Math.floor(units) || 1), exceptId);
+  const now = day === today ? toMinutes(sriLankaTime()) : -1;
+  const booked = startTimes(e).filter((t) => toMinutes(t) > now && !times.includes(t));
+  return { times, booked };
 }
 
 export type NewActivity = {
