@@ -3,10 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAdminT } from "./AdminLanguage";
 
 // withEmail: staff accounts exist, so everyone signs in with their own email.
 export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
   const router = useRouter();
+  const { t, messageT } = useAdminT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -29,7 +31,7 @@ export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
     } else {
       const data = await res.json();
       if (data.needCode) setNeedCode(true);
-      setError(data.error ?? "Couldn't sign in.");
+      setError(data.error ? messageT(data.error) : t("Couldn't sign in."));
       setBusy(false);
     }
   }
@@ -38,7 +40,7 @@ export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
     <form onSubmit={submit} className="space-y-6">
       {withEmail && (
         <label className="block">
-          <span className="eyebrow">Email</span>
+          <span className="eyebrow">{t("Email")}</span>
           <input
             type="email"
             autoComplete="username"
@@ -50,7 +52,7 @@ export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
         </label>
       )}
       <label className="block">
-        <span className="eyebrow">{withEmail ? "Password" : "Staff password"}</span>
+        <span className="eyebrow">{withEmail ? t("Password") : t("Staff password")}</span>
         <input
           type="password"
           autoComplete="current-password"
@@ -62,7 +64,7 @@ export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
       </label>
       {needCode && (
         <label className="block">
-          <span className="eyebrow">6-digit code from your authenticator app</span>
+          <span className="eyebrow">{t("6-digit code from your authenticator app")}</span>
           <input
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -80,11 +82,11 @@ export default function AdminLoginForm({ withEmail }: { withEmail: boolean }) {
         disabled={busy || !password || (withEmail && !email) || (needCode && code.length !== 6)}
         className="w-full bg-forest px-8 py-3 text-sm uppercase tracking-[0.2em] text-cream hover:bg-moss disabled:opacity-40"
       >
-        {busy ? "Signing in…" : "Sign in"}
+        {busy ? t("Signing in…") : t("Sign in")}
       </button>
       {withEmail && (
         <Link href="/admin/forgot-password" className="block text-center text-xs text-muted hover:text-forest">
-          Forgot password?
+          {t("Forgot password?")}
         </Link>
       )}
     </form>
