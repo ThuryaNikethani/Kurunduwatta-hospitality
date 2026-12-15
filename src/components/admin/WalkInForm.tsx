@@ -8,13 +8,13 @@ import { calculateQuote, experiencePriceLabel, extraPriceLabel, formatPrice, mea
 import { ErrorMessage, Field, inputClass } from "@/components/booking/fields";
 import { Option, Stepper } from "@/components/booking/StepExtras";
 import { addDays, formatDate } from "@/components/booking/format";
-import ActivityTimePicker from "@/components/booking/ActivityTimePicker";
+import ActivityTimePicker, { type DayTimes } from "@/components/booking/ActivityTimePicker";
 import { capacityOf, isTimed, stayDays, type ActivityTime } from "@/lib/activity-hours";
 
-async function loadTimes(slug: string, day: string, units: number): Promise<string[]> {
+async function loadTimes(slug: string, day: string, units: number): Promise<DayTimes> {
   const res = await fetch(`/api/activity-times?${new URLSearchParams({ slug, day, units: String(units) })}`, { cache: "no-store" });
   if (!res.ok) throw new Error();
-  return (await res.json()).times;
+  return (await res.json()) as DayTimes;
 }
 
 type Room = { staySlug: string; available: boolean; reason: string | null };
