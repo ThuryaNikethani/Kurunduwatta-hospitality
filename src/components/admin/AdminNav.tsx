@@ -27,6 +27,7 @@ export const groups: Group[] = [
       { href: "/admin/check-in", label: "Check-in forms" },
       { href: "/admin/pos/guests", label: "Guests staying now" },
       { href: "/admin/pos", label: "Guest orders" },
+      { href: "/admin/activities", label: "Activity times" },
     ],
   },
   { label: "Reports", icon: "M3 3v18h18M7 16v-4M12 16V8M17 16v-7", href: "/admin/reports" },
