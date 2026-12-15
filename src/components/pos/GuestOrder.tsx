@@ -259,6 +259,12 @@ export default function GuestOrder({
                   {items.length} {isOpen ? "▲" : "▼"}
                 </span>
               </button>
+              {isOpen && category === "Cooking service" && (
+                <p className="border-t border-forest/10 px-5 pt-4 text-sm text-muted">
+                  Brought your own groceries? Hand them to our chef, then order here for how many people will eat. In the note, tell us what to cook and
+                  when, e.g. &quot;rice and curry, dinner at 7 pm&quot;.
+                </p>
+              )}
               {isOpen && (
                 <ul className="divide-y divide-forest/10 border-t border-forest/10">
                   {items.map((item) => (
