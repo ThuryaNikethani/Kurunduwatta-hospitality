@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import AuthFrame from "@/components/admin/AuthFrame";
 import ForgotPasswordForm from "@/components/admin/ForgotPasswordForm";
+import { getAdminT } from "@/lib/i18n/admin-server";
 
-export const metadata: Metadata = { title: "Forgot password", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminT())("Forgot password"), robots: { index: false } };
+}
 
-export default function AdminForgotPasswordPage() {
+export default async function AdminForgotPasswordPage() {
+  const t = await getAdminT();
   return (
-    <AuthFrame title="Forgot password" intro={<>Enter your staff email and we&apos;ll send you a link to choose a new password.</>}>
+    <AuthFrame title={t("Forgot password")} intro={t("Enter your staff email and we'll send you a link to choose a new password.")}>
       <ForgotPasswordForm />
     </AuthFrame>
   );
