@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getAdminI18n, getAdminT } from "@/lib/i18n/admin-server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin-auth";
@@ -9,7 +10,9 @@ import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
 import GuestFinder from "@/components/pos/GuestFinder";
 
-export const metadata: Metadata = { title: "Guests staying now", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminT())("Guests staying now"), robots: { index: false } };
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -28,24 +31,27 @@ export default async function InHousePage({ searchParams }: Props) {
   if (!(await getAdmin())) redirect("/admin/login");
   const q = typeof (await searchParams).q === "string" ? ((await searchParams).q as string).trim() : "";
   const today = sriLankaToday();
+  const { t, locale } = await getAdminI18n();
   const [guests, matches] = await Promise.all([q ? Promise.resolve([]) : inHouseGuests(), q ? findGuests(q) : Promise.resolve([])]);
 
   return (
     <section className="min-h-svh bg-mist pt-32 pb-24">
       <Container>
-        <h1 className="font-display text-5xl">Guests staying now</h1>
+        <h1 className="font-display text-5xl">{t("Guests staying now")}</h1>
         <p className="mt-2 mb-8 text-sm text-muted">
-          Open a guest&apos;s bill to give them their QR code for ordering, add orders at the cashier, and check them out.
+          {t("Open a guest's bill to give them their QR code for ordering, add orders at the cashier, and check them out.")}
         </p>
         <GuestFinder key={q} initial={q} />
 
         {q ? (
           <>
             <p className="mb-3 text-sm text-muted">
-              {matches.length ? `${matches.length} guest${matches.length === 1 ? "" : "s"} found for “${q}”` : `Nobody found for “${q}”. Try part of the name, the phone number or the booking reference.`}
+              {matches.length
+                ? t(matches.length === 1 ? "{count} guest found for “{q}”" : "{count} guests found for “{q}”", { count: matches.length, q })
+                : t("Nobody found for “{q}”. Try part of the name, the phone number or the booking reference.", { q })}
               {" · "}
               <Link href="/admin/pos/guests" className="text-leaf-deep underline">
-                Back to guests staying now
+                {t("Back to guests staying now")}
               </Link>
             </p>
             {matches.length > 0 && (
@@ -53,10 +59,10 @@ export default async function InHousePage({ searchParams }: Props) {
                 <table className="w-full min-w-[760px] border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-forest/15 text-left text-[11px] uppercase tracking-[0.12em] text-muted">
-                      <th className={th}>Guest</th>
-                      <th className={th}>Room / villa</th>
-                      <th className={th}>Stay</th>
-                      <th className={th}>Contact</th>
+                      <th className={th}>{t("Guest")}</th>
+                      <th className={th}>{t("Room / villa")}</th>
+                      <th className={th}>{t("Stay")}</th>
+                      <th className={th}>{t("Contact")}</th>
                       <th className={th} />
                     </tr>
                   </thead>
@@ -66,11 +72,11 @@ export default async function InHousePage({ searchParams }: Props) {
                         <td className={th}>
                           <span className="font-medium">{m.booking.guestName}</span>
                           <span className="block text-xs text-muted">{m.booking.reference}</span>
-                          <span className={`mt-1 inline-block px-1.5 py-0.5 text-xs ${whenLabels[m.when].className}`}>{whenLabels[m.when].label}</span>
+                          <span className={`mt-1 inline-block px-1.5 py-0.5 text-xs ${whenLabels[m.when].className}`}>{t(whenLabels[m.when].label)}</span>
                         </td>
                         <td className={th}>{m.stayName}</td>
                         <td className={th}>
-                          {formatDate(m.booking.checkIn)} → {formatDate(m.booking.checkOut)}
+                          {formatDate(m.booking.checkIn, locale)} → {formatDate(m.booking.checkOut, locale)}
                         </td>
                         <td className={th}>
                           {m.booking.guestPhone && <span className="block">{m.booking.guestPhone}</span>}
@@ -78,7 +84,7 @@ export default async function InHousePage({ searchParams }: Props) {
                         </td>
                         <td className={`${th} text-right`}>
                           <Link href={`/admin/pos/${m.booking.reference}`} className={openLink}>
-                            {m.when === "staying" ? "Open bill" : "Details"}
+                            {m.when === "staying" ? t("Open bill") : t("Details")}
                           </Link>
                         </td>
                       </tr>
@@ -90,18 +96,18 @@ export default async function InHousePage({ searchParams }: Props) {
           </>
         ) : guests.length === 0 ? (
           <p className="border border-forest/10 bg-cream p-8 text-muted">
-            Nobody is staying tonight. Guests appear here from their check-in day once their booking is confirmed.
+            {t("Nobody is staying tonight. Guests appear here from their check-in day once their booking is confirmed.")}
           </p>
         ) : (
           <div className="overflow-x-auto border border-forest/10 bg-cream">
             <table className="w-full min-w-[720px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-forest/15 text-left text-[11px] uppercase tracking-[0.12em] text-muted">
-                  <th className={th}>Room / villa</th>
-                  <th className={th}>Guest</th>
-                  <th className={th}>Stay</th>
-                  <th className={th}>QR code</th>
-                  <th className={`${th} text-right`}>Bill so far</th>
+                  <th className={th}>{t("Room / villa")}</th>
+                  <th className={th}>{t("Guest")}</th>
+                  <th className={th}>{t("Stay")}</th>
+                  <th className={th}>{t("QR code")}</th>
+                  <th className={`${th} text-right`}>{t("Bill so far")}</th>
                   <th className={th} />
                 </tr>
               </thead>
@@ -114,17 +120,17 @@ export default async function InHousePage({ searchParams }: Props) {
                       <span className="block text-xs text-muted">{g.booking.reference}</span>
                     </td>
                     <td className={th}>
-                      {formatDate(g.booking.checkIn)} → {formatDate(g.booking.checkOut)}
-                      {g.booking.checkOut === today && <span className="ml-2 bg-amber/25 px-1.5 py-0.5 text-xs text-amber-deep">Leaving today</span>}
+                      {formatDate(g.booking.checkIn, locale)} → {formatDate(g.booking.checkOut, locale)}
+                      {g.booking.checkOut === today && <span className="ml-2 bg-amber/25 px-1.5 py-0.5 text-xs text-amber-deep">{t("Leaving today")}</span>}
                     </td>
                     <td className={th}>
-                      {g.folio ? "Given" : <span className="text-muted">Not yet</span>}
-                      {g.waiting > 0 && <span className="ml-2 bg-amber/25 px-1.5 py-0.5 text-xs text-amber-deep">{g.waiting} waiting</span>}
+                      {g.folio ? t("Given") : <span className="text-muted">{t("Not yet")}</span>}
+                      {g.waiting > 0 && <span className="ml-2 bg-amber/25 px-1.5 py-0.5 text-xs text-amber-deep">{t("{count} waiting", { count: g.waiting })}</span>}
                     </td>
                     <td className={`${th} text-right tabular-nums`}>{money(g.bill.dueCents)}</td>
                     <td className={`${th} text-right`}>
                       <Link href={`/admin/pos/${g.booking.reference}`} className={openLink}>
-                        Open bill
+                        {t("Open bill")}
                       </Link>
                     </td>
                   </tr>
