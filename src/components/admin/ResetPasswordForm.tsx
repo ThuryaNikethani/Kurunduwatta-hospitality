@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useAdminT } from "./AdminLanguage";
 
 // Sets a new password from the link in the reset email.
 export default function ResetPasswordForm({ token, minPassword }: { token: string; minPassword: number }) {
+  const { t, messageT } = useAdminT();
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [done, setDone] = useState(false);
@@ -13,7 +15,7 @@ export default function ResetPasswordForm({ token, minPassword }: { token: strin
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (password !== repeat) return setError("The two passwords don't match.");
+    if (password !== repeat) return setError(t("The two passwords don't match."));
     setBusy(true);
     setError(null);
     const res = await fetch("/api/admin/password-reset", {
@@ -22,16 +24,19 @@ export default function ResetPasswordForm({ token, minPassword }: { token: strin
       body: JSON.stringify({ action: "reset", token, password }),
     });
     if (res.ok) setDone(true);
-    else setError((await res.json().catch(() => ({}))).error ?? "Couldn't save. Please try again.");
+    else {
+      const message = (await res.json().catch(() => ({}))).error;
+      setError(message ? messageT(message) : t("Couldn't save. Please try again."));
+    }
     setBusy(false);
   }
 
   if (done) {
     return (
       <div className="space-y-6 text-sm">
-        <p>Your password has been changed, and you&apos;ve been signed out on other devices.</p>
+        <p>{t("Your password has been changed, and you've been signed out on other devices.")}</p>
         <Link href="/admin/login" className="inline-block bg-forest px-8 py-3 text-sm uppercase tracking-[0.2em] text-cream hover:bg-moss">
-          Sign in
+          {t("Sign in")}
         </Link>
       </div>
     );
@@ -41,11 +46,11 @@ export default function ResetPasswordForm({ token, minPassword }: { token: strin
   return (
     <form onSubmit={submit} className="space-y-6">
       <label className="block">
-        <span className="eyebrow">New password (at least {minPassword} characters)</span>
+        <span className="eyebrow">{t("New password (at least {count} characters)", { count: minPassword })}</span>
         <input type="password" autoComplete="new-password" minLength={minPassword} value={password} onChange={(e) => setPassword(e.target.value)} className={field} autoFocus />
       </label>
       <label className="block">
-        <span className="eyebrow">New password again</span>
+        <span className="eyebrow">{t("New password again")}</span>
         <input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} className={field} />
       </label>
       {error && <p role="alert" className="border-l-2 border-amber-deep bg-amber/10 px-4 py-3 text-sm">{error}</p>}
@@ -54,7 +59,7 @@ export default function ResetPasswordForm({ token, minPassword }: { token: strin
         disabled={busy || password.length < minPassword || !repeat}
         className="w-full bg-forest px-8 py-3 text-sm uppercase tracking-[0.2em] text-cream hover:bg-moss disabled:opacity-40"
       >
-        {busy ? "Saving…" : "Save new password"}
+        {busy ? t("Saving…") : t("Save new password")}
       </button>
     </form>
   );
