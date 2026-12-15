@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { dayLabel, rangeLabel, stayDays, type ActivityTime } from "@/lib/activity-hours";
 import type { ScheduleRow } from "@/lib/activity-times";
-import ActivityTimePicker from "@/components/booking/ActivityTimePicker";
+import ActivityTimePicker, { type DayTimes } from "@/components/booking/ActivityTimePicker";
 
 type Schedule = { booked: ScheduleRow[]; waiting: ScheduleRow[] };
 type ExperienceInfo = { slug: string; title: string; capacity: number; indoor: boolean };
@@ -73,7 +73,7 @@ export default function ActivitySchedule({
         loadTimes={async (d) => {
           const res = await fetch(`/api/admin/activities?${new URLSearchParams({ id: String(row.id), day: d })}`, { cache: "no-store" });
           if (!res.ok) throw new Error();
-          return (await res.json()).times;
+          return (await res.json()) as DayTimes;
         }}
       />
       {error && <p role="alert" className="mt-2 text-xs text-amber-deep">{error}</p>}
