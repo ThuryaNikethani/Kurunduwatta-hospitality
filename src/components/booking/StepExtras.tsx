@@ -1,6 +1,14 @@
 import { mealPlans, type Experience, type Extra, type MealPlan, type Stay } from "@/lib/types";
 import { MAX_UNITS, formatPrice, mealPlanDetails, mealPlanLabels, ratesFor } from "@/lib/pricing";
+import { capacityOf, isTimed, stayDays, type ActivityTime } from "@/lib/activity-hours";
 import { StepActions } from "./fields";
+import ActivityTimePicker from "./ActivityTimePicker";
+
+async function loadTimes(slug: string, day: string, units: number): Promise<string[]> {
+  const res = await fetch(`/api/activity-times?${new URLSearchParams({ slug, day, units: String(units) })}`, { cache: "no-store" });
+  if (!res.ok) throw new Error();
+  return (await res.json()).times;
+}
 
 // Step 3 - meal plan, then optional extras and experiences.
 export default function StepExtras({
@@ -12,10 +20,14 @@ export default function StepExtras({
   extraIds,
   experienceSlugs,
   experienceUnits,
+  experienceTimes,
+  checkIn,
+  checkOut,
   guests,
   onToggleExtra,
   onToggleExperience,
   onUnits,
+  onTime,
   onBack,
   onSubmit,
 }: {
@@ -27,10 +39,14 @@ export default function StepExtras({
   extraIds: string[];
   experienceSlugs: string[];
   experienceUnits: Record<string, number>;
+  experienceTimes: Record<string, ActivityTime>;
+  checkIn: string;
+  checkOut: string;
   guests: number;
   onToggleExtra: (id: string) => void;
   onToggleExperience: (slug: string) => void;
   onUnits: (slug: string, units: number) => void;
+  onTime: (slug: string, time: ActivityTime | null) => void;
   onBack: () => void;
   onSubmit: () => void;
 }) {
@@ -92,12 +108,15 @@ export default function StepExtras({
 
       <h3 className="mt-12 font-display text-3xl">Experiences</h3>
       <p className="mt-2 text-sm text-muted">
-        Priced for {guests} guest{guests === 1 ? "" : "s"}, or per kayak, boat ride or bike. We&apos;ll confirm the day and time with you.
+        Priced for {guests} guest{guests === 1 ? "" : "s"}, or per kayak, boat ride or bike. Choose a day and time now, or later from the QR code you get at
+        check-in. Outdoor activities run from 8 am to 5 pm; the pool table until 10 pm.
       </p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {experiences.map((experience) => {
           const checked = experienceSlugs.includes(experience.slug);
           const units = experienceUnits[experience.slug] ?? 1;
+          const timed = isTimed(experience);
+          const chosenTime = experienceTimes[experience.slug] ?? null;
           return (
             <Option
               key={experience.slug}
@@ -112,9 +131,27 @@ export default function StepExtras({
                   <span className="text-muted">How many {experience.perUnit}s?</span>
                   <Stepper
                     value={units}
+                    max={timed ? capacityOf(experience) : undefined}
                     label={`Number of ${experience.perUnit}s`}
                     onChange={(n) => onUnits(experience.slug, n)}
                   />
+                </span>
+              )}
+              {timed && checked && (
+                <span className="mt-4 block border-t border-forest/10 pt-4" onClick={(e) => e.preventDefault()}>
+                  <ActivityTimePicker
+                    // a new number of kayaks / bikes needs a fresh list of free times
+                    key={`${experience.slug}-${units}`}
+                    label={`Day and time for ${experience.title}`}
+                    days={stayDays(checkIn, checkOut)}
+                    minutes={experience.slotMinutes}
+                    value={chosenTime}
+                    onChange={(t) => onTime(experience.slug, t)}
+                    loadTimes={(day) => loadTimes(experience.slug, day, experience.perUnit ? units : 1)}
+                  />
+                  <span className="mt-2 block text-xs text-muted">
+                    {chosenTime ? "Tap the time again to choose later instead." : "No time chosen: you can choose it later from your QR code."}
+                  </span>
                 </span>
               )}
             </Option>
@@ -127,7 +164,7 @@ export default function StepExtras({
   );
 }
 
-export function Stepper({ value, label, onChange }: { value: number; label: string; onChange: (n: number) => void }) {
+export function Stepper({ value, label, onChange, max = MAX_UNITS }: { value: number; label: string; onChange: (n: number) => void; max?: number }) {
   const button = "h-8 w-8 border border-forest/20 hover:border-forest/50 disabled:opacity-30";
   return (
     <span className="flex items-center gap-2" role="group" aria-label={label}>
@@ -135,7 +172,7 @@ export function Stepper({ value, label, onChange }: { value: number; label: stri
         −
       </button>
       <span className="w-6 text-center" aria-live="polite">{value}</span>
-      <button type="button" className={button} disabled={value >= MAX_UNITS} onClick={() => onChange(value + 1)} aria-label="More">
+      <button type="button" className={button} disabled={value >= max} onClick={() => onChange(value + 1)} aria-label="More">
         +
       </button>
     </span>
