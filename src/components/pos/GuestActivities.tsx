@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { dayLabel, rangeLabel, stayDays, toMinutes, type ActivityTime } from "@/lib/activity-hours";
-import ActivityTimePicker from "@/components/booking/ActivityTimePicker";
+import ActivityTimePicker, { type DayTimes } from "@/components/booking/ActivityTimePicker";
 
 export type GuestActivity = { id: number; title: string; units: number; minutes: number; day: string | null; time: string | null };
 
@@ -128,7 +128,7 @@ export default function GuestActivities({
                   loadTimes={async (day) => {
                     const res = await fetch(`/api/order/${token}/activities?${new URLSearchParams({ id: String(a.id), day })}`, { cache: "no-store" });
                     if (!res.ok) throw new Error();
-                    return (await res.json()).times;
+                    return (await res.json()) as DayTimes;
                   }}
                 />
                 {error && <p role="alert" className="mt-2 text-xs text-amber-deep">{error}</p>}
