@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminT } from "@/components/admin/AdminLanguage";
+
 // Print the page's .print-area on A4 paper, or on an 80 mm receipt printer.
 // For the receipt the page is made exactly as long as the receipt (no wasted paper).
 const RECEIPT_WIDTH_MM = 72; // printable width of 80 mm paper
@@ -32,7 +34,9 @@ export function printSheet(size: "a4" | "receipt") {
   window.print();
 }
 
-export default function PrintButtons({ label = "Print", onBeforePrint }: { label?: string; onBeforePrint?: () => void }) {
+export default function PrintButtons({ label, onBeforePrint }: { label?: string; onBeforePrint?: () => void }) {
+  const { t } = useAdminT();
+  label ??= t("Print");
   const button = "border border-forest/30 px-4 py-2.5 text-xs uppercase tracking-[0.15em] hover:border-forest";
   const go = (size: "a4" | "receipt") => {
     onBeforePrint?.();
@@ -45,7 +49,7 @@ export default function PrintButtons({ label = "Print", onBeforePrint }: { label
         {label} (A4)
       </button>
       <button type="button" onClick={() => go("receipt")} className={button}>
-        {label} (receipt 80 mm)
+        {label} ({t("receipt 80 mm")})
       </button>
     </span>
   );
