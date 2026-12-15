@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getAdminT } from "@/lib/i18n/admin-server";
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin-auth";
 import { sriLankaToday } from "@/lib/booking";
@@ -8,7 +9,9 @@ import { getBooking } from "@/lib/reservations";
 import Container from "@/components/ui/Container";
 import CheckInFormSheet from "@/components/admin/CheckInFormSheet";
 
-export const metadata: Metadata = { title: "New check-in form", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminT())("New check-in form"), robots: { index: false } };
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -23,6 +26,7 @@ export default async function NewCheckInPage({ searchParams }: Props) {
   const ref = params.booking;
   const reference = typeof ref === "string" ? ref.trim().toUpperCase() : "";
   const today = sriLankaToday();
+  const t = await getAdminT();
 
   let initial = emptyCheckIn();
   if (params.blank !== "1") {
@@ -37,9 +41,9 @@ export default async function NewCheckInPage({ searchParams }: Props) {
   return (
     <section className="min-h-svh bg-mist pt-32 pb-24">
       <Container>
-        <h1 className="font-display text-5xl">Guest check-in form</h1>
+        <h1 className="font-display text-5xl">{t("Guest check-in form")}</h1>
         <p className="mt-2 mb-8 text-sm text-muted">
-          Fill it with the guest at Reception. The guest can sign on this screen, or print the form and sign on paper.
+          {t("Fill it with the guest at Reception. The guest can sign on this screen, or print the form and sign on paper.")}
         </p>
         <CheckInFormSheet id={null} initial={initial} />
       </Container>
