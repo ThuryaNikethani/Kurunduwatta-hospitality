@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getAdminI18n, getAdminT } from "@/lib/i18n/admin-server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
@@ -7,7 +8,9 @@ import { bookingsBetween } from "@/lib/reservations";
 import { todayIso } from "@/lib/booking";
 import Container from "@/components/ui/Container";
 
-export const metadata: Metadata = { title: "Occupancy calendar", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminT())("Occupancy calendar"), robots: { index: false } };
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -21,6 +24,7 @@ const shiftMonth = (month: string, n: number) => {
 export default async function AdminCalendarPage({ searchParams }: Props) {
   if (!(await isAdmin())) redirect("/admin/login");
 
+  const { t, locale } = await getAdminI18n();
   const param = (await searchParams).month;
   const month = typeof param === "string" && /^\d{4}-\d{2}$/.test(param) ? param : todayIso().slice(0, 7);
   const from = `${month}-01`;
@@ -34,7 +38,7 @@ export default async function AdminCalendarPage({ searchParams }: Props) {
     if (b.holdExpired) continue;
     const firm = b.status === "confirmed" || b.paymentStatus === "paid";
     const block = b.kind === "block";
-    const label = block ? `Blocked: ${b.guestName}` : `${b.reference} ${b.guestName}${firm ? "" : " (request)"}`;
+    const label = block ? t("Blocked: {name}", { name: b.guestName }) : `${b.reference} ${b.guestName}${firm ? "" : ` ${t("(request)")}`}`;
     for (const night of nightsBetween(b.checkIn, b.checkOut)) {
       for (const resource of stayResources[b.staySlug] ?? []) {
         const byNight = grid.get(resource) ?? new Map();
@@ -44,21 +48,21 @@ export default async function AdminCalendarPage({ searchParams }: Props) {
     }
   }
 
-  const label = new Date(`${from}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const label = new Date(`${from}T00:00:00Z`).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" });
 
   return (
     <section className="min-h-svh bg-mist pt-32 pb-24">
       <Container>
-        <h1 className="font-display text-5xl">Occupancy calendar</h1>
-        <p className="mt-2 mb-8 text-sm text-muted">Booked rooms per night. Hover a cell to see the bookings.</p>
+        <h1 className="font-display text-5xl">{t("Occupancy calendar")}</h1>
+        <p className="mt-2 mb-8 text-sm text-muted">{t("Booked rooms per night. Hover a cell to see the bookings.")}</p>
 
         <div className="mb-6 flex items-center justify-between gap-4">
           <Link href={`/admin/calendar?month=${shiftMonth(month, -1)}`} className="border border-forest/20 px-4 py-2 text-sm hover:border-forest/50">
-            ‹ Previous
+            ‹ {t("Previous")}
           </Link>
           <p className="font-display text-3xl">{label}</p>
           <Link href={`/admin/calendar?month=${shiftMonth(month, 1)}`} className="border border-forest/20 px-4 py-2 text-sm hover:border-forest/50">
-            Next ›
+            {t("Next")} ›
           </Link>
         </div>
 
@@ -66,10 +70,10 @@ export default async function AdminCalendarPage({ searchParams }: Props) {
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 min-w-48 bg-cream p-3 text-left font-medium">Room</th>
+                <th className="sticky left-0 z-10 min-w-48 bg-cream p-3 text-left font-medium">{t("Room")}</th>
                 {days.map((d) => (
                   <th key={d} className={`min-w-9 p-1 text-center font-normal ${d === today ? "bg-leaf/30" : ""}`}>
-                    <span className="block text-muted">{new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "narrow", timeZone: "UTC" })}</span>
+                    <span className="block text-muted">{new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { weekday: "narrow", timeZone: "UTC" })}</span>
                     {Number(d.slice(8))}
                   </th>
                 ))}
@@ -114,11 +118,11 @@ export default async function AdminCalendarPage({ searchParams }: Props) {
         </div>
 
         <div className="mt-6 flex flex-wrap gap-5 text-xs text-muted">
-          <span className="flex items-center gap-2"><span className="h-3 w-3 bg-forest" /> Confirmed or paid (full)</span>
-          <span className="flex items-center gap-2"><span className="h-3 w-3 bg-moss/60" /> Confirmed or paid (partly)</span>
-          <span className="flex items-center gap-2"><span className="h-3 w-3 bg-amber/40" /> New request (held {"48h"})</span>
+          <span className="flex items-center gap-2"><span className="h-3 w-3 bg-forest" /> {t("Confirmed or paid (full)")}</span>
+          <span className="flex items-center gap-2"><span className="h-3 w-3 bg-moss/60" /> {t("Confirmed or paid (partly)")}</span>
+          <span className="flex items-center gap-2"><span className="h-3 w-3 bg-amber/40" /> {t("New request (held 48h)")}</span>
           <span className="flex items-center gap-2">
-            <span className="h-3 w-3 bg-[repeating-linear-gradient(45deg,#13281b55_0_2px,transparent_2px_4px)]" /> Blocked by staff
+            <span className="h-3 w-3 bg-[repeating-linear-gradient(45deg,#13281b55_0_2px,transparent_2px_4px)]" /> {t("Blocked by staff")}
           </span>
         </div>
       </Container>
