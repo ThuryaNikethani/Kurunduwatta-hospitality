@@ -8,6 +8,14 @@ import { calculateQuote, experiencePriceLabel, extraPriceLabel, formatPrice, mea
 import { ErrorMessage, Field, inputClass } from "@/components/booking/fields";
 import { Option, Stepper } from "@/components/booking/StepExtras";
 import { addDays, formatDate } from "@/components/booking/format";
+import ActivityTimePicker from "@/components/booking/ActivityTimePicker";
+import { capacityOf, isTimed, stayDays, type ActivityTime } from "@/lib/activity-hours";
+
+async function loadTimes(slug: string, day: string, units: number): Promise<string[]> {
+  const res = await fetch(`/api/activity-times?${new URLSearchParams({ slug, day, units: String(units) })}`, { cache: "no-store" });
+  if (!res.ok) throw new Error();
+  return (await res.json()).times;
+}
 
 type Room = { staySlug: string; available: boolean; reason: string | null };
 type Paid = "full" | "advance" | "none";
@@ -36,6 +44,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [experienceSlugs, setExperienceSlugs] = useState<string[]>([]);
   const [experienceUnits, setExperienceUnits] = useState<Record<string, number>>({});
+  const [experienceTimes, setExperienceTimes] = useState<Record<string, ActivityTime>>({});
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
@@ -116,6 +125,10 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
           extraIds,
           experienceSlugs,
           experienceUnits,
+          // only for activities still ticked, and only days of this stay
+          experienceTimes: Object.fromEntries(
+            Object.entries(experienceTimes).filter(([slug, t]) => experienceSlugs.includes(slug) && t.day >= today && t.day <= addDays(today, nights)),
+          ),
           guestName,
           guestPhone,
           guestEmail,
@@ -267,10 +280,16 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
         </Field>
         <fieldset className="sm:col-span-2">
           <legend className="eyebrow">Activities (optional)</legend>
-          <p className="mt-1 text-xs text-muted">The same activities guests can book on the website. Priced for {guests} guest{guests === 1 ? "" : "s"}, or per kayak, boat ride or bike.</p>
+          <p className="mt-1 text-xs text-muted">
+            The same activities guests can book on the website. Priced for {guests} guest{guests === 1 ? "" : "s"}, or per kayak, boat ride or bike. Choose a time now,
+            or later from the guest&apos;s QR code or Activity times.
+          </p>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {experiences.map((experience) => {
               const checked = experienceSlugs.includes(experience.slug);
+              const units = experienceUnits[experience.slug] ?? 1;
+              const timed = isTimed(experience);
+              const chosenTime = experienceTimes[experience.slug] ?? null;
               return (
                 <Option
                   key={experience.slug}
@@ -284,10 +303,33 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
                     <span className="mt-3 flex items-center gap-3 text-sm" onClick={(e) => e.preventDefault()}>
                       <span className="text-muted">How many {experience.perUnit}s?</span>
                       <Stepper
-                        value={experienceUnits[experience.slug] ?? 1}
+                        value={units}
+                        max={timed ? capacityOf(experience) : undefined}
                         label={`Number of ${experience.perUnit}s`}
-                        onChange={(n) => setExperienceUnits((u) => ({ ...u, [experience.slug]: n }))}
+                        onChange={(n) => {
+                          setExperienceUnits((u) => ({ ...u, [experience.slug]: n }));
+                          setExperienceTimes(({ [experience.slug]: _, ...rest }) => rest); // free times depend on how many
+                        }}
                       />
+                    </span>
+                  )}
+                  {timed && checked && validNights && (
+                    <span className="mt-4 block border-t border-forest/10 pt-4" onClick={(e) => e.preventDefault()}>
+                      <ActivityTimePicker
+                        // a new number of kayaks / bikes or nights needs a fresh list
+                        key={`${experience.slug}-${units}-${nights}`}
+                        label={`Day and time for ${experience.title}`}
+                        days={stayDays(today, addDays(today, nights))}
+                        minutes={experience.slotMinutes}
+                        value={chosenTime}
+                        onChange={(t) =>
+                          setExperienceTimes(({ [experience.slug]: _, ...rest }) => (t ? { ...rest, [experience.slug]: t } : rest))
+                        }
+                        loadTimes={(day) => loadTimes(experience.slug, day, experience.perUnit ? units : 1)}
+                      />
+                      <span className="mt-2 block text-xs text-muted">
+                        {chosenTime ? "Tap the time again to leave it for later." : "No time chosen: it can be set later."}
+                      </span>
                     </span>
                   )}
                 </Option>
