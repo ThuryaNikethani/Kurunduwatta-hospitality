@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAdminT } from "@/components/admin/AdminLanguage";
 
 // A WhatsApp link can only carry text, so the QR code goes as a picture instead: shared through
 // the device's share menu (choose WhatsApp), copied to paste into WhatsApp Web, or downloaded.
+// The card and message go to the guest, so they stay in English; the buttons follow the staff language.
 
 const W = 600;
 const H = 800;
@@ -59,6 +61,7 @@ export default function QrShare({
   message?: string;
   filePrefix?: string;
 }) {
+  const { t } = useAdminT();
   const card: Card = { heading, guest, sub: stay, lines };
   const [canShare, setCanShare] = useState(false);
   const [canCopy, setCanCopy] = useState(false);
@@ -79,7 +82,7 @@ export default function QrShare({
       await navigator.share({ files: [file], text: message });
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return; // closed the share menu
-      setStatus("Couldn't open the share menu. Use Copy or Download instead.");
+      setStatus(t("Couldn't open the share menu. Use Copy or Download instead."));
     }
   }
 
@@ -87,9 +90,9 @@ export default function QrShare({
     setStatus(null);
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": qrCard(qrSvg, card) })]);
-      setStatus("✓ QR picture copied. In WhatsApp, open the guest's chat and paste it (Ctrl+V).");
+      setStatus(`✓ ${t("QR picture copied. In WhatsApp, open the guest's chat and paste it (Ctrl+V).")}`);
     } catch {
-      setStatus("Couldn't copy the picture here. Use Download instead.");
+      setStatus(t("Couldn't copy the picture here. Use Download instead."));
     }
   }
 
@@ -101,7 +104,7 @@ export default function QrShare({
     a.download = fileName;
     a.click();
     setTimeout(() => URL.revokeObjectURL(href), 1000);
-    setStatus("✓ QR picture saved. Attach it in WhatsApp (📎 → Photos & videos).");
+    setStatus(`✓ ${t("QR picture saved. Attach it in WhatsApp (📎 → Photos & videos).")}`);
   }
 
   const link = "text-leaf-deep underline";
@@ -109,16 +112,16 @@ export default function QrShare({
     <>
       {canShare && (
         <button type="button" onClick={share} className={link}>
-          Share QR picture (WhatsApp…)
+          {t("Share QR picture (WhatsApp…)")}
         </button>
       )}
       {canCopy && (
         <button type="button" onClick={copy} className={link}>
-          Copy QR picture
+          {t("Copy QR picture")}
         </button>
       )}
       <button type="button" onClick={download} className={link}>
-        Download QR picture
+        {t("Download QR picture")}
       </button>
       {status && (
         <span role="status" className="basis-full text-xs text-muted">
