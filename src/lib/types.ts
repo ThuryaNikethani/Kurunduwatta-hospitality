@@ -45,6 +45,7 @@ export type Experience = {
   slotMinutes?: number; // how long one booking takes
   capacity?: number; // how many at the same time (kayaks, bikes, courts...), default 1
   indoor?: boolean; // indoor activities can be booked until late; outdoor ones until 5 pm
+  freeOnFullBoard?: boolean; // complimentary for Full Board guests
 };
 
 // How an offer changes the booking price.
@@ -139,7 +140,8 @@ export type Extra = {
   name: string;
   description: string;
   price: number;
-  unit: "stay" | "person-night";
+  // "person-meal": not charged with the booking; ordered during the stay (e.g. the cooking service)
+  unit: "stay" | "person-night" | "person-meal";
   freeOnFullBoard?: boolean; // complimentary for Full Board guests
 };
 
