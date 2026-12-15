@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import Turnstile from "@/components/forms/Turnstile";
+import { useAdminT } from "./AdminLanguage";
 
 // Asks for a password reset email. The answer is the same whether or not the email has an account.
 export default function ForgotPasswordForm() {
+  const { t, messageT } = useAdminT();
   const [email, setEmail] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileReset, setTurnstileReset] = useState(0);
@@ -26,7 +28,8 @@ export default function ForgotPasswordForm() {
     else {
       setTurnstileToken(""); // a spam check token works once
       setTurnstileReset((n) => n + 1);
-      setError((await res.json().catch(() => ({}))).error ?? "Couldn't send. Please try again.");
+      const message = (await res.json().catch(() => ({}))).error;
+      setError(message ? messageT(message) : t("Couldn't send. Please try again."));
     }
     setBusy(false);
   }
@@ -34,12 +37,9 @@ export default function ForgotPasswordForm() {
   if (sent) {
     return (
       <div className="space-y-6 text-sm">
-        <p>
-          If <strong>{email}</strong> belongs to a staff account, we&apos;ve sent it a link to choose a new password. It works once and
-          expires in 1 hour.
-        </p>
-        <p className="text-muted">Not there after a few minutes? Check your spam folder, or ask an owner to reset your password from the Staff page.</p>
-        <Link href="/admin/login" className="inline-block text-leaf-deep underline">Back to sign in</Link>
+        <p>{t("If {email} belongs to a staff account, we've sent it a link to choose a new password. It works once and expires in 1 hour.", { email })}</p>
+        <p className="text-muted">{t("Not there after a few minutes? Check your spam folder, or ask an owner to reset your password from the Staff page.")}</p>
+        <Link href="/admin/login" className="inline-block text-leaf-deep underline">{t("Back to sign in")}</Link>
       </div>
     );
   }
@@ -47,7 +47,7 @@ export default function ForgotPasswordForm() {
   return (
     <form onSubmit={submit} className="space-y-6">
       <label className="block">
-        <span className="eyebrow">Your staff email</span>
+        <span className="eyebrow">{t("Your staff email")}</span>
         <input
           type="email"
           autoComplete="username"
@@ -64,9 +64,9 @@ export default function ForgotPasswordForm() {
         disabled={busy || !email}
         className="w-full bg-forest px-8 py-3 text-sm uppercase tracking-[0.2em] text-cream hover:bg-moss disabled:opacity-40"
       >
-        {busy ? "Sending…" : "Email me a reset link"}
+        {busy ? t("Sending…") : t("Email me a reset link")}
       </button>
-      <Link href="/admin/login" className="block text-center text-xs text-muted hover:text-forest">Back to sign in</Link>
+      <Link href="/admin/login" className="block text-center text-xs text-muted hover:text-forest">{t("Back to sign in")}</Link>
     </form>
   );
 }
