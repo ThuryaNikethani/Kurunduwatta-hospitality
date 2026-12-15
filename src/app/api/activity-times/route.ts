@@ -12,6 +12,6 @@ export async function GET(request: Request) {
   const slug = url.searchParams.get("slug") ?? "";
   const day = url.searchParams.get("day") ?? "";
   if (!slug || !validDay(day)) return NextResponse.json({ error: "Please choose a day." }, { status: 400 });
-  const times = await availableTimes(slug, day, Number(url.searchParams.get("units") ?? 1));
-  return NextResponse.json({ times }, { headers: { "Cache-Control": "no-store" } });
+  const result = await availableTimes(slug, day, Number(url.searchParams.get("units") ?? 1));
+  return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
 }
