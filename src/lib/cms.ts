@@ -138,7 +138,11 @@ export async function getExtras(): Promise<Extra[]> {
   const prices = (await saved()).extras ?? {};
   const own = extras.map((e) => {
     const p = prices[e.id];
-    return p ? { ...e, price: p.price, description: p.description } : e;
+    if (!p) return e;
+    // "free with Full Board" as staff last saved it, if they did
+    const free = p.freeOnFullBoard ?? e.freeOnFullBoard;
+    const { freeOnFullBoard: _, ...rest } = e;
+    return { ...rest, price: p.price, description: p.description, ...(free ? { freeOnFullBoard: true } : {}) };
   });
   const added = Object.entries(prices)
     .filter(([id, e]) => !extras.some((x) => x.id === id) && e.name && e.unit)
