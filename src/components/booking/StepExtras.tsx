@@ -2,12 +2,12 @@ import { mealPlans, type Experience, type Extra, type MealPlan, type Stay } from
 import { MAX_UNITS, experiencePriceLabel, extraPriceLabel, formatPrice, mealPlanDetails, mealPlanLabels, ratesFor } from "@/lib/pricing";
 import { capacityOf, isTimed, stayDays, type ActivityTime } from "@/lib/activity-hours";
 import { StepActions } from "./fields";
-import ActivityTimePicker from "./ActivityTimePicker";
+import ActivityTimePicker, { type DayTimes } from "./ActivityTimePicker";
 
-async function loadTimes(slug: string, day: string, units: number): Promise<string[]> {
+async function loadTimes(slug: string, day: string, units: number): Promise<DayTimes> {
   const res = await fetch(`/api/activity-times?${new URLSearchParams({ slug, day, units: String(units) })}`, { cache: "no-store" });
   if (!res.ok) throw new Error();
-  return (await res.json()).times;
+  return (await res.json()) as DayTimes;
 }
 
 // Step 3 - meal plan, then optional extras and experiences.
