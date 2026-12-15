@@ -345,7 +345,7 @@ function ExtraPrices({ extras, change }: { extras: ExtraRow[]; change?: Changes[
       onSave={() =>
         state.save(
           Object.fromEntries(
-            list.map((e) => [e.key, e.added ? { name: e.name, unit: e.unit, price: e.price, description: e.description, freeOnFullBoard: e.freeOnFullBoard } : { price: e.price, description: e.description }]),
+            list.map((e) => [e.key, e.added ? { name: e.name, unit: e.unit, price: e.price, description: e.description, freeOnFullBoard: e.freeOnFullBoard } : { price: e.price, description: e.description, freeOnFullBoard: e.freeOnFullBoard }]),
           ),
         )
       }
@@ -410,6 +410,10 @@ function ExtraPrices({ extras, change }: { extras: ExtraRow[]; change?: Changes[
                   className={`${field} text-sm text-forest`}
                   maxLength={300}
                 />
+              </label>
+              <label className="flex items-center gap-2 text-sm md:col-span-3">
+                <input type="checkbox" checked={e.freeOnFullBoard} onChange={(ev) => update(e.key, { freeOnFullBoard: ev.target.checked })} />
+                Free with Full Board
               </label>
             </div>
           ),
