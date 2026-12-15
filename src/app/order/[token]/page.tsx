@@ -5,6 +5,9 @@ import { getStay } from "@/lib/cms";
 import { usdToLkr } from "@/lib/currency";
 import Container from "@/components/ui/Container";
 import GuestOrder from "@/components/pos/GuestOrder";
+import { activitiesFor } from "@/lib/activity-times";
+import { sriLankaTime } from "@/lib/activity-hours";
+import { sriLankaToday } from "@/lib/booking";
 
 // The secret link stays out of search engines and other sites' logs
 export const metadata: Metadata = { title: "Order to your room", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -32,7 +35,13 @@ export default async function GuestOrderPage({ params }: Props) {
   }
 
   const { booking } = found;
-  const [catalog, orders, stay, live] = await Promise.all([posCatalog(), ordersFor(booking.reference), getStay(booking.staySlug), usdToLkr()]);
+  const [catalog, orders, stay, live, activities] = await Promise.all([
+    posCatalog(),
+    ordersFor(booking.reference),
+    getStay(booking.staySlug),
+    usdToLkr(),
+    activitiesFor(booking.reference),
+  ]);
   const bill = await billForBooking(booking, orders, found.folio);
 
   return (
@@ -42,7 +51,11 @@ export default async function GuestOrderPage({ params }: Props) {
           token={token}
           firstName={booking.guestName.trim().split(/\s+/)[0] ?? ""}
           stayName={stay?.name ?? booking.staySlug}
+          checkIn={booking.checkIn}
           checkOut={booking.checkOut}
+          today={sriLankaToday()}
+          now={sriLankaTime()}
+          initialActivities={activities.map((a) => ({ id: a.id, title: a.title, units: a.units, minutes: a.minutes, day: a.day, time: a.time }))}
           catalog={catalog}
           initialOrders={orders.map((o) => ({ id: o.id, status: o.status, lines: o.lines, totalCents: o.totalCents, note: o.note, createdAt: o.createdAt, cancelReason: o.cancelReason }))}
           initialBill={bill}
