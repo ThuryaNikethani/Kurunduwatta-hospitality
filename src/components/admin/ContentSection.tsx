@@ -4,18 +4,21 @@ import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { ContentSection } from "@/lib/content-store";
+import { useAdminT } from "@/components/admin/AdminLanguage";
 
 export type Change = { updatedBy: string; updatedAt: string };
 export type Changes = Partial<Record<ContentSection, Change>>;
 
 export const field = "mt-2 w-full border-b border-forest/25 bg-transparent py-2 outline-none focus:border-leaf-deep";
 export const button = "border px-3 py-2 text-[11px] uppercase tracking-[0.15em] transition-colors disabled:opacity-40";
-const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Colombo" });
+const when = (iso: string, locale: string) => new Date(iso).toLocaleString(locale, { timeZone: "Asia/Colombo" });
 
 // Save / restore for one section of /admin/prices or /admin/homepage, with its messages.
 // noun: what the section holds, for the messages ("prices", "homepage").
-export function useSection(section: ContentSection, noun = "prices") {
+export function useSection(section: ContentSection, noun: "prices" | "homepage" = "prices") {
   const router = useRouter();
+  const { t, messageT } = useAdminT();
+  const home = noun === "homepage";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -31,11 +34,11 @@ export function useSection(section: ContentSection, noun = "prices") {
         body: JSON.stringify({ section, ...body }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Couldn't save. Please try again.");
+      if (!res.ok) throw new Error(data.error ? messageT(data.error) : t("Couldn't save. Please try again."));
       setNotice(done);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save.");
+      setError(err instanceof Error ? err.message : t("Couldn't save."));
     }
     setBusy(false);
   }
@@ -45,10 +48,13 @@ export function useSection(section: ContentSection, noun = "prices") {
     busy,
     error,
     notice,
-    save: (value: unknown) => send({ value }, `Saved. The website shows the new ${noun} now.`),
+    save: (value: unknown) => send({ value }, t(home ? "Saved. The website shows the new homepage now." : "Saved. The website shows the new prices now.")),
     restore: () => {
-      if (window.confirm(`Put this section back to the original ${noun}? Your changes here will be lost.`)) {
-        send({ restore: true }, `Original ${noun} restored.`);
+      const question = home
+        ? "Put this section back to the original homepage? Your changes here will be lost."
+        : "Put this section back to the original prices? Your changes here will be lost.";
+      if (window.confirm(t(question))) {
+        send({ restore: true }, t(home ? "Original homepage restored." : "Original prices restored."));
       }
     },
   };
@@ -69,6 +75,7 @@ export function Section({
   onSave: () => void;
   children: React.ReactNode;
 }) {
+  const { t, locale } = useAdminT();
   return (
     <form
       onSubmit={(e) => {
@@ -80,18 +87,20 @@ export function Section({
       <h2 className="font-display text-3xl">{title}</h2>
       <p className="mt-1 text-sm text-muted">{intro}</p>
       <p className="mt-1 text-xs text-muted">
-        {change ? `Last changed by ${change.updatedBy} on ${when(change.updatedAt)}.` : `Using the original ${state.noun}.`}
+        {change
+          ? t("Last changed by {name} on {date}.", { name: change.updatedBy, date: when(change.updatedAt, locale) })
+          : t(state.noun === "homepage" ? "Using the original homepage." : "Using the original prices.")}
       </p>
       <div className="mt-6">{children}</div>
       {state.error && <p role="alert" className="mt-4 text-xs text-amber-deep">{state.error}</p>}
       {state.notice && <p className="mt-4 text-xs text-leaf-deep">✓ {state.notice}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
         <button type="submit" disabled={state.busy} className={`${button} border-forest bg-forest text-cream hover:bg-moss`}>
-          {state.busy ? "Saving…" : "Save changes"}
+          {state.busy ? t("Saving…") : t("Save changes")}
         </button>
         {change && (
           <button type="button" disabled={state.busy} onClick={state.restore} className={`${button} border-forest/20 text-muted hover:border-forest/50`}>
-            Restore original
+            {t("Restore original")}
           </button>
         )}
       </div>
@@ -100,6 +109,7 @@ export function Section({
 }
 
 // "/images/gallery/tea-pluckers.jpg" -> "gallery / tea pluckers"; an upload -> "uploaded / <name>"
+// (file names: left in English)
 export const photoName = (src: string) =>
   src.startsWith("https://")
     ? `uploaded / ${src.split("/").pop()?.replace(/\.[a-z]+$/i, "")}`
@@ -108,7 +118,7 @@ export const photoName = (src: string) =>
 async function photoApi(body: Record<string, unknown>) {
   const res = await fetch("/api/admin/photos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
+  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Please try again."); // shown through messageT
   return data;
 }
 
@@ -149,6 +159,7 @@ export function PhotoPicker({
   optional?: boolean;
 }) {
   const router = useRouter();
+  const { t, messageT } = useAdminT();
   const [added, setAdded] = useState<string[]>([]); // uploaded here, until the page's list catches up
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -164,7 +175,7 @@ export function PhotoPicker({
       onChange(url);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The upload didn't work.");
+      setError(err instanceof Error ? messageT(err.message) : t("The upload didn't work."));
     }
     setUploading(false);
   }
@@ -178,11 +189,11 @@ export function PhotoPicker({
         <label className="block flex-1">
           <span className="eyebrow">{label}</span>
           <select value={value} onChange={(e) => onChange(e.target.value)} className={field} required={!optional}>
-            {optional && <option value="">No photo</option>}
+            {optional && <option value="">{t("No photo")}</option>}
             {/* A new item (e.g. a new experience) starts without a photo */}
             {!optional && !value && (
               <option value="" disabled>
-                Choose a photo…
+                {t("Choose a photo…")}
               </option>
             )}
             {choices.map((src) => (
@@ -191,13 +202,13 @@ export function PhotoPicker({
           </select>
         </label>
         <label className={`${button} shrink-0 cursor-pointer border-forest/30 hover:border-forest ${uploading ? "pointer-events-none opacity-40" : ""}`}>
-          {uploading ? "Uploading…" : "Upload"}
+          {uploading ? t("Uploading…") : t("Upload")}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             className="sr-only"
             disabled={uploading}
-            aria-label={`Upload a new photo for ${label}`}
+            aria-label={t("Upload a new photo for {label}", { label })}
             onChange={(e) => {
               upload(e.target.files?.[0]);
               e.target.value = "";
