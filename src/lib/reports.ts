@@ -40,8 +40,12 @@ export const addMonths = (month: string, n: number) => {
   const d = new Date(Date.UTC(y, m - 1 + n, 1));
   return d.toISOString().slice(0, 7);
 };
-export const monthLabel = (month: string, short = false) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: short ? "short" : "long", year: "numeric", timeZone: "UTC" });
+// locale: another language, e.g. "si-LK" for the Sinhala admin screens
+export const monthLabel = (month: string, short = false, locale = "en-GB") =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale, { month: short ? "short" : "long", year: "numeric", timeZone: "UTC" });
+// "Dec" (or the month in another language)
+export const monthShort = (month: string, locale = "en-GB") =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale, { month: "short", timeZone: "UTC" });
 export const isMonth = (v: unknown): v is string => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
 export const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 
