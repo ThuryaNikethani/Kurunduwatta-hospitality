@@ -8,6 +8,7 @@ import { getFolio, getPosSettings, ordersFor, serviceRateFor } from "@/lib/folio
 import { getBooking } from "@/lib/reservations";
 import { getStay } from "@/lib/cms";
 import { posCatalog } from "@/lib/pos-catalog";
+import { forMealPlan } from "@/lib/pos";
 import { usdToLkr } from "@/lib/currency";
 import { sriLankaToday } from "@/lib/booking";
 import { checkInsForBookings } from "@/lib/checkin-store";
@@ -95,7 +96,7 @@ export default async function FolioPage({ params }: Props) {
           staying={staying}
           folio={folio}
           orders={orders}
-          catalog={catalog}
+          catalog={forMealPlan(catalog, booking.mealPlan)}
           url={url}
           qrSvg={qrSvg}
           lkrRate={live?.rate ?? null}
