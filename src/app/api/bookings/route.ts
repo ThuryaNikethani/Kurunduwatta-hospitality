@@ -8,6 +8,7 @@ import { site } from "@/lib/site";
 import { createPaymentOffer, payUrl, siteOrigin, toCents } from "@/lib/payments";
 import { spamCheckFailed, verifyTurnstile } from "@/lib/turnstile";
 import { rateLimit } from "@/lib/rate-limit";
+import { dayLabel, rangeLabel, validDay, validTime } from "@/lib/activity-hours";
 
 // POST /api/bookings - creates a reservation request, emails the villa team
 // and sends the guest a copy, then returns a reference.
@@ -58,7 +59,12 @@ export async function POST(request: Request) {
       extras: extras.filter((e) => body.extraIds.includes(e.id)).map((e) => e.name),
       experiences: confirmation.quote.lines
         .filter((l) => experiences.some((e) => body.experienceSlugs.includes(e.slug) && l.label.startsWith(e.title)))
-        .map((l) => l.label),
+        .map((l) => {
+          // with the day and time chosen, if any
+          const e = experiences.find((x) => body.experienceSlugs.includes(x.slug) && l.label.startsWith(x.title));
+          const t = e?.slotMinutes ? body.experienceTimes?.[e.slug] : undefined;
+          return t && validDay(t.day) && validTime(t.time) ? `${l.label} (${dayLabel(t.day)}, ${rangeLabel(t.time, e!.slotMinutes!)})` : l.label;
+        }),
       offer: offers.find((o) => o.slug === body.offer)?.title ?? null,
       quote: confirmation.quote,
       guest: body.guest,
