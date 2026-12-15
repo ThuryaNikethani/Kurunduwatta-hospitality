@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { dayLabel, rangeLabel, type ActivityTime } from "@/lib/activity-hours";
+import { dayLabel, rangeLabel, toMinutes, type ActivityTime } from "@/lib/activity-hours";
 
-// Choose a day, then one of the free start times that day. loadTimes asks the server which
-// times are still free. Used in the booking form, on the guest's QR page and by staff.
+// The free and the already booked start times on a day (see availableTimes on the server)
+export type DayTimes = { times: string[]; booked: string[] };
+
+// Choose a day, then one of the free start times that day. Times already booked show as
+// "Booked" and can't be chosen. loadTimes asks the server. Used in the booking form, the
+// walk-in form, on the guest's QR page and by staff.
 export default function ActivityTimePicker({
   days,
   minutes,
@@ -17,11 +21,11 @@ export default function ActivityTimePicker({
   minutes: number;
   value: ActivityTime | null;
   onChange: (t: ActivityTime | null) => void;
-  loadTimes: (day: string) => Promise<string[]>;
+  loadTimes: (day: string) => Promise<DayTimes>;
   label: string;
 }) {
   const [day, setDay] = useState<string | null>(value?.day ?? null);
-  const [times, setTimes] = useState<string[] | null>(null);
+  const [times, setTimes] = useState<DayTimes | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,19 +65,35 @@ export default function ActivityTimePicker({
             <p role="alert" className="mt-2 text-xs text-amber-deep">{error}</p>
           ) : times === null ? (
             <p className="mt-2 text-xs text-muted">Loading free times…</p>
-          ) : times.length === 0 ? (
-            <p className="mt-2 text-xs text-amber-deep">No free times left that day. Please choose another day.</p>
+          ) : times.times.length === 0 && times.booked.length === 0 ? (
+            <p className="mt-2 text-xs text-amber-deep">No times left that day. Please choose another day.</p>
           ) : (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {times.map((t) => {
-                const active = value?.day === day && value.time === t;
-                return (
-                  <button key={t} type="button" className={chip(active)} aria-pressed={active} onClick={() => onChange(active ? null : { day, time: t })}>
-                    {rangeLabel(t, minutes)}
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              {times.times.length === 0 && <p className="mt-2 text-xs text-amber-deep">Every time is booked that day. Please choose another day.</p>}
+              <div className="mt-2 flex flex-wrap gap-2">
+                {[...times.times, ...times.booked]
+                  .sort((a, b) => toMinutes(a) - toMinutes(b))
+                  .map((t) => {
+                    if (times.booked.includes(t)) {
+                      return (
+                        <span
+                          key={t}
+                          className="cursor-not-allowed border border-forest/10 bg-forest/5 px-3 py-2 text-xs text-muted"
+                          aria-label={`${rangeLabel(t, minutes)}, booked`}
+                        >
+                          {rangeLabel(t, minutes)} · Booked
+                        </span>
+                      );
+                    }
+                    const active = value?.day === day && value.time === t;
+                    return (
+                      <button key={t} type="button" className={chip(active)} aria-pressed={active} onClick={() => onChange(active ? null : { day, time: t })}>
+                        {rangeLabel(t, minutes)}
+                      </button>
+                    );
+                  })}
+              </div>
+            </>
           )}
         </div>
       )}
