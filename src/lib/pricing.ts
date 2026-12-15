@@ -113,13 +113,17 @@ export function calculateQuote({ stay, nights, guests, mealPlan = "BB", extras, 
 
   for (const extra of extras) {
     const free = extra.freeOnFullBoard && mealPlan === "FB";
+    // ordered and paid during the stay, so nothing is added now
+    const later = extra.unit === "person-meal";
     lines.push({
-      label: free ? `${extra.name} (free with Full Board)` : extra.name,
-      amount: free ? 0 : extra.unit === "person-night" ? extra.price * guests * nights : extra.price,
+      label: free ? `${extra.name} (free with Full Board)` : later ? `${extra.name} (${formatPrice(extra.price)} per person / meal, paid during your stay)` : extra.name,
+      amount: free || later ? 0 : extra.unit === "person-night" ? extra.price * guests * nights : extra.price,
     });
   }
   for (const experience of experiences) {
-    if (experience.perUnit) {
+    if (experience.freeOnFullBoard && mealPlan === "FB") {
+      lines.push({ label: `${experience.title} (free with Full Board)`, amount: 0 });
+    } else if (experience.perUnit) {
       const units = unitsFor(experience, experienceUnits);
       lines.push({ label: `${experience.title} × ${plural(units, experience.perUnit)}`, amount: experience.priceFrom * units });
     } else {
@@ -144,6 +148,19 @@ export function calculateQuote({ stay, nights, guests, mealPlan = "BB", extras, 
     serviceCharge,
     total: Math.round((subtotal + serviceCharge) * 100) / 100,
   };
+}
+
+// What an extra costs, as shown in the booking forms
+export function extraPriceLabel(extra: Extra, mealPlan: MealPlan) {
+  if (extra.freeOnFullBoard && mealPlan === "FB") return "Free with Full Board";
+  if (extra.unit === "person-meal") return `${formatPrice(extra.price)} per person / meal, added to your room bill when you order`;
+  return `${formatPrice(extra.price)} ${extra.unit === "person-night" ? "per person / night" : "per stay"}`;
+}
+
+// What an activity costs, as shown in the booking forms
+export function experiencePriceLabel(experience: Experience, mealPlan: MealPlan) {
+  if (experience.freeOnFullBoard && mealPlan === "FB") return "Free with Full Board";
+  return `From ${formatPrice(experience.priceFrom)} per ${experience.perUnit ?? "person"}`;
 }
 
 export function formatPrice(amount: number) {
