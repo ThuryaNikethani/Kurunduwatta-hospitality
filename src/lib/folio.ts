@@ -8,6 +8,8 @@ import { sriLankaToday } from "./booking";
 import { getBooking, type BookingRow } from "./reservations";
 import { getStay, getStays } from "./cms";
 import { posCatalog } from "./pos-catalog";
+import { groups, reserveActivities, timedExperiences } from "./activity-times";
+import { capacityOf } from "./activity-hours";
 import { MAX_LINES, MAX_QTY, MAX_REQUEST_LENGTH, MAX_SERVICE_RATE, billFor, needsPrice, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
 
 export class FolioError extends Error {}
@@ -178,16 +180,29 @@ export async function placeOrder(input: { reference: string; lines: unknown; not
   const lines = priceLines(input.lines, await posCatalog(), staff);
   const total = lines.reduce((n, l) => n + l.unitCents * l.qty, 0);
 
+  // Timed activities in the order (kayaking, pool table...) wait for the guest or staff to choose
+  // a time. More kayaks / bikes than fit at once are split into groups.
+  const timed = await timedExperiences();
+  const activities = lines.flatMap((l) => {
+    const e = l.itemId?.startsWith("exp:") ? timed.find((x) => `exp:${x.slug}` === l.itemId) : undefined;
+    if (!e) return [];
+    const count = e.perUnit ? l.qty : 1;
+    return groups(count, capacityOf(e)).map((units) => ({ experience: e, units, source: (staff ? "staff" : "guest") as "staff" | "guest" }));
+  });
+
   const db = await getDb();
-  const [order] = await db.query<FolioOrder>(
-    staff
-      ? `INSERT INTO folio_orders (booking_reference, source, status, lines, total_cents, note, created_by, accepted_by, accepted_at)
-         VALUES ($1, 'staff', 'accepted', $2::text::jsonb, $3, $4, $5, $5, now()) RETURNING ${ORDER}`
-      : `INSERT INTO folio_orders (booking_reference, source, status, lines, total_cents, note, created_by)
-         VALUES ($1, 'guest', 'new', $2::text::jsonb, $3, $4, $5) RETURNING ${ORDER}`,
-    [input.reference, JSON.stringify(lines), total, note, staff ? input.staffName : "guest"],
-  );
-  return order;
+  return db.transaction(async (query) => {
+    const [order] = await query<FolioOrder>(
+      staff
+        ? `INSERT INTO folio_orders (booking_reference, source, status, lines, total_cents, note, created_by, accepted_by, accepted_at)
+           VALUES ($1, 'staff', 'accepted', $2::text::jsonb, $3, $4, $5, $5, now()) RETURNING ${ORDER}`
+        : `INSERT INTO folio_orders (booking_reference, source, status, lines, total_cents, note, created_by)
+           VALUES ($1, 'guest', 'new', $2::text::jsonb, $3, $4, $5) RETURNING ${ORDER}`,
+      [input.reference, JSON.stringify(lines), total, note, staff ? input.staffName : "guest"],
+    );
+    await reserveActivities(query, input.reference, activities.map((a) => ({ ...a, orderId: order.id })), input.staffName ?? "guest");
+    return order;
+  });
 }
 
 export type OrderAction = "accept" | "done" | "cancel";
