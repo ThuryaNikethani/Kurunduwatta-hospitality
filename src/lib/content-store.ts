@@ -4,12 +4,12 @@
 import { cache } from "react";
 import { getDb } from "./db";
 import { experiences, extras, gallery, homepage, menu, stays } from "@/data/placeholder";
-import { heroPositions, homeHeadingKeys, mealPlans, type HomeContent, type MealPlan, type Offer, type PackageRule } from "./types";
+import { heroPositions, homeHeadingKeys, mealPlans, type Extra, type HomeContent, type MealPlan, type Offer, type PackageRule } from "./types";
 
 export type StayPrices = { rates: Record<MealPlan, number>; tiers?: Record<MealPlan, number>[] }; // tiers: one per occupancy tier, in order
 // An extra or experience added in /admin/prices also carries the fields the website's own
 // ones have in src/data/placeholder.ts (name, unit, photo...).
-export type ExtraPrices = { price: number; description: string; name?: string; unit?: "stay" | "person-night"; freeOnFullBoard?: boolean };
+export type ExtraPrices = { price: number; description: string; name?: string; unit?: Extra["unit"]; freeOnFullBoard?: boolean };
 export type ExperiencePrices = {
   price: string;
   priceFrom: number;
@@ -256,7 +256,7 @@ const validators: Record<ContentSection, (input: unknown, images: string[]) => u
       ...added.map((key): [string, ExtraPrices] => {
         const g = given[key];
         const name = text(g.name, "the name of the new extra", 60);
-        const unit = g.unit === "person-night" ? "person-night" : g.unit === "stay" ? "stay" : null;
+        const unit = g.unit === "person-night" || g.unit === "person-meal" || g.unit === "stay" ? g.unit : null;
         if (!unit) throw new ContentError(`Please choose how "${name}" is charged.`);
         return [
           addressFor(key, name, used),
