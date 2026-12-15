@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { mealPlans, type Experience, type Extra, type MealPlan, type Stay } from "@/lib/types";
-import { calculateQuote, formatPrice, mealPlanLabels, ratesFor } from "@/lib/pricing";
+import { calculateQuote, experiencePriceLabel, extraPriceLabel, formatPrice, mealPlanLabels, ratesFor } from "@/lib/pricing";
 import { ErrorMessage, Field, inputClass } from "@/components/booking/fields";
 import { Option, Stepper } from "@/components/booking/StepExtras";
 import { addDays, formatDate } from "@/components/booking/format";
@@ -278,7 +278,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
                   onChange={() => setExperienceSlugs((s) => toggle(s, experience.slug))}
                   title={experience.title}
                   description={experience.duration}
-                  price={`${formatPrice(experience.priceFrom)} per ${experience.perUnit ?? "person"}`}
+                  price={experiencePriceLabel(experience, mealPlan)}
                 >
                   {experience.perUnit && checked && (
                     <span className="mt-3 flex items-center gap-3 text-sm" onClick={(e) => e.preventDefault()}>
@@ -305,11 +305,7 @@ export default function WalkInForm({ stays, extras, experiences, today }: { stay
                 onChange={() => setExtraIds((ids) => toggle(ids, extra.id))}
                 title={extra.name}
                 description={extra.description}
-                price={
-                  extra.freeOnFullBoard && mealPlan === "FB"
-                    ? "Free with Full Board"
-                    : `${formatPrice(extra.price)} ${extra.unit === "person-night" ? "per person / night" : "per stay"}`
-                }
+                price={extraPriceLabel(extra, mealPlan)}
               />
             ))}
           </div>
