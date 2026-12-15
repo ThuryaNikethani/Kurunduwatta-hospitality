@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { dayLabel, rangeLabel, stayDays, type ActivityTime } from "@/lib/activity-hours";
 import type { ScheduleRow } from "@/lib/activity-times";
 import ActivityTimePicker, { type DayTimes } from "@/components/booking/ActivityTimePicker";
+import { useAdminT } from "@/components/admin/AdminLanguage";
 
 type Schedule = { booked: ScheduleRow[]; waiting: ScheduleRow[] };
 type ExperienceInfo = { slug: string; title: string; capacity: number; indoor: boolean };
@@ -33,6 +34,7 @@ export default function ActivitySchedule({
   stayNames: Record<string, string>;
 }) {
   const router = useRouter();
+  const { t, messageT, locale } = useAdminT();
   const [schedule, setSchedule] = useState(initial);
   const [editing, setEditing] = useState<number | null>(null);
   const [picked, setPicked] = useState<ActivityTime | null>(null);
@@ -51,12 +53,12 @@ export default function ActivitySchedule({
       const res = await fetch("/api/admin/activities", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) return router.replace("/admin/login");
-      if (!res.ok) throw new Error(data.error ?? "Couldn't save.");
+      if (!res.ok) throw new Error(data.error ? messageT(data.error) : t("Couldn't save."));
       setEditing(null);
       setPicked(null);
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save.");
+      setError(err instanceof Error ? err.message : t("Couldn't save."));
     } finally {
       setBusy(false);
     }
@@ -65,7 +67,7 @@ export default function ActivitySchedule({
   const picker = (row: ScheduleRow) => (
     <div className="mt-3 border-t border-forest/10 pt-3">
       <ActivityTimePicker
-        label={`Day and time for ${row.title}`}
+        label={t("Day and time for {activity}", { activity: row.title })}
         days={stayDays(row.checkIn > today ? row.checkIn : today, row.checkOut)}
         minutes={row.minutes}
         value={picked}
@@ -84,10 +86,10 @@ export default function ActivitySchedule({
           onClick={() => post({ action: "set", id: row.id, ...picked })}
           className="bg-forest px-4 py-2 text-xs uppercase tracking-[0.15em] text-cream disabled:opacity-40"
         >
-          {busy ? "Saving…" : "Save time"}
+          {busy ? t("Saving…") : t("Save time")}
         </button>
         <button type="button" onClick={() => setEditing(null)} className="text-xs uppercase tracking-[0.15em] text-muted">
-          Cancel
+          {t("Cancel")}
         </button>
       </div>
     </div>
@@ -114,32 +116,32 @@ export default function ActivitySchedule({
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-3">
         <Link href={`/admin/activities?day=${shiftDay(day, -1)}`} className={button}>
-          ← Previous day
+          ← {t("Previous day")}
         </Link>
         <input
           type="date"
           value={day}
           onChange={(e) => e.target.value && router.push(`/admin/activities?day=${e.target.value}`)}
           className="border border-forest/20 bg-white px-3 py-1.5 text-sm"
-          aria-label="Day"
+          aria-label={t("Day")}
         />
         <Link href={`/admin/activities?day=${shiftDay(day, 1)}`} className={button}>
-          Next day →
+          {t("Next day")} →
         </Link>
         {day !== today && (
           <Link href="/admin/activities" className="text-xs uppercase tracking-[0.12em] text-leaf-deep underline">
-            Today
+            {t("Today")}
           </Link>
         )}
         <button type="button" onClick={reload} className="ml-auto text-xs uppercase tracking-[0.12em] text-muted underline">
-          Refresh
+          {t("Refresh")}
         </button>
       </div>
 
       <div className="border border-forest/10 bg-cream p-5">
-        <h2 className="font-display text-3xl">{dayLabel(day)}</h2>
+        <h2 className="font-display text-3xl">{dayLabel(day, locale)}</h2>
         {schedule.booked.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">No activity times booked for this day.</p>
+          <p className="mt-3 text-sm text-muted">{t("No activity times booked for this day.")}</p>
         ) : (
           <div className="mt-4 space-y-6">
             {experiences
@@ -153,7 +155,7 @@ export default function ActivitySchedule({
               .map((e) => (
                 <div key={e.slug}>
                   <h3 className="font-medium">
-                    {e.title} <span className="text-xs text-muted">({e.capacity} at a time{e.indoor ? " · indoor" : ""})</span>
+                    {e.title} <span className="text-xs text-muted">({t("{count} at a time", { count: e.capacity })}{e.indoor ? ` · ${t("indoor")}` : ""})</span>
                   </h3>
                   <ul className="mt-2 divide-y divide-forest/10 border-t border-forest/10">
                     {schedule.booked
@@ -166,22 +168,22 @@ export default function ActivitySchedule({
                               {row.units > 1 && <span> × {row.units}</span>}
                               <span className="block">{guest(row)}</span>
                               <span className="block text-xs text-muted">
-                                {sourceLabels[row.source]}
-                                {row.updatedBy ? ` · time set by ${row.updatedBy}` : ""}
+                                {t(sourceLabels[row.source])}
+                                {row.updatedBy ? ` · ${t("time set by {name}", { name: row.updatedBy })}` : ""}
                               </span>
                             </span>
                             {editing !== row.id && (
                               <span className="flex gap-2">
                                 <button type="button" className={button} onClick={() => startEdit(row.id)}>
-                                  Change
+                                  {t("Change")}
                                 </button>
                                 <button
                                   type="button"
                                   className={button}
                                   disabled={busy}
-                                  onClick={() => confirm(`Take the time off ${row.title} for ${row.guestName}? They can choose a new time.`) && post({ action: "clear", id: row.id })}
+                                  onClick={() => confirm(t("Take the time off {activity} for {name}? They can choose a new time.", { activity: row.title, name: row.guestName })) && post({ action: "clear", id: row.id })}
                                 >
-                                  Clear time
+                                  {t("Clear time")}
                                 </button>
                               </span>
                             )}
@@ -197,10 +199,10 @@ export default function ActivitySchedule({
       </div>
 
       <div className="border border-forest/10 bg-cream p-5">
-        <h2 className="font-display text-3xl">Waiting for a time</h2>
-        <p className="mt-1 text-sm text-muted">Activities booked by guests staying now or arriving later who haven&apos;t chosen a time yet.</p>
+        <h2 className="font-display text-3xl">{t("Waiting for a time")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("Activities booked by guests staying now or arriving later who haven't chosen a time yet.")}</p>
         {schedule.waiting.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">None.</p>
+          <p className="mt-3 text-sm text-muted">{t("None.")}</p>
         ) : (
           <ul className="mt-3 divide-y divide-forest/10 border-t border-forest/10">
             {schedule.waiting.map((row) => (
@@ -211,12 +213,12 @@ export default function ActivitySchedule({
                     {row.units > 1 && <span> × {row.units}</span>}
                     <span className="block">{guest(row)}</span>
                     <span className="block text-xs text-muted">
-                      {sourceLabels[row.source]} · stay {dayLabel(row.checkIn)} → {dayLabel(row.checkOut)}
+                      {t(sourceLabels[row.source])} · {t("stay {from} → {to}", { from: dayLabel(row.checkIn, locale), to: dayLabel(row.checkOut, locale) })}
                     </span>
                   </span>
                   {editing !== row.id && (
                     <button type="button" className={button} onClick={() => startEdit(row.id)}>
-                      Set time
+                      {t("Set time")}
                     </button>
                   )}
                 </div>
