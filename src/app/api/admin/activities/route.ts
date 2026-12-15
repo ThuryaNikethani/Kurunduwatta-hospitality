@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     const id = Number(url.searchParams.get("id"));
     const row = await activityStay(id);
     if (!row) return NextResponse.json({ error: "Activity not found." }, { status: 404 });
-    return NextResponse.json({ times: await availableTimes(row.slug, day, row.units, id) }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(await availableTimes(row.slug, day, row.units, id), { headers: { "Cache-Control": "no-store" } });
   }
   return NextResponse.json(await activitySchedule(day), { headers: { "Cache-Control": "no-store" } });
 }
