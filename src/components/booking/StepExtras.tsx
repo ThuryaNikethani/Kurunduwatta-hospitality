@@ -1,5 +1,5 @@
 import { mealPlans, type Experience, type Extra, type MealPlan, type Stay } from "@/lib/types";
-import { MAX_UNITS, formatPrice, mealPlanDetails, mealPlanLabels, ratesFor } from "@/lib/pricing";
+import { MAX_UNITS, experiencePriceLabel, extraPriceLabel, formatPrice, mealPlanDetails, mealPlanLabels, ratesFor } from "@/lib/pricing";
 import { capacityOf, isTimed, stayDays, type ActivityTime } from "@/lib/activity-hours";
 import { StepActions } from "./fields";
 import ActivityTimePicker from "./ActivityTimePicker";
@@ -97,11 +97,7 @@ export default function StepExtras({
             onChange={() => onToggleExtra(extra.id)}
             title={extra.name}
             description={extra.description}
-            price={
-              extra.freeOnFullBoard && mealPlan === "FB"
-                ? "Free with Full Board"
-                : `${formatPrice(extra.price)} ${extra.unit === "person-night" ? "per person / night" : "per stay"}`
-            }
+            price={extraPriceLabel(extra, mealPlan)}
           />
         ))}
       </div>
@@ -124,7 +120,7 @@ export default function StepExtras({
               onChange={() => onToggleExperience(experience.slug)}
               title={experience.title}
               description={`${experience.duration} · ${experience.summary}`}
-              price={`From ${formatPrice(experience.priceFrom)} per ${experience.perUnit ?? "person"}`}
+              price={experiencePriceLabel(experience, mealPlan)}
             >
               {experience.perUnit && checked && (
                 <span className="mt-3 flex items-center gap-3 text-sm" onClick={(e) => e.preventDefault()}>
