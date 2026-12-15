@@ -57,12 +57,28 @@ export async function posCatalog(): Promise<PosItem[]> {
   }
   for (const e of experiences) {
     if (e.priceFrom > 0) {
-      items.push({ id: `exp:${e.slug}`, name: e.title, category: "Activities", priceCents: Math.round(e.priceFrom * 100), unit: e.perUnit ?? "person", image: e.image?.src });
+      items.push({
+        id: `exp:${e.slug}`,
+        name: e.title,
+        category: "Activities",
+        priceCents: Math.round(e.priceFrom * 100),
+        unit: e.perUnit ?? "person",
+        image: e.image?.src,
+        ...(e.freeOnFullBoard ? { freeOnFullBoard: true } : {}),
+      });
     }
   }
   for (const x of extras) {
     if (x.price > 0) {
-      items.push({ id: `extra:${x.id}`, name: x.name, category: "Extras & facilities", priceCents: Math.round(x.price * 100), unit: x.unit === "person-night" ? "person / day" : null });
+      items.push({
+        id: `extra:${x.id}`,
+        name: x.name,
+        // e.g. the cooking service for the guest's own groceries, ordered per meal
+        category: x.unit === "person-meal" ? "Cooking service" : "Extras & facilities",
+        priceCents: Math.round(x.price * 100),
+        unit: x.unit === "person-night" ? "person / day" : x.unit === "person-meal" ? "person / meal" : null,
+        ...(x.freeOnFullBoard ? { freeOnFullBoard: true } : {}),
+      });
     }
   }
   return items;
