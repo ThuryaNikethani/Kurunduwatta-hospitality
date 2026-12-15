@@ -8,12 +8,15 @@ import {
   TOTAL_ROOMS,
   dailyReport,
   monthLabel,
+  monthShort,
   revenueReport,
 } from "@/lib/reports";
 import { boardOrders } from "@/lib/folio";
 import { countPendingReviews } from "@/lib/review-store";
 import { recentActivity } from "@/lib/staff";
-import { formatDate } from "@/components/booking/format";
+import { formatDate, weekdayLabel } from "@/components/booking/format";
+import { getAdminI18n, getAdminT } from "@/lib/i18n/admin-server";
+import type { T } from "@/lib/i18n/translate";
 import Container from "@/components/ui/Container";
 import {
   ColumnChart,
@@ -22,12 +25,11 @@ import {
   usd,
 } from "@/components/admin/reports/charts";
 
-export const metadata: Metadata = {
-  title: "Dashboard",
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminT())("Dashboard"), robots: { index: false } };
+}
 
-const hello = () => {
+const hello = (t: T) => {
   const hour = Number(
     new Date().toLocaleString("en-GB", {
       timeZone: "Asia/Colombo",
@@ -36,13 +38,13 @@ const hello = () => {
     }),
   );
   return hour < 12
-    ? "Good morning"
+    ? t("Good morning")
     : hour < 17
-      ? "Good afternoon"
-      : "Good evening";
+      ? t("Good afternoon")
+      : t("Good evening");
 };
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", {
+const when = (iso: string, locale: string) =>
+  new Date(iso).toLocaleString(locale, {
     timeZone: "Asia/Colombo",
     day: "numeric",
     month: "short",
@@ -75,6 +77,7 @@ function Tile({
   sub,
   icon,
   alert,
+  t,
 }: {
   href: string;
   label: string;
@@ -82,6 +85,7 @@ function Tile({
   sub: string;
   icon: string;
   alert?: boolean;
+  t: T;
 }) {
   return (
     <Link
@@ -96,7 +100,7 @@ function Tile({
         </span>
         {alert && (
           <span className="rounded-full bg-amber/25 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-deep">
-            Needs action
+            {t("Needs action")}
           </span>
         )}
       </div>
@@ -112,11 +116,13 @@ function Panel({
   href,
   linkLabel,
   children,
+  t,
 }: {
   title: string;
   href?: string;
   linkLabel?: string;
   children: React.ReactNode;
+  t: T;
 }) {
   return (
     <div className="border border-forest/10 bg-cream p-6">
@@ -127,7 +133,7 @@ function Panel({
             href={href}
             className="text-xs font-medium text-leaf-deep hover:underline"
           >
-            {linkLabel ?? "Open"} →
+            {linkLabel ?? t("Open")} →
           </Link>
         )}
       </div>
@@ -140,6 +146,9 @@ function Panel({
 export default async function DashboardPage() {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
+  const { t, messageT, locale } = await getAdminI18n();
+  const nights = (n: number) => (n === 1 ? t("1 night") : t("{count} nights", { count: n }));
+  const guests = (n: number) => (n === 1 ? t("1 guest") : t("{count} guests", { count: n }));
 
   const today = sriLankaToday();
   const month = today.slice(0, 7);
@@ -161,27 +170,27 @@ export default async function DashboardPage() {
   const quick = [
     {
       href: "/admin/walk-in",
-      label: "Walk-in guest",
+      label: t("Walk-in guest"),
       icon: "M12 5v14M5 12h14",
     },
     {
       href: "/admin/new",
-      label: "Add booking / block",
+      label: t("Add booking / block"),
       icon: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
     },
     {
       href: "/admin/pos/guests",
-      label: "Find a guest",
+      label: t("Find a guest"),
       icon: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35",
     },
     {
       href: "/admin/calendar",
-      label: "Occupancy calendar",
+      label: t("Occupancy calendar"),
       icon: "M3 3h18v18H3zM3 9h18M9 21V9",
     },
     {
       href: "/admin/reports/today",
-      label: "Today's report",
+      label: t("Today's report"),
       icon: "M3 3v18h18M7 16v-4M12 16V8M17 16v-7",
     },
   ];
@@ -191,15 +200,14 @@ export default async function DashboardPage() {
       <Container>
         {/* Welcome */}
         <div className="leaf-pattern theme-dark relative overflow-hidden rounded-3xl p-8 text-cream md:p-10">
-          <p className="eyebrow">{formatDate(today)}</p>
+          <p className="eyebrow">{formatDate(today, locale)}</p>
           <h1 className="mt-3 font-display text-4xl md:text-5xl">
-            {hello()}
+            {hello(t)}
             {firstName}
           </h1>
           <p className="mt-2 max-w-xl text-cream/75">
-            {day.roomsTonight} of {TOTAL_ROOMS} rooms in use tonight ·{" "}
-            {day.arrivals.length} arriving · {day.departures.length} leaving
-            today
+            {t("{used} of {total} rooms in use tonight", { used: day.roomsTonight, total: TOTAL_ROOMS })} ·{" "}
+            {t("{count} arriving", { count: day.arrivals.length })} · {t("{count} leaving today", { count: day.departures.length })}
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             {quick.map((q) => (
@@ -219,50 +227,56 @@ export default async function DashboardPage() {
         <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
           <Tile
             href="/admin/pos/guests"
-            label="Staying tonight"
+            label={t("Staying tonight")}
             value={day.staying.length}
-            sub={`${day.guestsTonight} guests`}
+            sub={guests(day.guestsTonight)}
+            t={t}
             icon="M3 21V8l9-5 9 5v13M9 21v-6h6v6"
           />
           <Tile
             href="/admin/reports/today"
-            label="Arriving today"
+            label={t("Arriving today")}
             value={day.arrivals.length}
-            sub="Check-ins"
+            sub={t("Check-ins")}
+            t={t}
             icon="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"
           />
           <Tile
             href="/admin/reports/today"
-            label="Leaving today"
+            label={t("Leaving today")}
             value={day.departures.length}
             sub={
               day.dueAtDeparture
-                ? `${usd(day.dueAtDeparture)} to collect`
-                : "Nothing to collect"
+                ? t("{amount} to collect", { amount: usd(day.dueAtDeparture) })
+                : t("Nothing to collect")
             }
+            t={t}
             icon="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"
           />
           <Tile
             href="/admin/bookings"
-            label="New booking requests"
+            label={t("New booking requests")}
             value={newRequests}
-            sub="Waiting for confirmation"
+            sub={t("Waiting for confirmation")}
+            t={t}
             icon="M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
             alert={newRequests > 0}
           />
           <Tile
             href="/admin/pos"
-            label="Guest orders waiting"
+            label={t("Guest orders waiting")}
             value={ordersWaiting}
-            sub="To accept"
+            sub={t("To accept")}
+            t={t}
             icon="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"
             alert={ordersWaiting > 0}
           />
           <Tile
             href="/admin/reviews"
-            label="Reviews waiting"
+            label={t("Reviews waiting")}
             value={reviewsWaiting}
-            sub="To approve"
+            sub={t("To approve")}
+            t={t}
             icon="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"
             alert={reviewsWaiting > 0}
           />
@@ -272,14 +286,15 @@ export default async function DashboardPage() {
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <Panel
-              title={`Revenue · ${monthLabel(month)}`}
+              title={t("Revenue · {month}", { month: monthLabel(month, false, locale) })}
               href="/admin/reports/revenue"
-              linkLabel="Full report"
+              linkLabel={t("Full report")}
+              t={t}
             >
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <p className="text-xs uppercase tracking-[0.15em] text-muted">
-                    Revenue
+                    {t("Revenue")}
                   </p>
                   <p className="mt-1 text-2xl font-semibold tabular-nums">
                     {usd(rev.revenue)}
@@ -287,56 +302,60 @@ export default async function DashboardPage() {
                 </div>
                 <div>
                   <p className="text-xs uppercase tracking-[0.15em] text-muted">
-                    Paid
+                    {t("Paid")}
                   </p>
                   <p className="mt-1 text-2xl font-semibold tabular-nums">{usd(rev.paid)}</p>
                 </div>
                 <div>
                   <p className="text-xs uppercase tracking-[0.15em] text-muted">
-                    Still to pay
+                    {t("Still to pay")}
                   </p>
                   <p className="mt-1 text-2xl font-semibold tabular-nums">{usd(rev.due)}</p>
                 </div>
               </div>
               <div className="mt-6">
                 <ColumnChart
-                  title="Revenue, last 12 months (USD)"
-                  data={rev.trend.map((t) => ({
-                    label: monthLabel(t.month, true).split(" ")[0],
-                    value: Math.round(t.revenue / 100),
-                    tip: `${monthLabel(t.month)}: ${usd(t.revenue)}`,
+                  title={t("Revenue, last 12 months (USD)")}
+                  data={rev.trend.map((m) => ({
+                    label: monthShort(m.month, locale),
+                    value: Math.round(m.revenue / 100),
+                    tip: `${monthLabel(m.month, false, locale)}: ${usd(m.revenue)}`,
                   }))}
                   highlight={11}
                 />
               </div>
             </Panel>
           </div>
-          <Panel title="Rooms" href="/admin/calendar" linkLabel="Calendar">
+          <Panel title={t("Rooms")} href="/admin/calendar" linkLabel={t("Calendar")} t={t}>
             <div className="space-y-5">
               <Meter
-                label="Occupancy this month"
+                label={t("Occupancy this month")}
                 value={rev.occupancy}
                 max={1}
                 display={pct(rev.occupancy)}
               />
               <Meter
-                label="Rooms in use tonight"
+                label={t("Rooms in use tonight")}
                 value={day.roomsTonight}
                 max={TOTAL_ROOMS}
                 display={`${day.roomsTonight} / ${TOTAL_ROOMS}`}
               />
             </div>
             <p className="mt-6 mb-2 text-xs uppercase tracking-[0.15em] text-muted">
-              Next 7 nights
+              {t("Next 7 nights")}
             </p>
-            <div className="flex h-36 items-end gap-2" role="img" aria-label="Rooms in use, next 7 nights">
+            <div className="flex h-36 items-end gap-2" role="img" aria-label={t("Rooms in use, next 7 nights")}>
               {day.nextWeek.map((n) => (
-                <div key={n.night} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${formatDate(n.night)}: ${n.used} of ${TOTAL_ROOMS} rooms`}>
+                <div
+                  key={n.night}
+                  className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                  title={`${formatDate(n.night, locale)}: ${t("{used} of {total} rooms", { used: n.used, total: TOTAL_ROOMS })}`}
+                >
                   <span className="text-xs font-semibold tabular-nums">{n.used}</span>
                   <div className="flex min-h-0 w-full flex-1 flex-col justify-end rounded-t-md bg-[#d3ead9]">
                     <div className="w-full rounded-t-md bg-[#1f8a4c]" style={{ height: `${(n.used / TOTAL_ROOMS) * 100}%` }} />
                   </div>
-                  <span className="text-[11px] text-muted">{formatDate(n.night).split(",")[0]}</span>
+                  <span className="text-[11px] text-muted">{weekdayLabel(n.night, locale)}</span>
                 </div>
               ))}
             </div>
@@ -346,12 +365,13 @@ export default async function DashboardPage() {
         {/* Today's guests and recent work */}
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
           <Panel
-            title="Arriving today"
+            title={t("Arriving today")}
             href="/admin/reports/today"
-            linkLabel="Today's report"
+            linkLabel={t("Today's report")}
+            t={t}
           >
             {day.arrivals.length === 0 ? (
-              <p className="text-sm text-muted">No arrivals today.</p>
+              <p className="text-sm text-muted">{t("No arrivals today.")}</p>
             ) : (
               <ul className="divide-y divide-forest/10">
                 {day.arrivals.map((a) => (
@@ -363,9 +383,8 @@ export default async function DashboardPage() {
                       {a.booking.guestName}
                     </Link>
                     <p className="text-xs text-muted">
-                      {a.stayName} · {a.nights} night{a.nights === 1 ? "" : "s"}{" "}
-                      · {a.guests} guest{a.guests === 1 ? "" : "s"}
-                      {a.due > 0 ? ` · ${usd(a.due)} to pay` : ""}
+                      {a.stayName} · {nights(a.nights)} · {guests(a.guests)}
+                      {a.due > 0 ? ` · ${t("{amount} to pay", { amount: usd(a.due) })}` : ""}
                     </p>
                   </li>
                 ))}
@@ -373,12 +392,13 @@ export default async function DashboardPage() {
             )}
           </Panel>
           <Panel
-            title="Leaving today"
+            title={t("Leaving today")}
             href="/admin/pos/guests"
-            linkLabel="Guests staying"
+            linkLabel={t("Guests staying")}
+            t={t}
           >
             {day.departures.length === 0 ? (
-              <p className="text-sm text-muted">No departures today.</p>
+              <p className="text-sm text-muted">{t("No departures today.")}</p>
             ) : (
               <ul className="divide-y divide-forest/10">
                 {day.departures.map((d) => (
@@ -391,7 +411,7 @@ export default async function DashboardPage() {
                     </Link>
                     <p className="text-xs text-muted">
                       {d.stayName}
-                      {d.due > 0 ? ` · ${usd(d.due)} to collect` : " · Paid"}
+                      {d.due > 0 ? ` · ${t("{amount} to collect", { amount: usd(d.due) })}` : ` · ${t("Paid")}`}
                     </p>
                   </li>
                 ))}
@@ -400,12 +420,13 @@ export default async function DashboardPage() {
           </Panel>
           {activity === null ? (
             <Panel
-              title="Staying tonight"
+              title={t("Staying tonight")}
               href="/admin/pos/guests"
-              linkLabel="Guests staying"
+              linkLabel={t("Guests staying")}
+              t={t}
             >
               {day.staying.length === 0 ? (
-                <p className="text-sm text-muted">No one staying tonight.</p>
+                <p className="text-sm text-muted">{t("No one staying tonight.")}</p>
               ) : (
                 <ul className="divide-y divide-forest/10">
                   {day.staying.map((s) => (
@@ -417,7 +438,7 @@ export default async function DashboardPage() {
                         {s.booking.guestName}
                       </Link>
                       <p className="text-xs text-muted">
-                        {s.stayName} · leaves {formatDate(s.booking.checkOut)}
+                        {s.stayName} · {t("leaves {date}", { date: formatDate(s.booking.checkOut, locale) })}
                       </p>
                     </li>
                   ))}
@@ -426,12 +447,13 @@ export default async function DashboardPage() {
             </Panel>
           ) : (
             <Panel
-              title="Recent activity"
+              title={t("Recent activity")}
               href="/admin/staff"
-              linkLabel="All activity"
+              linkLabel={t("All activity")}
+              t={t}
             >
               {activity.length === 0 ? (
-                <p className="text-sm text-muted">Nothing yet.</p>
+                <p className="text-sm text-muted">{t("Nothing yet.")}</p>
               ) : (
                 <ul className="space-y-3">
                   {activity.map((a) => (
@@ -441,12 +463,12 @@ export default async function DashboardPage() {
                         aria-hidden
                       />
                       <span>
-                        <span className="font-medium">{a.action}</span>
+                        <span className="font-medium">{messageT(a.action)}</span>
                         {a.target ? (
                           <span className="text-muted"> · {a.target}</span>
                         ) : null}
                         <span className="block text-xs text-muted">
-                          {a.staffName} · {when(a.createdAt)}
+                          {messageT(a.staffName)} · {when(a.createdAt, locale)}
                         </span>
                       </span>
                     </li>
