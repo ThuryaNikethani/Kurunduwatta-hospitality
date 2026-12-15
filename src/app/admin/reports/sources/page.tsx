@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getAdminI18n, getAdminT } from "@/lib/i18n/admin-server";
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin-auth";
 import { sriLankaToday } from "@/lib/booking";
@@ -8,7 +9,9 @@ import ReportFrame, { CurrencyFields, PeriodForm, Section, Table, currencyQuery,
 import { currencyFromParams, moneyFormatter } from "@/lib/currency";
 import { BarList, Donut, Stat, pct, seriesColors } from "@/components/admin/reports/charts";
 
-export const metadata: Metadata = { title: "Booking sources report", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminT())("Booking sources report"), robots: { index: false } };
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -45,30 +48,32 @@ export default async function SourcesReportPage({ searchParams }: Props) {
   const usd = moneyFormatter(currency); // USD, or LKR at the chosen rate
   const used = r.groups.filter((g) => g.bookings > 0);
   const shown = used.length ? used : r.groups.slice(0, 4);
+  const { t, locale } = await getAdminI18n();
+  const label = (g: { label: string }) => t(g.label);
 
   return (
     <ReportFrame
-      title="Booking sources report"
-      period={`Check-in ${formatDate(p.from)} – ${formatDate(p.to)}`}
+      title={t("Booking sources report")}
+      period={t("Check-in {from} – {to}", { from: formatDate(p.from, locale), to: formatDate(p.to, locale) })}
       printedBy={admin.name}
       csvHref={`/api/admin/reports/csv?report=sources&from=${p.from}&to=${p.to}${currencyQuery(currency)}`}
       currency={currency}
       controls={
         <PeriodForm>
           <label className="text-xs uppercase tracking-[0.15em] text-muted">
-            Period
+            {t("Period")}
             <select name="range" defaultValue={p.preset} className={fieldClass}>
               {presets.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
+                <option key={o.value} value={o.value}>{t(o.label)}</option>
               ))}
             </select>
           </label>
           <label className="text-xs uppercase tracking-[0.15em] text-muted">
-            From (custom)
+            {t("From (custom)")}
             <input type="date" name="from" defaultValue={p.from} className={fieldClass} />
           </label>
           <label className="text-xs uppercase tracking-[0.15em] text-muted">
-            To (custom)
+            {t("To (custom)")}
             <input type="date" name="to" defaultValue={p.to} className={fieldClass} />
           </label>
           <CurrencyFields choice={currency} />
@@ -76,58 +81,62 @@ export default async function SourcesReportPage({ searchParams }: Props) {
       }
     >
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 print:grid-cols-4">
-        <Stat label="Bookings" value={String(r.totalBookings)} />
-        <Stat label="Booking value" value={usd(r.totalRevenue)} sub="total of these bookings" />
-        <Stat label="Walk-in guests" value={String(r.walkIns)} sub={r.totalBookings ? `${pct(r.walkIns / r.totalBookings)} of bookings` : undefined} />
-        <Stat label="Average booking" value={usd(r.totalBookings ? r.totalRevenue / r.totalBookings : 0)} />
+        <Stat label={t("Bookings")} value={String(r.totalBookings)} />
+        <Stat label={t("Booking value")} value={usd(r.totalRevenue)} sub={t("total of these bookings")} />
+        <Stat
+          label={t("Walk-in guests")}
+          value={String(r.walkIns)}
+          sub={r.totalBookings ? t("{percent} of bookings", { percent: pct(r.walkIns / r.totalBookings) }) : undefined}
+        />
+        <Stat label={t("Average booking")} value={usd(r.totalBookings ? r.totalRevenue / r.totalBookings : 0)} />
       </div>
 
       <div className="grid gap-5 md:grid-cols-2 print:grid-cols-2">
-        <Section title="Bookings by source" note="Share of the number of bookings">
+        <Section title={t("Bookings by source")} note={t("Share of the number of bookings")}>
           <Donut
-            title="Bookings by source"
+            title={t("Bookings by source")}
             centerValue={String(r.totalBookings)}
-            centerLabel="bookings"
-            parts={shown.map((g) => ({ label: g.label, value: g.bookings, color: sourceColor(g.source), display: String(g.bookings) }))}
+            centerLabel={t("bookings")}
+            parts={shown.map((g) => ({ label: label(g), value: g.bookings, color: sourceColor(g.source), display: String(g.bookings) }))}
           />
         </Section>
-        <Section title="Booking value by source" note={`${currency.currency}, highest first`}>
+        <Section title={t("Booking value by source")} note={`${currency.currency}, ${t("highest first")}`}>
           <BarList
-            title="Booking value by source"
-            items={[...shown].sort((a, b) => b.revenue - a.revenue).map((g) => ({ label: g.label, value: g.revenue, display: usd(g.revenue), color: sourceColor(g.source) }))}
+            title={t("Booking value by source")}
+            items={[...shown].sort((a, b) => b.revenue - a.revenue).map((g) => ({ label: label(g), value: g.revenue, display: usd(g.revenue), color: sourceColor(g.source) }))}
           />
         </Section>
       </div>
 
       <div className="grid gap-5 md:grid-cols-2 print:grid-cols-2">
-        <Section title="Walk-in guests: payment" note="How the walk-in stays in this period are paid">
+        <Section title={t("Walk-in guests: payment")} note={t("How the walk-in stays in this period are paid")}>
           <Donut
-            title="Walk-in guests by payment"
+            title={t("Walk-in guests by payment")}
             centerValue={String(r.walkIns)}
-            centerLabel="walk-ins"
+            centerLabel={t("walk-ins")}
             parts={[
-              { label: "Paid in full", value: r.walkInPayment.full, color: seriesColors[0], display: String(r.walkInPayment.full) },
-              { label: "50% paid", value: r.walkInPayment.part, color: seriesColors[1], display: String(r.walkInPayment.part) },
-              { label: "Not paid yet", value: r.walkInPayment.none, color: seriesColors[2], display: String(r.walkInPayment.none) },
+              { label: t("Paid in full"), value: r.walkInPayment.full, color: seriesColors[0], display: String(r.walkInPayment.full) },
+              { label: t("50% paid"), value: r.walkInPayment.part, color: seriesColors[1], display: String(r.walkInPayment.part) },
+              { label: t("Not paid yet"), value: r.walkInPayment.none, color: seriesColors[2], display: String(r.walkInPayment.none) },
             ]}
           />
         </Section>
-        <Section title="Nights booked by source">
+        <Section title={t("Nights booked by source")}>
           <BarList
-            title="Nights booked by source"
-            items={[...shown].sort((a, b) => b.nights - a.nights).map((g) => ({ label: g.label, value: g.nights, display: `${g.nights} nights`, color: sourceColor(g.source) }))}
+            title={t("Nights booked by source")}
+            items={[...shown].sort((a, b) => b.nights - a.nights).map((g) => ({ label: label(g), value: g.nights, display: t("{count} nights", { count: g.nights }), color: sourceColor(g.source) }))}
           />
         </Section>
       </div>
 
-      <Section title="By source">
+      <Section title={t("By source")}>
         <Table
-          head={["Source", "Bookings", "Share", "Nights", "Guests", "Booking value", "Average booking"]}
+          head={[t("Source"), t("Bookings"), t("Share"), t("Nights"), t("Guests"), t("Booking value"), t("Average booking")]}
           align={["left", "right", "right", "right", "right", "right", "right"]}
           rows={r.groups.map((g) => [
             <span key="s" className="flex items-center gap-2">
               <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: sourceColor(g.source) }} />
-              {g.label}
+              {label(g)}
             </span>,
             g.bookings,
             r.totalBookings ? pct(g.bookings / r.totalBookings) : "0%",
@@ -140,11 +149,11 @@ export default async function SourcesReportPage({ searchParams }: Props) {
       </Section>
 
       {r.perMonth.length > 1 && (
-        <Section title="Bookings per month">
+        <Section title={t("Bookings per month")}>
           <Table
-            head={["Month", ...r.groups.map((g) => g.label), "Total"]}
+            head={[t("Month"), ...r.groups.map(label), t("Total")]}
             align={["left", ...r.groups.map(() => "right" as const), "right"]}
-            rows={r.perMonth.map((m) => [monthLabel(m.month), ...sourceOrder.map((s) => m.counts[s] || "-"), Object.values(m.counts).reduce((n, c) => n + c, 0)])}
+            rows={r.perMonth.map((m) => [monthLabel(m.month, false, locale), ...sourceOrder.map((s) => m.counts[s] || "-"), Object.values(m.counts).reduce((n, c) => n + c, 0)])}
           />
         </Section>
       )}
