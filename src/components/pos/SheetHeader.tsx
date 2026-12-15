@@ -1,7 +1,8 @@
 import Image from "next/image";
 
 // Top of a printed bill or kitchen ticket: the company letterhead on A4, a few lines of
-// text on an 80 mm receipt.
+// text on an 80 mm receipt. The letterhead stays in English.
+// check-translations: off
 export default function SheetHeader({ title, sub }: { title: string; sub?: string }) {
   return (
     <header className="text-center">
