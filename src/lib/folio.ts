@@ -10,7 +10,7 @@ import { getStay, getStays } from "./cms";
 import { posCatalog } from "./pos-catalog";
 import { groups, reserveActivities, timedExperiences } from "./activity-times";
 import { capacityOf } from "./activity-hours";
-import { MAX_LINES, MAX_QTY, MAX_REQUEST_LENGTH, MAX_SERVICE_RATE, billFor, needsPrice, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
+import { MAX_LINES, MAX_QTY, MAX_REQUEST_LENGTH, MAX_SERVICE_RATE, billFor, forMealPlan, needsPrice, defaultPosSettings, type Bill, type FolioOrder, type OrderLine, type PosItem, type PosSettings } from "./pos";
 
 export class FolioError extends Error {}
 
@@ -177,7 +177,7 @@ export async function placeOrder(input: { reference: string; lines: unknown; not
   if (folio?.closedAt) throw new FolioError("This guest has already checked out.");
   const note = typeof input.note === "string" ? input.note.trim() : "";
   if (note.length > 300) throw new FolioError("Please keep the note under 300 characters.");
-  const lines = priceLines(input.lines, await posCatalog(), staff);
+  const lines = priceLines(input.lines, forMealPlan(await posCatalog(), booking.mealPlan), staff);
   const total = lines.reduce((n, l) => n + l.unitCents * l.qty, 0);
 
   // Timed activities in the order (kayaking, pool table...) wait for the guest or staff to choose
