@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AdminAction } from "@/lib/reservations";
+import { useAdminT } from "./AdminLanguage";
 
 type Props = {
   reference: string;
@@ -35,6 +36,7 @@ export default function BookingActions({
   paidInFull = false,
 }: Props) {
   const router = useRouter();
+  const { t, messageT } = useAdminT();
   const [busy, setBusy] = useState<AdminAction | "link" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<{ url: string; amountCents: number; copied: boolean } | null>(null);
@@ -55,12 +57,12 @@ export default function BookingActions({
     if (res.ok) {
       const copied = await navigator.clipboard?.writeText(data.url).then(() => true, () => false);
       setLink({ url: data.url, amountCents: data.amountCents, copied: Boolean(copied) });
-    } else setError(data.error ?? "Couldn't create the link.");
+    } else setError(data.error ? messageT(data.error) : t("Couldn't create the link."));
     setBusy(null);
   }
 
   async function run(action: AdminAction) {
-    const question = isBlock && action === "cancel" ? "Remove this block? The dates will become available again." : confirmText[action];
+    const question = isBlock && action === "cancel" ? t("Remove this block? The dates will become available again.") : confirmText[action] ? t(confirmText[action]!) : undefined;
     if (question && !window.confirm(question)) return;
     setBusy(action);
     setError(null);
@@ -72,10 +74,10 @@ export default function BookingActions({
     });
     const data = await res.json();
     if (res.ok) {
-      if (data.emailError) setError(data.emailError);
-      else if (data.emailed) setNotice(`${action === "confirm" ? "Confirmation" : "Cancellation"} emailed to ${data.emailed}`);
+      if (data.emailError) setError(messageT(data.emailError));
+      else if (data.emailed) setNotice(action === "confirm" ? t("Confirmation emailed to {email}", { email: data.emailed }) : t("Cancellation emailed to {email}", { email: data.emailed }));
       router.refresh();
-    } else setError(data.error ?? "Couldn't update the booking.");
+    } else setError(data.error ? messageT(data.error) : t("Couldn't update the booking."));
     setBusy(null);
   }
 
@@ -95,19 +97,20 @@ export default function BookingActions({
           .filter((b) => b.show)
           .map((b) => (
             <button key={b.action} type="button" disabled={busy !== null} onClick={() => run(b.action)} className={`${button} ${b.className}`}>
-              {busy === b.action ? "…" : b.label}
+              {busy === b.action ? "…" : t(b.label)}
             </button>
           ))}
         {canSendLink && (
           <button type="button" disabled={busy !== null} onClick={paymentLink} className={`${button} border-forest/30 hover:border-forest`}>
-            {busy === "link" ? "…" : "Card payment link"}
+            {busy === "link" ? "…" : t("Card payment link")}
           </button>
         )}
       </div>
       {link && (
         <div className="mt-3 border border-leaf-deep/30 bg-leaf/10 p-3 text-xs">
           <p>
-            {link.copied ? "Link copied. " : ""}Valid for 48 hours · {walkIn ? "to pay" : "advance"} USD {(link.amountCents / 100).toFixed(2)}
+            {link.copied ? `${t("Link copied.")} ` : ""}
+            {t("Valid for 48 hours")} · {walkIn ? t("to pay") : t("advance")} USD {(link.amountCents / 100).toFixed(2)}
           </p>
           <input readOnly value={link.url} onFocus={(e) => e.target.select()} className="mt-2 w-full border border-forest/15 bg-cream px-2 py-1" />
           {guestPhone && (
@@ -121,7 +124,7 @@ export default function BookingActions({
               rel="noreferrer"
               className="mt-2 inline-block text-leaf-deep underline"
             >
-              Send on WhatsApp
+              {t("Send on WhatsApp")}
             </a>
           )}
         </div>
@@ -129,7 +132,7 @@ export default function BookingActions({
       {canEmail && status !== "cancelled" && (
         <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-xs text-muted">
           <input type="checkbox" checked={notifyGuest} onChange={(e) => setNotifyGuest(e.target.checked)} className="h-3.5 w-3.5 accent-[#5f7d14]" />
-          Email the guest when I confirm or cancel
+          {t("Email the guest when I confirm or cancel")}
         </label>
       )}
       {notice && <p className="mt-2 text-xs text-leaf-deep">✓ {notice}</p>}
