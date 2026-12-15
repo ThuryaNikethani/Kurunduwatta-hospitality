@@ -41,6 +41,10 @@ export type Experience = {
   includes: string[];
   image: Media;
   wideImage?: Media; // a panorama shown instead of `image` at the top of the detail page
+  // Booked for a day and time (see src/lib/activity-hours.ts). Without slotMinutes, Reception arranges it.
+  slotMinutes?: number; // how long one booking takes
+  capacity?: number; // how many at the same time (kayaks, bikes, courts...), default 1
+  indoor?: boolean; // indoor activities can be booked until late; outdoor ones until 5 pm
 };
 
 // How an offer changes the booking price.
