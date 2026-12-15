@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getAdminT } from "@/lib/i18n/admin-server";
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin-auth";
 import { activitySchedule, timedExperiences } from "@/lib/activity-times";
@@ -8,7 +9,9 @@ import { getStays } from "@/lib/cms";
 import Container from "@/components/ui/Container";
 import ActivitySchedule from "@/components/admin/ActivitySchedule";
 
-export const metadata: Metadata = { title: "Activity times", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminT())("Activity times"), robots: { index: false } };
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -18,17 +21,25 @@ export default async function ActivitiesPage({ searchParams }: Props) {
   if (!(await getAdmin())) redirect("/admin/login");
   const param = (await searchParams).day;
   const today = sriLankaToday();
+  const t = await getAdminT();
   const day = validDay(param) ? param : today;
   const [schedule, experiences, stays] = await Promise.all([activitySchedule(day), timedExperiences(), getStays()]);
 
   return (
     <section className="min-h-svh bg-mist pt-32 pb-24">
       <Container>
-        <h1 className="font-display text-5xl">Activity times</h1>
+        <h1 className="font-display text-5xl">{t("Activity times")}</h1>
         <p className="mt-2 mb-8 text-sm text-muted">
-          Times guests booked with their room or from their QR code. Outdoor activities run {activityHours.outdoor.open} to {activityHours.outdoor.close}, indoor ones
-          (pool table) {activityHours.indoor.open} to {activityHours.indoor.close}. A time shows as taken once all are booked:{" "}
-          {experiences.map((e) => `${e.title} ${capacityOf(e)}`).join(", ")} at a time.
+          {t(
+            "Times guests booked with their room or from their QR code. Outdoor activities run {outdoorOpen} to {outdoorClose}, indoor ones (pool table) {indoorOpen} to {indoorClose}. A time shows as taken once all are booked: {capacities} at a time.",
+            {
+              outdoorOpen: activityHours.outdoor.open,
+              outdoorClose: activityHours.outdoor.close,
+              indoorOpen: activityHours.indoor.open,
+              indoorClose: activityHours.indoor.close,
+              capacities: experiences.map((e) => `${e.title} ${capacityOf(e)}`).join(", "),
+            },
+          )}
         </p>
         <ActivitySchedule
           key={day}
