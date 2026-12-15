@@ -7,19 +7,21 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { site } from "@/lib/site";
 import AdminNav, { pageLabel } from "./AdminNav";
+import { AdminLanguageSwitch, useAdminT } from "./AdminLanguage";
 
 // Pages used before signing in: no admin menu on these
 const signedOutPages = ["/admin/login", "/admin/forgot-password", "/admin/reset-password"];
 
 function SidebarTop({ onClose }: { onClose?: () => void }) {
+  const { t } = useAdminT();
   return (
     <div className="mb-6 flex items-start justify-between gap-3 px-2">
       <Link href="/admin/dashboard">
         <Image src="/images/logo-light.png" alt={site.name} width={160} height={84} className="h-14 w-auto" />
-        <p className="mt-3 text-xs uppercase tracking-[0.2em] text-cream/60">Admin dashboard</p>
+        <p className="mt-3 text-xs uppercase tracking-[0.2em] text-cream/60">{t("Admin dashboard")}</p>
       </Link>
       {onClose && (
-        <button type="button" onClick={onClose} aria-label="Close menu" className="-mr-1 rounded-xl p-2 hover:bg-cream/10">
+        <button type="button" onClick={onClose} aria-label={t("Close menu")} className="-mr-1 rounded-xl p-2 hover:bg-cream/10">
           <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
           </svg>
@@ -33,6 +35,7 @@ function SidebarTop({ onClose }: { onClose?: () => void }) {
 // menu stays open down the left; on phones and tablets the three-line button slides it in.
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { t } = useAdminT();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
 
@@ -45,7 +48,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   if (signedOutPages.some((p) => pathname.startsWith(p))) return <>{children}</>;
 
-  const title = pageLabel(pathname);
+  const label = pageLabel(pathname);
+  const title = label ? t(label) : null;
   return (
     <div className="admin-ui min-h-svh bg-mist lg:flex">
       {/* Computers: always open */}
@@ -64,7 +68,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <button
               type="button"
               onClick={() => setOpen(true)}
-              aria-label="Open menu"
+              aria-label={t("Open menu")}
               aria-expanded={open}
               aria-controls="admin-sidebar"
               className="-ml-2 rounded-xl p-2 text-forest hover:bg-forest/5 lg:hidden"
@@ -77,9 +81,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               <Image src="/images/logo.png" alt={site.name} width={160} height={84} priority className="h-10 w-auto md:h-11" />
             </Link>
             <div className="min-w-0 border-l border-forest/15 pl-3 lg:border-l-0 lg:pl-0">
-              <p className="truncate text-[11px] uppercase tracking-[0.2em] text-muted">Admin dashboard</p>
+              <p className="truncate text-[11px] uppercase tracking-[0.2em] text-muted">{t("Admin dashboard")}</p>
               {title && <p className="truncate font-display text-lg leading-tight text-forest">{title}</p>}
             </div>
+            <AdminLanguageSwitch className="ml-auto shrink-0" />
           </div>
         </div>
 
