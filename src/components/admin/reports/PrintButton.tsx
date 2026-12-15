@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useAdminT } from "@/components/admin/AdminLanguage";
 
 // A4 with the 8 mm margins in globals.css, in CSS pixels (96 per inch)
 const MM = 96 / 25.4;
@@ -32,6 +33,7 @@ function fitToPage() {
 // Prints the report (only the report sheet, with the letterhead - see .print-area in globals.css),
 // shrunk to fit one A4 sheet where it can. Also works for Ctrl+P.
 export default function PrintButton() {
+  const { t } = useAdminT();
   useEffect(() => {
     window.addEventListener("beforeprint", fitToPage);
     return () => {
@@ -46,7 +48,7 @@ export default function PrintButton() {
       onClick={() => window.print()}
       className="border border-forest bg-forest px-5 py-2.5 text-xs uppercase tracking-[0.2em] text-cream hover:bg-moss"
     >
-      Print
+      {t("Print")}
     </button>
   );
 }
