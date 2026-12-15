@@ -3,6 +3,7 @@
 import { MAX_NIGHTS, countNights, type Quote } from "./pricing";
 import type { PaymentOffer } from "./payments/types";
 import type { MealPlan } from "./types";
+import type { ActivityTime } from "./activity-hours";
 
 export type SearchInput = {
   checkIn: string;
@@ -28,6 +29,7 @@ export type BookingRequest = SearchInput & {
   extraIds: string[];
   experienceSlugs: string[];
   experienceUnits?: Record<string, number>; // kayaks / boat rides / bikes per activity
+  experienceTimes?: Record<string, ActivityTime>; // day and time for timed activities (none = choose later)
   offer: string | null;
   guest: GuestDetails;
   turnstileToken?: string; // spam check (when Cloudflare Turnstile is set up)
