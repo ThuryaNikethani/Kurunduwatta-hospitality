@@ -65,8 +65,8 @@ export function stayDays(checkIn: string, checkOut: string): string[] {
 }
 
 // "Mon 15 Dec"
-export const dayLabel = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+export const dayLabel = (day: string, locale = "en-GB") =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 
 // The time now in Sri Lanka, "HH:MM"
 export const sriLankaTime = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit", hour12: false });
