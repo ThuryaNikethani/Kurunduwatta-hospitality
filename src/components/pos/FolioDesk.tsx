@@ -9,6 +9,8 @@ import { formatDate } from "@/components/booking/format";
 import SheetHeader from "./SheetHeader";
 import PrintButtons from "./PrintButtons";
 import QrShare from "./QrShare";
+import { useAdminT } from "@/components/admin/AdminLanguage";
+import type { T } from "@/lib/i18n/translate";
 
 type BookingInfo = {
   reference: string;
@@ -27,17 +29,17 @@ type CartLine = { key: string; itemId: string | null; name: string; priceCents: 
 
 const button = "border px-4 py-2.5 text-xs uppercase tracking-[0.15em] transition-colors disabled:opacity-40";
 const field = "mt-1 w-full border border-forest/20 bg-white px-3 py-2 text-sm";
-const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
+const when = (iso: string, locale = "en-GB") => new Date(iso).toLocaleString(locale, { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 const methods = [
   { value: "cash", label: "Cash" },
   { value: "card", label: "Card" },
   { value: "bank-transfer", label: "Bank transfer" },
 ];
 
-async function post(body: Record<string, unknown>) {
+async function post(body: Record<string, unknown>, t: T, messageT: T) {
   const res = await fetch("/api/admin/pos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? "Couldn't save. Please try again.");
+  if (!res.ok) throw new Error(data.error ? messageT(data.error) : t("Couldn't save. Please try again."));
   return data;
 }
 
@@ -66,6 +68,7 @@ export default function FolioDesk({
   serviceRate: number; // % on orders, 0 = none
 }) {
   const router = useRouter();
+  const { t, messageT, locale } = useAdminT();
   const closed = Boolean(folio?.closedAt);
   const [sheet, setSheet] = useState<"bill" | "qr">("bill");
   const [busy, setBusy] = useState(false);
@@ -118,7 +121,7 @@ export default function FolioDesk({
   function addCustom() {
     const price = Number(customPrice);
     if (!customName.trim() || !(price > 0)) {
-      setError("Enter a name and a price in USD for your own item.");
+      setError(t("Enter a name and a price in USD for your own item."));
       return;
     }
     setError(null);
@@ -132,17 +135,17 @@ export default function FolioDesk({
     setError(null);
     setNotice(null);
     try {
-      const data = await post(body);
+      const data = await post(body, t, messageT);
       setNotice(done(data));
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save.");
+      setError(err instanceof Error ? err.message : t("Couldn't save."));
     }
     setBusy(false);
   }
 
   const emailed = (data: Record<string, unknown>) =>
-    data.emailed ? ` ${booking.guestName} was emailed.` : data.emailError ? ` ${data.emailError}` : "";
+    data.emailed ? ` ${t("{name} was emailed.", { name: booking.guestName })}` : data.emailError ? ` ${messageT(String(data.emailError))}` : "";
 
   async function addToBill() {
     await run(
@@ -153,7 +156,7 @@ export default function FolioDesk({
         note,
         emailGuest,
       },
-      (data) => `✓ Added to the bill.${emailed(data)}`,
+      (data) => `✓ ${t("Added to the bill.")}${emailed(data)}`,
     );
     setCart([]);
     setNote("");
@@ -162,7 +165,8 @@ export default function FolioDesk({
   function orderAction(o: FolioOrder, action: "accept" | "done" | "cancel") {
     let reason = "";
     if (action === "cancel") {
-      const typed = window.prompt(`Cancel order #${o.id}? The guest is told why (optional):`, "Not available right now");
+      // The reason is sent to the guest, so the suggested reason stays in English
+      const typed = window.prompt(t("Cancel order #{id}? The guest is told why (optional, in English):", { id: o.id }), "Not available right now");
       if (typed === null) return;
       reason = typed;
     }
@@ -170,29 +174,35 @@ export default function FolioDesk({
     if (action !== "cancel" && o.lines.some(needsPrice)) {
       const r = requestPrices(o.lines, prices[o.id] ?? {});
       if ("error" in r) {
-        setError(`Order #${o.id}: ${r.error}`);
+        setError(`${t("Order #{id}", { id: o.id })}: ${messageT(r.error)}`);
         return;
       }
       typed = r.prices;
     }
-    run({ action, id: o.id, reason, prices: typed }, (data) => `✓ Order #${o.id} ${action === "accept" ? "accepted" : action === "done" ? "marked served" : "cancelled"}.${emailed(data)}`);
+    run(
+      { action, id: o.id, reason, prices: typed },
+      (data) =>
+        `✓ ${t(action === "accept" ? "Order #{id} accepted." : action === "done" ? "Order #{id} marked served." : "Order #{id} cancelled.", { id: o.id })}${emailed(data)}`,
+    );
   }
 
   function checkout() {
     if (currency === "LKR" && !lkrOk) {
-      setError("Enter the LKR rate used.");
+      setError(t("Enter the LKR rate used."));
       return;
     }
     const amount = money(bill.dueCents, m);
-    if (!window.confirm(`Check out ${booking.guestName}? Take ${amount} by ${methods.find((x) => x.value === method)?.label.toLowerCase()}. The bill closes and their QR code stops working.`)) return;
+    const by = t(methods.find((x) => x.value === method)?.label ?? method);
+    if (!window.confirm(t("Check out {name}? Take {amount} by {method}. The bill closes and their QR code stops working.", { name: booking.guestName, amount, method: by }))) return;
     run(
       { action: "checkout", reference: booking.reference, method, currency, rate: currency === "LKR" ? rateNumber : null, emailGuest: emailBill },
-      (data) => `✓ Checked out. ${amount} paid.${emailed(data)}`,
+      (data) => `✓ ${t("Checked out. {amount} paid.", { amount })}${emailed(data)}`,
     );
   }
 
   const phone = booking.guestPhone.replace(/[^\d]/g, "");
 
+  // check-translations: off (the printed bill and QR card go to the guest: translated with the website's languages)
   const billSheet = (
     <div className={sheet === "bill" ? "print-area" : ""}>
       <div className="border border-forest/10 bg-white p-6 text-[#0b0b0b] print:border-0 print:p-0">
@@ -236,6 +246,7 @@ export default function FolioDesk({
     </div>
   );
 
+  // check-translations: on
   return (
     <div className="space-y-8">
       {notice && <p role="status" className="border-l-2 border-leaf-deep bg-leaf/15 px-4 py-3 text-sm print:hidden">{notice}</p>}
@@ -243,42 +254,42 @@ export default function FolioDesk({
 
       {closed && folio && (
         <p className="border border-forest/10 bg-cream p-5 text-sm print:hidden">
-          ✓ Checked out on {when(folio.closedAt!)} by {folio.closedBy}. The bill is closed and the guest&apos;s QR code no longer works.
+          ✓ {t("Checked out on {date} by {name}. The bill is closed and the guest's QR code no longer works.", { date: when(folio.closedAt!, locale), name: folio.closedBy ?? "" })}
         </p>
       )}
       {!closed && !staying && (
         <p className="border border-forest/10 bg-cream p-5 text-sm text-muted print:hidden">
-          Orders and the QR code are for guests staying now (from their check-in day until check-out, with a confirmed booking).
+          {t("Orders and the QR code are for guests staying now (from their check-in day until check-out, with a confirmed booking).")}
         </p>
       )}
 
       {/* QR code for ordering from the room */}
       {!closed && staying && (
         <section className="border border-forest/10 bg-cream p-6 print:hidden">
-          <h2 className="font-display text-3xl">Guest&apos;s QR code</h2>
+          <h2 className="font-display text-3xl">{t("Guest's QR code")}</h2>
           {!folio || !url || !qrSvg ? (
             <>
               <p className="mt-2 text-sm text-muted">
-                Give the guest a QR code at check-in. They scan it with their phone to order food, drinks, activities and more. Orders go on this bill once you accept them.
+                {t("Give the guest a QR code at check-in. They scan it with their phone to order food, drinks, activities and more. Orders go on this bill once you accept them.")}
               </p>
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => run({ action: "open", reference: booking.reference }, () => "✓ QR code ready. Show it to the guest or print it.")}
+                onClick={() => run({ action: "open", reference: booking.reference }, () => `✓ ${t("QR code ready. Show it to the guest or print it.")}`)}
                 className={`${button} mt-4 border-amber bg-amber text-forest hover:bg-amber-light`}
               >
-                Make the guest&apos;s QR code
+                {t("Make the guest's QR code")}
               </button>
             </>
           ) : (
             <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-center">
-              <div className="mx-auto w-48 shrink-0 bg-white p-2 sm:mx-0" role="img" aria-label="QR code for ordering" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+              <div className="mx-auto w-48 shrink-0 bg-white p-2 sm:mx-0" role="img" aria-label={t("QR code for ordering")} dangerouslySetInnerHTML={{ __html: qrSvg }} />
               <div className="min-w-0 text-sm">
-                <p className="text-muted">The guest scans this with their phone camera to order. It works until they check out.</p>
-                <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Guest's ordering link" className="mt-3 w-full border border-forest/15 bg-white px-2 py-1 text-xs" />
+                <p className="text-muted">{t("The guest scans this with their phone camera to order. It works until they check out.")}</p>
+                <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label={t("Guest's ordering link")} className="mt-3 w-full border border-forest/15 bg-white px-2 py-1 text-xs" />
                 <div className="mt-3 flex flex-wrap items-center gap-4 text-xs">
                   <button type="button" onClick={async () => setCopied(await navigator.clipboard?.writeText(url).then(() => true, () => false))} className="text-leaf-deep underline">
-                    {copied ? "Copied" : "Copy link"}
+                    {copied ? t("Copied") : t("Copy link")}
                   </button>
                   {phone && (
                     <a
@@ -287,11 +298,11 @@ export default function FolioDesk({
                       rel="noreferrer"
                       className="text-leaf-deep underline"
                     >
-                      Send link on WhatsApp
+                      {t("Send link on WhatsApp")}
                     </a>
                   )}
                   <QrShare qrSvg={qrSvg} url={url} guest={booking.guestName} stay={stayName} />
-                  <PrintButtons label="Print QR card" onBeforePrint={() => setSheet("qr")} />
+                  <PrintButtons label={t("Print QR card")} onBeforePrint={() => setSheet("qr")} />
                 </div>
               </div>
             </div>
@@ -299,6 +310,7 @@ export default function FolioDesk({
         </section>
       )}
 
+      {/* check-translations: off */}
       {/* The QR card, only when printing it */}
       {sheet === "qr" && url && qrSvg && (
         <div className="print-area hidden bg-white text-center text-[#0b0b0b] print:block">
@@ -309,14 +321,15 @@ export default function FolioDesk({
         </div>
       )}
 
+      {/* check-translations: on */}
       {/* Cashier */}
       {!closed && staying && (
         <section className="border border-forest/10 bg-cream p-6 print:hidden">
-          <h2 className="font-display text-3xl">Add to the bill (cashier)</h2>
-          <p className="mt-1 text-sm text-muted">For orders the guest gives at Reception, the bar or the restaurant. Added straight to the bill.</p>
+          <h2 className="font-display text-3xl">{t("Add to the bill (cashier)")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("For orders the guest gives at Reception, the bar or the restaurant. Added straight to the bill.")}</p>
           <label className="mt-4 block max-w-xl text-xs uppercase tracking-[0.15em] text-muted">
-            Find an item
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="e.g. tea, kottu, kayak" className={field} />
+            {t("Find an item")}
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("e.g. tea, kottu, kayak")} className={field} />
           </label>
           {matches.length > 0 && (
             <ul className="mt-2 max-w-xl divide-y divide-forest/10 border border-forest/10 bg-white text-sm">
@@ -326,29 +339,29 @@ export default function FolioDesk({
                     {i.name}
                     <span className="block text-xs text-muted">
                       {i.category} · {money(i.priceCents)}
-                      {i.unit ? ` per ${i.unit}` : ""}
+                      {i.unit ? ` ${t(`per ${i.unit}`)}` : ""}
                     </span>
                   </span>
                   <button type="button" onClick={() => addItem(i)} className={`${button} shrink-0 border-forest/30 hover:border-forest`}>
-                    Add
+                    {t("Add")}
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          {search.trim() && matches.length === 0 && <p className="mt-2 text-xs text-muted">Nothing found. Add it as your own item below.</p>}
+          {search.trim() && matches.length === 0 && <p className="mt-2 text-xs text-muted">{t("Nothing found. Add it as your own item below.")}</p>}
 
           <div className="mt-4 flex max-w-xl flex-wrap items-end gap-3">
             <label className="flex-1 text-xs uppercase tracking-[0.15em] text-muted">
-              Your own item (e.g. laundry)
+              {t("Your own item (e.g. laundry)")}
               <input value={customName} onChange={(e) => setCustomName(e.target.value)} maxLength={100} className={field} />
             </label>
             <label className="w-32 text-xs uppercase tracking-[0.15em] text-muted">
-              Price (USD)
+              {t("Price (USD)")}
               <input type="number" min={0} step="0.01" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} className={field} />
             </label>
             <button type="button" onClick={addCustom} className={`${button} border-forest/30 hover:border-forest`}>
-              Add
+              {t("Add")}
             </button>
           </div>
 
@@ -363,32 +376,32 @@ export default function FolioDesk({
                       max={MAX_QTY}
                       value={l.qty}
                       onChange={(e) => setCart((c) => c.map((x) => (x.key === l.key ? { ...x, qty: Math.max(1, Math.min(MAX_QTY, Math.floor(Number(e.target.value)) || 1)) } : x)))}
-                      aria-label={`How many ${l.name}`}
+                      aria-label={t("How many {item}", { item: l.name })}
                       className="w-16 border border-forest/20 px-2 py-1"
                     />
                     <span className="flex-1">
                       {l.name}
-                      {l.unit ? ` (per ${l.unit})` : ""}
+                      {l.unit ? ` (${t(`per ${l.unit}`)})` : ""}
                     </span>
                     <span className="tabular-nums">{money(l.priceCents * l.qty)}</span>
-                    <button type="button" onClick={() => setCart((c) => c.filter((x) => x.key !== l.key))} aria-label={`Remove ${l.name}`} className="text-muted">
+                    <button type="button" onClick={() => setCart((c) => c.filter((x) => x.key !== l.key))} aria-label={t("Remove {item}", { item: l.name })} className="text-muted">
                       ✕
                     </button>
                   </li>
                 ))}
               </ul>
               <label className="mt-3 block text-xs text-muted">
-                Note (optional)
+                {t("Note (optional)")}
                 <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className={field} />
               </label>
               {booking.guestEmail && (
                 <label className="mt-3 flex items-center gap-2 text-xs text-muted">
                   <input type="checkbox" checked={emailGuest} onChange={(e) => setEmailGuest(e.target.checked)} className="accent-[#5f7d14]" />
-                  Email the guest that it&apos;s on their bill
+                  {t("Email the guest that it's on their bill")}
                 </label>
               )}
               <button type="button" disabled={busy} onClick={addToBill} className={`${button} mt-4 border-forest bg-forest text-cream hover:bg-moss`}>
-                {busy ? "Saving…" : `Add to bill · ${money(cartTotal)}`}
+                {busy ? t("Saving…") : t("Add to bill · {amount}", { amount: money(cartTotal) })}
               </button>
             </div>
           )}
@@ -398,41 +411,41 @@ export default function FolioDesk({
       {/* Orders */}
       <section className="border border-forest/10 bg-cream p-6 print:hidden">
         <h2 className="font-display text-3xl">
-          Orders {waiting > 0 && <span className="ml-2 bg-amber/25 px-2 py-0.5 align-middle text-sm text-amber-deep">{waiting} waiting</span>}
+          {t("Orders")} {waiting > 0 && <span className="ml-2 bg-amber/25 px-2 py-0.5 align-middle text-sm text-amber-deep">{t("{count} waiting", { count: waiting })}</span>}
         </h2>
         {orders.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">No orders yet.</p>
+          <p className="mt-2 text-sm text-muted">{t("No orders yet.")}</p>
         ) : (
           <ul className="mt-3 divide-y divide-forest/10">
             {[...orders].reverse().map((o) => (
               <li key={o.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
                 <span className="min-w-0">
                   <span className="font-medium">
-                    #{o.id} · {when(o.createdAt)} · {o.source === "guest" ? "QR code" : `cashier (${o.createdBy})`}
+                    #{o.id} · {when(o.createdAt, locale)} · {o.source === "guest" ? t("QR code") : t("cashier ({name})", { name: o.createdBy })}
                   </span>
-                  <span className="block text-muted">{o.lines.map((l) => `${lineLabel(l)}${l.request ? " (not on the menu)" : ""}`).join(", ")}</span>
+                  <span className="block text-muted">{o.lines.map((l) => `${lineLabel(l)}${l.request ? ` ${t("(not on the menu)")}` : ""}`).join(", ")}</span>
                   {!closed && o.status === "new" && <RequestPrices lines={o.lines} values={prices[o.id] ?? {}} onChange={(v) => setPrices((p) => ({ ...p, [o.id]: v }))} />}
-                  {o.note && <span className="block text-xs">Note: {o.note}</span>}
-                  {o.status === "cancelled" && o.cancelReason && <span className="block text-xs text-muted">Reason: {o.cancelReason}</span>}
+                  {o.note && <span className="block text-xs">{t("Note:")} {o.note}</span>}
+                  {o.status === "cancelled" && o.cancelReason && <span className="block text-xs text-muted">{t("Reason:")} {o.cancelReason}</span>}
                 </span>
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="tabular-nums">{money(o.totalCents)}</span>
                   <span className={`px-2 py-0.5 text-xs ${o.status === "new" ? "bg-amber/25 text-amber-deep" : o.status === "cancelled" ? "bg-forest/5 text-muted" : "bg-leaf/25 text-leaf-deep"}`}>
-                    {o.status === "new" ? "Waiting" : statusLabels[o.status]}
+                    {o.status === "new" ? t("Waiting") : t(statusLabels[o.status])}
                   </span>
                   {!closed && o.status === "new" && (
                     <button type="button" disabled={busy} onClick={() => orderAction(o, "accept")} className={`${button} border-forest bg-forest text-cream`}>
-                      Accept
+                      {t("Accept")}
                     </button>
                   )}
                   {!closed && o.status === "accepted" && (
                     <button type="button" disabled={busy} onClick={() => orderAction(o, "done")} className={`${button} border-forest/30`}>
-                      Served
+                      {t("Served")}
                     </button>
                   )}
                   {!closed && (o.status === "new" || o.status === "accepted") && (
                     <button type="button" disabled={busy} onClick={() => orderAction(o, "cancel")} className={`${button} border-forest/20 text-muted`}>
-                      Cancel
+                      {t("Cancel")}
                     </button>
                   )}
                 </span>
@@ -445,8 +458,8 @@ export default function FolioDesk({
       {/* The bill */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-end gap-3 print:hidden">
-          <h2 className="mr-auto font-display text-3xl">Bill</h2>
-          <span className="flex gap-2 text-xs uppercase tracking-[0.15em]" role="group" aria-label="Currency">
+          <h2 className="mr-auto font-display text-3xl">{t("Bill")}</h2>
+          <span className="flex gap-2 text-xs uppercase tracking-[0.15em]" role="group" aria-label={t("Currency")}>
             {(["USD", "LKR"] as const).map((c) => (
               <button
                 key={c}
@@ -462,47 +475,56 @@ export default function FolioDesk({
           </span>
           {currency === "LKR" && (
             <label className="text-xs uppercase tracking-[0.15em] text-muted">
-              LKR for USD 1
+              {t("LKR for USD 1")}
               <input type="number" min={50} max={5000} step="0.01" disabled={closed} value={rate} onChange={(e) => setRate(e.target.value)} className={`${field} w-32`} />
             </label>
           )}
-          <PrintButtons label="Print bill" onBeforePrint={() => setSheet("bill")} />
+          <PrintButtons label={t("Print bill")} onBeforePrint={() => setSheet("bill")} />
           {closed && booking.guestEmail && (
-            <button type="button" disabled={busy} onClick={() => run({ action: "email-bill", reference: booking.reference }, () => `✓ Bill emailed to ${booking.guestEmail}.`)} className={`${button} border-forest/30`}>
-              Email bill
+            <button type="button" disabled={busy} onClick={() => run({ action: "email-bill", reference: booking.reference }, () => `✓ ${t("Bill emailed to {email}.", { email: booking.guestEmail })}`)} className={`${button} border-forest/30`}>
+              {t("Email bill")}
             </button>
           )}
         </div>
-        {currency === "LKR" && !lkrOk && <p className="text-xs text-amber-deep print:hidden">Today&apos;s rate couldn&apos;t be found. Type the rate to show the bill in LKR.</p>}
+        {currency === "LKR" && !lkrOk && <p className="text-xs text-amber-deep print:hidden">{t("Today's rate couldn't be found. Type the rate to show the bill in LKR.")}</p>}
         {billSheet}
       </section>
 
       {/* Check-out */}
       {!closed && booking.status !== "cancelled" && (
         <section className="border border-forest/10 bg-cream p-6 print:hidden">
-          <h2 className="font-display text-3xl">Check out</h2>
+          <h2 className="font-display text-3xl">{t("Check out")}</h2>
           <p className="mt-1 text-sm text-muted">
-            Take payment for the bill, then close it. To pay: <strong className="text-forest">{money(bill.dueCents, m)}</strong>
-            {m.currency === "LKR" ? ` (${money(bill.dueCents)})` : lkrRate ? ` (about ${money(bill.dueCents, { currency: "LKR", rate: lkrRate })})` : ""}.
+            {t("Take payment for the bill, then close it. To pay:")} <strong className="text-forest">{money(bill.dueCents, m)}</strong>
+            {m.currency === "LKR"
+              ? ` (${money(bill.dueCents)})`
+              : lkrRate
+                ? ` (${t("about {amount}", { amount: money(bill.dueCents, { currency: "LKR", rate: lkrRate }) })})`
+                : ""}
+            .
           </p>
-          {waiting > 0 && <p className="mt-2 text-sm text-amber-deep">Accept or cancel the {waiting} waiting order{waiting === 1 ? "" : "s"} first.</p>}
+          {waiting > 0 && (
+            <p className="mt-2 text-sm text-amber-deep">
+              {t(waiting === 1 ? "Accept or cancel the {count} waiting order first." : "Accept or cancel the {count} waiting orders first.", { count: waiting })}
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap items-end gap-4">
             <label className="text-xs uppercase tracking-[0.15em] text-muted">
-              Paid by
+              {t("Paid by")}
               <select value={method} onChange={(e) => setMethod(e.target.value)} className={field}>
                 {methods.map((x) => (
-                  <option key={x.value} value={x.value}>{x.label}</option>
+                  <option key={x.value} value={x.value}>{t(x.label)}</option>
                 ))}
               </select>
             </label>
             {booking.guestEmail && (
               <label className="flex items-center gap-2 pb-2 text-xs text-muted">
                 <input type="checkbox" checked={emailBill} onChange={(e) => setEmailBill(e.target.checked)} className="accent-[#5f7d14]" />
-                Email the bill to {booking.guestEmail}
+                {t("Email the bill to {email}", { email: booking.guestEmail })}
               </label>
             )}
             <button type="button" disabled={busy || waiting > 0} onClick={checkout} className={`${button} border-amber bg-amber text-forest hover:bg-amber-light`}>
-              Paid · check out
+              {t("Paid · check out")}
             </button>
           </div>
         </section>
