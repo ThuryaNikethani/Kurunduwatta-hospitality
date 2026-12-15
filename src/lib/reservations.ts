@@ -12,8 +12,8 @@ import { randomBytes } from "node:crypto";
 import { getExperiences, getExtras, getOffers, getStays } from "./cms";
 import { getDb, type Query } from "./db";
 import { isNightFree, nightsBetween, usageByNight, type BookedStay } from "./inventory";
-import { calculateQuote, countNights, ratesFor } from "./pricing";
-import { mealPlans, type MealPlan, type Stay } from "./types";
+import { calculateQuote, countNights, ratesFor, unitsFor } from "./pricing";
+import { mealPlans, type Experience, type MealPlan, type Stay } from "./types";
 import {
   BookingError,
   validateSearch,
@@ -23,9 +23,11 @@ import {
   type SearchInput,
 } from "./booking";
 
-export const HOLD_HOURS = 48;
+import { ACTIVE, HOLD_HOURS } from "./holds";
+import { ActivityError, groups, reserveActivities, type NewActivity } from "./activity-times";
+import { capacityOf, isTimed, type ActivityTime } from "./activity-hours";
 
-const ACTIVE = `status <> 'cancelled' AND (status = 'confirmed' OR payment_status = 'paid' OR created_at > now() - interval '${HOLD_HOURS} hours')`;
+export { HOLD_HOURS };
 
 async function activeBookings(query: Query, from: string, to: string, exceptReference = ""): Promise<BookedStay[]> {
   return query<BookedStay>(
@@ -92,7 +94,8 @@ type NewRow = {
 
 // The availability check and the insert run in one locked transaction,
 // so two bookings can never take the same room.
-async function insertIfFree(row: NewRow, conflictMessage: string) {
+// activities: the booking's timed activities, saved in the same transaction.
+async function insertIfFree(row: NewRow, conflictMessage: string, activities: NewActivity[] = [], by = "guest") {
   const db = await getDb();
   await db.transaction(async (query) => {
     await query("SELECT pg_advisory_xact_lock(4471)"); // one booking check at a time
@@ -131,6 +134,37 @@ async function insertIfFree(row: NewRow, conflictMessage: string) {
         row.adminNotes,
       ],
     );
+    try {
+      await reserveActivities(query, row.reference, activities, by, { checkIn: row.checkIn, checkOut: row.checkOut });
+    } catch (error) {
+      throw error instanceof ActivityError ? new BookingError(error.message) : error;
+    }
+  });
+}
+
+// The timed activities of a new booking (kayaking, ATV, pool table...), each with the day and
+// time chosen, if any. More kayaks / bikes than fit at once are split into groups.
+function timedActivities(
+  chosen: Experience[],
+  units: Record<string, number> | undefined,
+  times: Record<string, ActivityTime> | undefined,
+  source: NewActivity["source"],
+  strictCapacity: boolean,
+): NewActivity[] {
+  return chosen.filter(isTimed).flatMap((experience) => {
+    const count = experience.perUnit ? unitsFor(experience, units ?? {}) : 1;
+    const capacity = capacityOf(experience);
+    if (count > capacity && strictCapacity) {
+      throw new BookingError(`${experience.title}: up to ${capacity} ${experience.perUnit ?? "booking"}${capacity === 1 ? "" : "s"} at a time. Please book the rest later from your QR page.`);
+    }
+    const t = times && typeof times === "object" ? times[experience.slug] : undefined;
+    return groups(count, capacity).map((n, i) => ({
+      experience,
+      units: n,
+      day: i === 0 && t && typeof t.day === "string" ? t.day : null,
+      time: i === 0 && t && typeof t.time === "string" ? t.time : null,
+      source,
+    }));
   });
 }
 
@@ -204,6 +238,7 @@ export async function createBooking(request: BookingRequest): Promise<BookingCon
       adminNotes: "",
     },
     `Sorry, the ${stay.name} is already booked for some of your dates. Please choose other dates or another room.`,
+    timedActivities(chosenExperiences, request.experienceUnits, request.experienceTimes, "booking", true),
   );
 
   return { reference, status: "pending", quote, stayName: stay.name };
@@ -323,6 +358,8 @@ export async function createManualBooking(input: ManualBookingInput) {
       adminNotes: input.notes.trim(),
     },
     `The ${stay.name} is already booked for some of these nights. Check the occupancy calendar.`,
+    timedActivities(chosenExperiences, units, undefined, "booking", false),
+    "staff",
   );
   return { reference };
 }
