@@ -3,10 +3,13 @@ import Link from "next/link";
 import Container from "@/components/ui/Container";
 import PrintButton from "./PrintButton";
 import { currencyNote, type CurrencyChoice } from "@/lib/currency";
+import { getAdminI18n } from "@/lib/i18n/admin-server";
 
 // The page around every report: admin menu and controls on screen, and the report sheet
 // with the company letterhead (the same header as the guest check-in form) that prints.
+// Report text follows the staff member's language; the company letterhead stays in English.
 
+// check-translations: off
 export function Letterhead({ title, period, note }: { title: string; period: string; note?: string }) {
   return (
     <header>
@@ -28,6 +31,7 @@ export function Letterhead({ title, period, note }: { title: string; period: str
   );
 }
 
+// check-translations: on
 // A titled block inside the report, kept on one printed page where possible
 export function Section({ title, note, children, className = "" }: { title: string; note?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -39,8 +43,8 @@ export function Section({ title, note, children, className = "" }: { title: stri
   );
 }
 
-export function Table({ head, rows, empty = "Nothing to show.", align = [] }: { head: string[]; rows: React.ReactNode[][]; empty?: string; align?: ("left" | "right")[] }) {
-  if (!rows.length) return <p className="text-sm text-[#52514e]">{empty}</p>;
+export async function Table({ head, rows, empty, align = [] }: { head: string[]; rows: React.ReactNode[][]; empty?: string; align?: ("left" | "right")[] }) {
+  if (!rows.length) return <p className="text-sm text-[#52514e]">{empty ?? (await getAdminI18n()).t("Nothing to show.")}</p>;
   return (
     <div className="overflow-x-auto print:overflow-visible">
       <table className="w-full border-collapse text-[13px]">
@@ -70,12 +74,13 @@ export function Table({ head, rows, empty = "Nothing to show.", align = [] }: { 
 }
 
 // Space at the end of the printed report for the officer to write their name, sign and date it
-function SignOff() {
+async function SignOff() {
+  const { t } = await getAdminI18n();
   return (
     <div className="mt-8 break-inside-avoid">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52514e]">Checked by</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52514e]">{t("Checked by")}</p>
       <div className="mt-2 grid grid-cols-3 gap-6 sm:gap-10">
-        {["Officer's name", "Signature", "Date"].map((label) => (
+        {[t("Officer's name"), t("Signature"), t("Date")].map((label) => (
           <div key={label}>
             <div className="h-10 border-b border-[#52514e]" />
             <p className="mt-1 text-[11px] text-[#52514e]">{label}</p>
@@ -86,7 +91,7 @@ function SignOff() {
   );
 }
 
-export default function ReportFrame({
+export default async function ReportFrame({
   title,
   period,
   controls,
@@ -103,7 +108,8 @@ export default function ReportFrame({
   currency?: CurrencyChoice; // reports with amounts: shown in USD or LKR
   children: React.ReactNode;
 }) {
-  const printedAt = new Date().toLocaleString("en-GB", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
+  const { t, messageT, locale } = await getAdminI18n();
+  const printedAt = new Date().toLocaleString(locale, { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
   return (
     <section className="min-h-svh bg-mist pt-32 pb-24">
       <Container>
@@ -112,22 +118,23 @@ export default function ReportFrame({
 
         <div className="mb-6 flex flex-wrap items-end gap-3 print:hidden">
           <Link href="/admin/reports" className="border border-forest/20 px-4 py-2.5 text-xs uppercase tracking-[0.2em] text-muted hover:border-forest/50">
-            ← All reports
+            ← {t("All reports")}
           </Link>
           {controls}
           <span className="flex-1" />
           <a href={csvHref} className="border border-forest/30 px-5 py-2.5 text-xs uppercase tracking-[0.2em] hover:border-forest">
-            Download CSV
+            {t("Download CSV")}
           </a>
           <PrintButton />
         </div>
 
         <div className="print-area mx-auto max-w-[1000px] bg-white px-5 py-6 text-[#0b0b0b] shadow-sm sm:px-8 print:max-w-none print:p-0 print:shadow-none">
-          <Letterhead title={title} period={period} note={currency?.currency === "LKR" ? currencyNote(currency) : undefined} />
+          <Letterhead title={title} period={period} note={currency?.currency === "LKR" ? messageT(currencyNote(currency)) : undefined} />
           <div className="mt-6 space-y-5">{children}</div>
           <SignOff />
           <p className="mt-6 border-t border-[#e1e0d9] pt-3 text-[11px] text-[#898781]">
-            Printed {printedAt} by {printedBy} · Kurunduwatta Villa booking system{currency ? ` · ${currencyNote(currency)}` : ""}
+            {t("Printed {date} by {name} · Kurunduwatta Villa booking system", { date: printedAt, name: printedBy })}
+            {currency ? ` · ${messageT(currencyNote(currency))}` : ""}
           </p>
         </div>
       </Container>
@@ -136,12 +143,13 @@ export default function ReportFrame({
 }
 
 // Date / month pickers: a plain GET form, so the chosen period is in the address and can be bookmarked
-export function PeriodForm({ children }: { children: React.ReactNode }) {
+export async function PeriodForm({ children }: { children: React.ReactNode }) {
+  const { t } = await getAdminI18n();
   return (
     <form method="get" className="flex flex-wrap items-end gap-3">
       {children}
       <button type="submit" className="bg-amber px-5 py-2.5 text-xs uppercase tracking-[0.2em] text-forest hover:bg-amber-light">
-        Show
+        {t("Show")}
       </button>
     </form>
   );
@@ -150,18 +158,19 @@ export function PeriodForm({ children }: { children: React.ReactNode }) {
 export const fieldClass = "mt-1 block border border-forest/20 bg-white px-3 py-2 text-sm";
 
 // Currency for a report: US dollars, or rupees at the day's rate (staff can type another rate)
-export function CurrencyFields({ choice }: { choice: CurrencyChoice }) {
+export async function CurrencyFields({ choice }: { choice: CurrencyChoice }) {
+  const { t } = await getAdminI18n();
   return (
     <>
       <label className="text-xs uppercase tracking-[0.15em] text-muted">
-        Currency
+        {t("Currency")}
         <select name="currency" defaultValue={choice.currency === "LKR" || choice.missingRate ? "LKR" : "USD"} className={fieldClass}>
           <option value="USD">USD</option>
-          <option value="LKR">LKR (Sri Lankan rupees)</option>
+          <option value="LKR">{t("LKR (Sri Lankan rupees)")}</option>
         </select>
       </label>
       <label className="text-xs uppercase tracking-[0.15em] text-muted">
-        LKR for USD 1
+        {t("LKR for USD 1")}
         <input
           type="number"
           name="rate"
@@ -169,10 +178,10 @@ export function CurrencyFields({ choice }: { choice: CurrencyChoice }) {
           max={5000}
           step="0.01"
           defaultValue={choice.rate ? choice.rate.toFixed(2) : ""}
-          placeholder="e.g. 300.00"
+          placeholder={t("e.g. 300.00")}
           className={`${fieldClass} w-32`}
         />
-        <span className="mt-1 block normal-case tracking-normal">{choice.live ? `Today: ${choice.live.rate.toFixed(2)}` : "Today's rate unavailable - type one"}</span>
+        <span className="mt-1 block normal-case tracking-normal">{choice.live ? t("Today: {rate}", { rate: choice.live.rate.toFixed(2) }) : t("Today's rate unavailable - type one")}</span>
       </label>
     </>
   );
