@@ -247,7 +247,12 @@ const validators: Record<ContentSection, (input: unknown, images: string[]) => u
     const given = (input ?? {}) as Record<string, Record<string, unknown>>;
     const own: [string, ExtraPrices][] = extras.map((e) => [
       e.id,
-      { price: price(given[e.id]?.price, e.name), description: text(given[e.id]?.description, `the note for ${e.name}`, 300, false) },
+      {
+        price: price(given[e.id]?.price, e.name),
+        description: text(given[e.id]?.description, `the note for ${e.name}`, 300, false),
+        // staff can switch "free with Full Board" on or off; not sent = keep the website's setting
+        ...(typeof given[e.id]?.freeOnFullBoard === "boolean" ? { freeOnFullBoard: given[e.id].freeOnFullBoard as boolean } : {}),
+      },
     ]);
     const added = addedKeys(given, extras.map((e) => e.id), "extras");
     const used = new Set(extras.map((e) => e.id));
