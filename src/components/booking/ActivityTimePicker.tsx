@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { dayLabel, rangeLabel, toMinutes, type ActivityTime } from "@/lib/activity-hours";
+import { useAdminT } from "@/components/admin/AdminLanguage";
 
 // The free and the already booked start times on a day (see availableTimes on the server)
 export type DayTimes = { times: string[]; booked: string[] };
 
 // Choose a day, then one of the free start times that day. Times already booked show as
 // "Booked" and can't be chosen. loadTimes asks the server. Used in the booking form, the
-// walk-in form, on the guest's QR page and by staff.
+// walk-in form, on the guest's QR page and by staff. On staff screens it follows the staff
+// language; elsewhere (no admin language) it is English.
 export default function ActivityTimePicker({
   days,
   minutes,
@@ -24,6 +26,7 @@ export default function ActivityTimePicker({
   loadTimes: (day: string) => Promise<DayTimes>;
   label: string;
 }) {
+  const { t, locale } = useAdminT();
   const [day, setDay] = useState<string | null>(value?.day ?? null);
   const [times, setTimes] = useState<DayTimes | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,8 +37,8 @@ export default function ActivityTimePicker({
     setTimes(null);
     setError(null);
     loadTimes(day)
-      .then((t) => !stop && setTimes(t))
-      .catch(() => !stop && setError("Couldn't load the times. Please try again."));
+      .then((loaded) => !stop && setTimes(loaded))
+      .catch(() => !stop && setError(t("Couldn't load the times. Please try again.")));
     return () => {
       stop = true;
     };
@@ -49,46 +52,46 @@ export default function ActivityTimePicker({
   return (
     <div className="space-y-3" role="group" aria-label={label}>
       <div>
-        <p className="text-xs uppercase tracking-[0.15em] text-muted">Day</p>
+        <p className="text-xs uppercase tracking-[0.15em] text-muted">{t("Day")}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {days.map((d) => (
             <button key={d} type="button" className={chip(day === d)} aria-pressed={day === d} onClick={() => setDay(d)}>
-              {dayLabel(d)}
+              {dayLabel(d, locale)}
             </button>
           ))}
         </div>
       </div>
       {day && (
         <div>
-          <p className="text-xs uppercase tracking-[0.15em] text-muted">Time</p>
+          <p className="text-xs uppercase tracking-[0.15em] text-muted">{t("Time")}</p>
           {error ? (
             <p role="alert" className="mt-2 text-xs text-amber-deep">{error}</p>
           ) : times === null ? (
-            <p className="mt-2 text-xs text-muted">Loading free times…</p>
+            <p className="mt-2 text-xs text-muted">{t("Loading free times…")}</p>
           ) : times.times.length === 0 && times.booked.length === 0 ? (
-            <p className="mt-2 text-xs text-amber-deep">No times left that day. Please choose another day.</p>
+            <p className="mt-2 text-xs text-amber-deep">{t("No times left that day. Please choose another day.")}</p>
           ) : (
             <>
-              {times.times.length === 0 && <p className="mt-2 text-xs text-amber-deep">Every time is booked that day. Please choose another day.</p>}
+              {times.times.length === 0 && <p className="mt-2 text-xs text-amber-deep">{t("Every time is booked that day. Please choose another day.")}</p>}
               <div className="mt-2 flex flex-wrap gap-2">
                 {[...times.times, ...times.booked]
                   .sort((a, b) => toMinutes(a) - toMinutes(b))
-                  .map((t) => {
-                    if (times.booked.includes(t)) {
+                  .map((time) => {
+                    if (times.booked.includes(time)) {
                       return (
                         <span
-                          key={t}
+                          key={time}
                           className="cursor-not-allowed border border-forest/10 bg-forest/5 px-3 py-2 text-xs text-muted"
-                          aria-label={`${rangeLabel(t, minutes)}, booked`}
+                          aria-label={`${rangeLabel(time, minutes)}, ${t("booked")}`}
                         >
-                          {rangeLabel(t, minutes)} · Booked
+                          {rangeLabel(time, minutes)} · {t("Booked")}
                         </span>
                       );
                     }
-                    const active = value?.day === day && value.time === t;
+                    const active = value?.day === day && value.time === time;
                     return (
-                      <button key={t} type="button" className={chip(active)} aria-pressed={active} onClick={() => onChange(active ? null : { day, time: t })}>
-                        {rangeLabel(t, minutes)}
+                      <button key={time} type="button" className={chip(active)} aria-pressed={active} onClick={() => onChange(active ? null : { day, time })}>
+                        {rangeLabel(time, minutes)}
                       </button>
                     );
                   })}
