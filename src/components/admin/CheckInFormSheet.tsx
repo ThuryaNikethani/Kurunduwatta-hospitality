@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAdminT } from "@/components/admin/AdminLanguage";
 import { guestFields, welcomeItems, type CheckInForm, type CheckInMealPlan, type WelcomeKey } from "@/lib/checkin-form";
 
 // The Guest Check-In Form, laid out like the printed form used at Reception.
 // Staff mode: Reception fills it, saves and prints it ("Print" on an empty form gives a
 // blank one to fill by hand). Guest mode: a walk-in guest fills their own part on their
 // phone from a link; the booking, dates, meal plan, checklist and staff signature are locked.
+// The form itself stays in English like the printed copy; staff buttons and messages follow
+// the staff member's language (the guest page has no admin language, so it stays English).
 
 const green = "text-[#2e9a4c]";
 const darkGreen = "text-[#1d5c32]";
@@ -49,6 +52,7 @@ function Lines({ value, onChange, label }: { value: string; onChange: (value: st
 
 // Finger / mouse / pen signature. Stored as a small transparent PNG.
 function SignaturePad({ value, onChange, label, disabled = false }: { value: string; onChange: (dataUrl: string) => void; label: string; disabled?: boolean }) {
+  const { t } = useAdminT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const W = 300;
@@ -109,7 +113,7 @@ function SignaturePad({ value, onChange, label, disabled = false }: { value: str
       <div className="border-b border-[#555]" />
       {value && !disabled && (
         <button type="button" onClick={() => onChange("")} className="absolute -top-1 right-0 text-[10px] uppercase tracking-[0.12em] text-[#b0650a] hover:underline print:hidden">
-          Clear
+          {t("Clear")}
         </button>
       )}
     </div>
@@ -127,10 +131,11 @@ type Props = {
 
 export default function CheckInFormSheet({ id, initial, justSaved = false, mode = "staff", token = "", version }: Props) {
   const router = useRouter();
+  const { t, messageT } = useAdminT();
   const [form, setForm] = useState<CheckInForm>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(justSaved ? "Check-in form saved." : null);
+  const [notice, setNotice] = useState<string | null>(justSaved ? t("Check-in form saved.") : null);
   const [dirty, setDirty] = useState(false);
   const [sent, setSent] = useState(false);
   const [pay, setPay] = useState<{ url: string; amountCents: number } | null>(null);
@@ -166,13 +171,13 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
         body: JSON.stringify({ id, form, loadedAt: version }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error ? messageT(data.error) : "");
       setDirty(false);
-      setNotice("Check-in form saved.");
+      setNotice(t("Check-in form saved."));
       router.replace(`/admin/check-in/${data.id}?saved=1`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Couldn't save. Please try again.");
+      setError(err instanceof Error && err.message ? err.message : t("Couldn't save. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -180,7 +185,7 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
 
   // Staff: let the walk-in guest fill their part on their own phone (QR code)
   async function sendToGuest() {
-    if (dirty && !window.confirm("Your changes here are not saved. Continue without them?")) return;
+    if (dirty && !window.confirm(t("Your changes here are not saved. Continue without them?"))) return;
     setBusy(true);
     setError(null);
     try {
@@ -190,12 +195,12 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
         body: JSON.stringify({ action: "guest-link", bookingReference: initial.bookingReference }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error ? messageT(data.error) : "");
       setDirty(false);
       router.replace(`/admin/check-in/${data.id}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Couldn't make the link. Please try again.");
+      setError(err instanceof Error && err.message ? err.message : t("Couldn't make the link. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -225,6 +230,7 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
     }
   }
 
+  // check-translations: off (guest screens and the printed form stay in English)
   if (sent) {
     return (
       <div className="mx-auto max-w-xl border border-forest/10 bg-cream p-10 text-center">
@@ -274,11 +280,12 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
         </p>
       )}
 
+      {/* check-translations: on */}
       {/* Screen only: actions */}
       {!guest && (
       <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
         <Link href="/admin/check-in" className="border border-forest/20 px-4 py-2 text-xs uppercase tracking-[0.2em] text-muted hover:border-forest/50">
-          ← All check-in forms
+          ← {t("All check-in forms")}
         </Link>
         <button
           type="button"
@@ -286,10 +293,10 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
           disabled={busy}
           className="bg-amber px-6 py-2.5 text-xs uppercase tracking-[0.2em] text-forest hover:bg-amber-light disabled:opacity-40"
         >
-          {busy ? "Saving…" : id === null ? "Save check-in form" : "Save changes"}
+          {busy ? t("Saving…") : id === null ? t("Save check-in form") : t("Save changes")}
         </button>
         <button type="button" onClick={() => window.print()} className="border border-forest bg-forest px-6 py-2.5 text-xs uppercase tracking-[0.2em] text-cream hover:bg-moss">
-          Print
+          {t("Print")}
         </button>
         {initial.bookingReference && (
           <button
@@ -298,15 +305,16 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
             disabled={busy}
             className="border border-forest/30 px-5 py-2.5 text-xs uppercase tracking-[0.2em] hover:border-forest disabled:opacity-40"
           >
-            Guest fills it on their phone
+            {t("Guest fills it on their phone")}
           </button>
         )}
-        {dirty && <span className="text-xs text-muted">Not saved yet</span>}
+        {dirty && <span className="text-xs text-muted">{t("Not saved yet")}</span>}
         {notice && <span className="text-xs text-leaf-deep">✓ {notice}</span>}
         {error && <span role="alert" className="text-xs text-amber-deep">{error}</span>}
       </div>
       )}
 
+      {/* check-translations: off */}
       {/* The form */}
       <div className="print-area mx-auto max-w-[860px] bg-white px-5 py-6 font-sans text-[#222] shadow-sm sm:px-8 print:max-w-none print:p-0 print:shadow-none">
         <header className="flex items-start justify-between gap-3">
