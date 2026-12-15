@@ -6,10 +6,11 @@ import { lineLabel, money, needsPrice, type FolioOrder, type OrderStatus } from 
 import RequestPrices, { requestPrices, type PriceInputs } from "./RequestPrices";
 import SheetHeader from "./SheetHeader";
 import { printSheet } from "./PrintButtons";
+import { useAdminT } from "@/components/admin/AdminLanguage";
 
 export type BoardRow = FolioOrder & { guestName: string; staySlug: string; guestEmail: string; guestPhone: string };
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit" });
+const time = (iso: string, locale: string) => new Date(iso).toLocaleTimeString(locale, { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit" });
 const button = "border px-3 py-2 text-[11px] uppercase tracking-[0.15em] transition-colors disabled:opacity-40";
 
 // A short "ding" made in the browser (no sound file needed)
@@ -32,6 +33,7 @@ type Result = { id: number; text: string; whatsapp?: string; error?: boolean };
 // Staff: guest orders as they come in. New orders ring and show at the top; accepting one adds
 // it to the guest's bill and emails them. Checks for new orders every 5 seconds.
 export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[]; stayNames: Record<string, string> }) {
+  const { t, messageT, locale } = useAdminT();
   const [orders, setOrders] = useState(initial);
   const [sound, setSound] = useState(false);
   const [busy, setBusy] = useState<number | null>(null);
@@ -52,14 +54,14 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
       if (fresh.length) {
         if (audio.current) ding(audio.current);
         if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-          new Notification(`New order from ${stayNames[fresh[0].staySlug] ?? fresh[0].staySlug}`, { body: fresh[0].lines.map(lineLabel).join(", ") });
+          new Notification(t("New order from {room}", { room: stayNames[fresh[0].staySlug] ?? fresh[0].staySlug }), { body: fresh[0].lines.map(lineLabel).join(", ") });
         }
       }
       setOrders(data.orders);
     } catch {
       // try again next time
     }
-  }, [stayNames]);
+  }, [stayNames, t]);
 
   useEffect(() => {
     const timer = setInterval(refresh, 5000);
@@ -69,8 +71,8 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
   // The page title shows how many orders are waiting, so it stands out in a background tab
   const waiting = orders.filter((o) => o.status === "new").length;
   useEffect(() => {
-    document.title = waiting ? `(${waiting}) New orders | Kurunduwatta Villa` : "Guest orders | Kurunduwatta Villa";
-  }, [waiting]);
+    document.title = waiting ? `(${waiting}) ${t("New orders")} | Kurunduwatta Villa` : `${t("Guest orders")} | Kurunduwatta Villa`;
+  }, [waiting, t]);
 
   function turnOnAlerts() {
     audio.current ??= new AudioContext();
@@ -83,7 +85,8 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
   async function act(o: BoardRow, action: "accept" | "done" | "cancel") {
     let reason = "";
     if (action === "cancel") {
-      const typed = window.prompt(`Cancel order #${o.id}? The guest is told why (optional):`, "Not available right now");
+      // The reason is sent to the guest, so the suggested reason stays in English
+      const typed = window.prompt(t("Cancel order #{id}? The guest is told why (optional, in English):", { id: o.id }), "Not available right now");
       if (typed === null) return;
       reason = typed;
     }
@@ -91,7 +94,7 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
     if (action !== "cancel" && o.lines.some(needsPrice)) {
       const r = requestPrices(o.lines, prices[o.id] ?? {});
       if ("error" in r) {
-        setError(`Order #${o.id}: ${r.error}`);
+        setError(`${t("Order #{id}", { id: o.id })}: ${messageT(r.error)}`);
         return;
       }
       typed = r.prices;
@@ -101,7 +104,7 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
     try {
       const res = await fetch("/api/admin/pos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, id: o.id, reason, prices: typed }) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Couldn't save.");
+      if (!res.ok) throw new Error(data.error ? messageT(data.error) : t("Couldn't save."));
       if (action !== "done") {
         const phone = o.guestPhone.replace(/[^\d]/g, "");
         const message =
@@ -110,14 +113,18 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
             : `Hello ${o.guestName.split(" ")[0]}, sorry, we couldn't take your order #${o.id}${reason ? `: ${reason}` : ""}. It is not on your bill. - Kurunduwatta Villa`;
         setResult({
           id: o.id,
-          text: data.emailed ? `✓ Order #${o.id} ${action === "accept" ? "accepted" : "cancelled"}. ${o.guestName} was emailed.` : data.emailError ?? `Order #${o.id} ${action === "accept" ? "accepted" : "cancelled"}. The guest has no email address - tell them another way.`,
+          text: data.emailed
+            ? `✓ ${t(action === "accept" ? "Order #{id} accepted." : "Order #{id} cancelled.", { id: o.id })} ${t("{name} was emailed.", { name: o.guestName })}`
+            : data.emailError
+              ? messageT(data.emailError)
+              : `${t(action === "accept" ? "Order #{id} accepted." : "Order #{id} cancelled.", { id: o.id })} ${t("The guest has no email address - tell them another way.")}`,
           whatsapp: phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : undefined,
           error: Boolean(data.emailError),
         });
       }
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save.");
+      setError(err instanceof Error ? err.message : t("Couldn't save."));
     }
     setBusy(null);
   }
@@ -128,9 +135,9 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
   }
 
   const groups: { title: string; status: OrderStatus[]; empty: string }[] = [
-    { title: "New - waiting for you", status: ["new"], empty: "No new orders." },
-    { title: "Accepted - to serve", status: ["accepted"], empty: "Nothing to serve." },
-    { title: "Served / cancelled today", status: ["done", "cancelled"], empty: "Nothing yet today." },
+    { title: t("New - waiting for you"), status: ["new"], empty: t("No new orders.") },
+    { title: t("Accepted - to serve"), status: ["accepted"], empty: t("Nothing to serve.") },
+    { title: t("Served / cancelled today"), status: ["done", "cancelled"], empty: t("Nothing yet today.") },
   ];
 
   return (
@@ -138,12 +145,12 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
       <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
         {!sound ? (
           <button type="button" onClick={turnOnAlerts} className={`${button} border-amber bg-amber text-forest`}>
-            🔔 Turn on sound for new orders
+            🔔 {t("Turn on sound for new orders")}
           </button>
         ) : (
-          <span className="text-xs text-leaf-deep">🔔 Sound is on. Keep this page open to hear new orders.</span>
+          <span className="text-xs text-leaf-deep">🔔 {t("Sound is on. Keep this page open to hear new orders.")}</span>
         )}
-        <span className="text-xs text-muted">Checks for new orders every 5 seconds.</span>
+        <span className="text-xs text-muted">{t("Checks for new orders every 5 seconds.")}</span>
       </div>
 
       {result && (
@@ -151,10 +158,10 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
           <span>{result.text}</span>
           {result.whatsapp && (
             <a href={result.whatsapp} target="_blank" rel="noreferrer" className="text-leaf-deep underline">
-              Send a WhatsApp message too
+              {t("Send a WhatsApp message too")}
             </a>
           )}
-          <button type="button" onClick={() => setResult(null)} className="ml-auto text-xs text-muted" aria-label="Close">
+          <button type="button" onClick={() => setResult(null)} className="ml-auto text-xs text-muted" aria-label={t("Close")}>
             ✕
           </button>
         </div>
@@ -178,7 +185,7 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
                         #{o.id} · {stayNames[o.staySlug] ?? o.staySlug}
                       </span>
                       <span className="text-xs text-muted">
-                        {time(o.createdAt)} · {o.source === "guest" ? "QR code" : `cashier (${o.createdBy})`}
+                        {time(o.createdAt, locale)} · {o.source === "guest" ? t("QR code") : t("cashier ({name})", { name: o.createdBy })}
                       </span>
                     </div>
                     <Link href={`/admin/pos/${o.bookingReference}`} className="text-xs text-leaf-deep">
@@ -188,36 +195,36 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
                       {o.lines.map((l, i) => (
                         <li key={i}>
                           {lineLabel(l)}
-                          {l.request && <span className="text-xs text-amber-deep"> (not on the menu)</span>}
+                          {l.request && <span className="text-xs text-amber-deep"> {t("(not on the menu)")}</span>}
                         </li>
                       ))}
                     </ul>
                     {o.status === "new" && <RequestPrices lines={o.lines} values={prices[o.id] ?? {}} onChange={(v) => setPrices((p) => ({ ...p, [o.id]: v }))} />}
-                    {o.note && <p className="mt-2 bg-amber/15 px-2 py-1 text-xs">Note: {o.note}</p>}
+                    {o.note && <p className="mt-2 bg-amber/15 px-2 py-1 text-xs">{t("Note:")} {o.note}</p>}
                     <p className="mt-2 font-medium">{money(o.totalCents)}</p>
-                    {o.status === "cancelled" && <p className="mt-1 text-xs text-muted">Cancelled{o.cancelReason ? `: ${o.cancelReason}` : ""}</p>}
-                    {o.status === "done" && <p className="mt-1 text-xs text-muted">Served · on the bill</p>}
+                    {o.status === "cancelled" && <p className="mt-1 text-xs text-muted">{t("Cancelled")}{o.cancelReason ? `: ${o.cancelReason}` : ""}</p>}
+                    {o.status === "done" && <p className="mt-1 text-xs text-muted">{t("Served · on the bill")}</p>}
                     <div className="mt-3 flex flex-wrap gap-2">
                       {o.status === "new" && (
                         <button type="button" disabled={busy === o.id} onClick={() => act(o, "accept")} className={`${button} border-forest bg-forest text-cream hover:bg-moss`}>
-                          Accept
+                          {t("Accept")}
                         </button>
                       )}
                       {o.status === "accepted" && (
                         <button type="button" disabled={busy === o.id} onClick={() => act(o, "done")} className={`${button} border-forest bg-forest text-cream hover:bg-moss`}>
-                          Served
+                          {t("Served")}
                         </button>
                       )}
                       {(o.status === "new" || o.status === "accepted") && (
                         <>
                           <button type="button" disabled={busy === o.id} onClick={() => act(o, "cancel")} className={`${button} border-forest/20 text-muted hover:border-forest/50`}>
-                            Cancel
+                            {t("Cancel")}
                           </button>
                           <button type="button" onClick={() => printTicket(o, "receipt")} className={`${button} border-forest/20 text-muted hover:border-forest/50`}>
-                            Ticket 80 mm
+                            {t("Ticket 80 mm")}
                           </button>
                           <button type="button" onClick={() => printTicket(o, "a4")} className={`${button} border-forest/20 text-muted hover:border-forest/50`}>
-                            Ticket A4
+                            {t("Ticket A4")}
                           </button>
                         </>
                       )}
@@ -233,9 +240,9 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
       {/* The kitchen ticket, only when printing */}
       {ticket && (
         <div className="print-area hidden bg-white text-[#0b0b0b] print:block">
-          <SheetHeader title={`Kitchen ticket · order #${ticket.id}`} sub={`${stayNames[ticket.staySlug] ?? ticket.staySlug} · ${ticket.guestName}`} />
+          <SheetHeader title={t("Kitchen ticket · order #{id}", { id: ticket.id })} sub={`${stayNames[ticket.staySlug] ?? ticket.staySlug} · ${ticket.guestName}`} />
           <p className="mt-2 text-center text-[12px]">
-            {new Date(ticket.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" })}
+            {new Date(ticket.createdAt).toLocaleString(locale, { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" })}
           </p>
           <table className="mt-4 w-full border-collapse text-[14px]">
             <tbody>
@@ -247,8 +254,8 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
               ))}
             </tbody>
           </table>
-          {ticket.note && <p className="mt-3 border border-[#999] p-2 text-[13px] font-semibold">Note: {ticket.note}</p>}
-          <p className="mt-4 text-[11px]">Accepted by {ticket.acceptedBy || "-"}</p>
+          {ticket.note && <p className="mt-3 border border-[#999] p-2 text-[13px] font-semibold">{t("Note:")} {ticket.note}</p>}
+          <p className="mt-4 text-[11px]">{t("Accepted by {name}", { name: ticket.acceptedBy || "-" })}</p>
         </div>
       )}
     </div>
