@@ -1,0 +1,51 @@
+"use client";
+
+import { createContext, useContext, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { ADMIN_LANGUAGE_COOKIE, adminLanguages, adminLocale, adminMessageT, adminT, type AdminLanguage } from "@/lib/i18n/admin";
+
+type AdminI18n = {
+  language: AdminLanguage;
+  t: ReturnType<typeof adminT>;
+  messageT: ReturnType<typeof adminMessageT>;
+  locale: string;
+};
+
+const Context = createContext<AdminI18n>({ language: "en", t: adminT("en"), messageT: adminMessageT("en"), locale: "en-GB" });
+
+// Gives the admin screens the staff member's language (read from their cookie by the admin layout)
+export function AdminLanguageProvider({ language, children }: { language: AdminLanguage; children: React.ReactNode }) {
+  const value = useMemo(() => ({ language, t: adminT(language), messageT: adminMessageT(language), locale: adminLocale(language) }), [language]);
+  return <Context.Provider value={value}>{children}</Context.Provider>;
+}
+
+// In a client component: const { t } = useAdminT();
+export const useAdminT = () => useContext(Context);
+
+// English | සිංහල switch for the admin top bar and sign-in pages
+export function AdminLanguageSwitch({ className = "" }: { className?: string }) {
+  const { language, t } = useAdminT();
+  const router = useRouter();
+  const choose = (value: AdminLanguage) => {
+    document.cookie = `${ADMIN_LANGUAGE_COOKIE}=${value}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    router.refresh();
+  };
+  return (
+    <div className={`flex items-center gap-1 text-xs ${className}`} role="group" aria-label={t("Language")}>
+      {adminLanguages.map((l) => (
+        <button
+          key={l.value}
+          type="button"
+          lang={l.value}
+          onClick={() => choose(l.value)}
+          aria-pressed={language === l.value}
+          className={`rounded-lg border px-2.5 py-1.5 transition-colors ${
+            language === l.value ? "border-forest bg-forest text-cream" : "border-forest/20 text-forest hover:border-forest/50"
+          }`}
+        >
+          {l.label}
+        </button>
+      ))}
+    </div>
+  );
+}
