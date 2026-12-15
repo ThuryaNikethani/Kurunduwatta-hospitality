@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getAdminI18n, getAdminT } from "@/lib/i18n/admin-server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
@@ -10,7 +11,9 @@ import Container from "@/components/ui/Container";
 import ReviewModeration from "@/components/admin/ReviewModeration";
 import Stars from "@/components/reviews/Stars";
 
-export const metadata: Metadata = { title: "Reviews", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminT())("Reviews"), robots: { index: false } };
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -25,33 +28,34 @@ const tabs = [
 export default async function AdminReviewsPage({ searchParams }: Props) {
   if (!(await isAdmin())) redirect("/admin/login");
 
+  const { t, locale } = await getAdminI18n();
   const param = (await searchParams).tab;
-  const tab = tabs.find((t) => t.value === param)?.value ?? "pending";
+  const tab = tabs.find((x) => x.value === param)?.value ?? "pending";
   const [reviews, stays] = await Promise.all([listStoredReviews(tab), getStays()]);
   const stayName = (slug: string) => stays.find((s) => s.slug === slug)?.name ?? "";
 
   return (
     <section className="min-h-svh bg-mist pt-32 pb-24">
       <Container>
-        <h1 className="font-display text-5xl">Reviews</h1>
+        <h1 className="font-display text-5xl">{t("Reviews")}</h1>
         <p className="mt-2 mb-8 text-sm text-muted">
-          Reviews written on the website appear on the Reviews page only after you approve them. Only the guest&apos;s first name is shown.
+          {t("Reviews written on the website appear on the Reviews page only after you approve them. Only the guest's first name is shown.")}
         </p>
 
         <div className="mb-6 flex flex-wrap gap-2 text-xs uppercase tracking-[0.2em]">
-          {tabs.map((t) => (
+          {tabs.map((x) => (
             <Link
-              key={t.value}
-              href={`/admin/reviews?tab=${t.value}`}
-              className={`border px-4 py-2 ${tab === t.value ? "border-forest bg-forest text-cream" : "border-forest/20 text-muted hover:border-forest/50"}`}
+              key={x.value}
+              href={`/admin/reviews?tab=${x.value}`}
+              className={`border px-4 py-2 ${tab === x.value ? "border-forest bg-forest text-cream" : "border-forest/20 text-muted hover:border-forest/50"}`}
             >
-              {t.label}
+              {t(x.label)}
             </Link>
           ))}
         </div>
 
         {reviews.length === 0 ? (
-          <p className="border border-forest/10 bg-cream p-10 text-center text-muted">Nothing here yet.</p>
+          <p className="border border-forest/10 bg-cream p-10 text-center text-muted">{t("Nothing here yet.")}</p>
         ) : (
           <div className="space-y-4">
             {reviews.map((r) => (
@@ -62,7 +66,7 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
                     {r.title && <p className="mt-2 font-display text-2xl">{r.title}</p>}
                   </div>
                   <p className="text-xs text-muted">
-                    Received {new Date(r.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}
+                    {t("Received {date}", { date: new Date(r.createdAt).toLocaleString(locale, { timeZone: "Asia/Colombo" }) })}
                   </p>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap leading-relaxed">{r.text}</p>
@@ -79,7 +83,7 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
                     </p>
                     {(r.stayedOn || r.staySlug || r.bookingReference) && (
                       <p>
-                        {[r.stayedOn && `Stayed ${r.stayedOn}`, stayName(r.staySlug), r.bookingReference].filter(Boolean).join(" · ")}
+                        {[r.stayedOn && t("Stayed {when}", { when: r.stayedOn }), stayName(r.staySlug), r.bookingReference].filter(Boolean).join(" · ")}
                       </p>
                     )}
                   </div>
@@ -87,7 +91,7 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
                     <p className="text-muted">
                       {reviewCategories
                         .filter((key) => r.categories[key])
-                        .map((key) => `${categoryLabels[key]} ${r.categories[key]}/5`)
+                        .map((key) => `${t(categoryLabels[key])} ${r.categories[key]}/5`)
                         .join(" · ")}
                     </p>
                   )}
