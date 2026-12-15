@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { mealPlans, type MealPlan, type Offer } from "@/lib/types";
+import { mealPlans, type Extra, type MealPlan, type Offer } from "@/lib/types";
 import { mealPlanLabels } from "@/lib/pricing";
 import type { ContentSection } from "@/lib/content-store";
+
+const unitLabels: Record<Extra["unit"], string> = { stay: "per booking", "person-night": "per person / night", "person-meal": "per person / meal" };
 import { PhotoPicker, Section, button, field, useSection, type Changes } from "./ContentSection";
 
 type Rates = Record<MealPlan, number>;
 type StayRow = { slug: string; name: string; rates: Rates; tiers?: { label: string; rates: Rates }[] };
-type ExtraRow = { id: string; name: string; unit: "stay" | "person-night"; price: number; description: string; freeOnFullBoard: boolean; added: boolean };
+type ExtraRow = { id: string; name: string; unit: Extra["unit"]; price: number; description: string; freeOnFullBoard: boolean; added: boolean };
 type ExperienceRow = {
   slug: string;
   title: string;
@@ -319,7 +321,7 @@ function OfferEditor({ offers, change, images }: { offers: Offer[]; change?: Cha
 
 // Each row keeps a key: the extra's id, or "new:<n>" for one added on this page (the server
 // gives it an id from its name). Only extras staff added can be removed.
-type ExtraForm = { key: string; name: string; unit: "stay" | "person-night"; price: string; description: string; freeOnFullBoard: boolean; added: boolean };
+type ExtraForm = { key: string; name: string; unit: Extra["unit"]; price: string; description: string; freeOnFullBoard: boolean; added: boolean };
 let newRow = 0;
 const newRowKey = () => `new:${Date.now()}-${++newRow}`;
 
@@ -368,6 +370,7 @@ function ExtraPrices({ extras, change }: { extras: ExtraRow[]; change?: Changes[
                   <select value={e.unit} onChange={(ev) => update(e.key, { unit: ev.target.value as ExtraForm["unit"] })} className={field}>
                     <option value="stay">Per booking</option>
                     <option value="person-night">Per person / night</option>
+                    <option value="person-meal">Per person / meal (ordered during the stay)</option>
                   </select>
                 </label>
                 <label className="block">
@@ -388,7 +391,7 @@ function ExtraPrices({ extras, change }: { extras: ExtraRow[]; change?: Changes[
             <div key={e.key} className="grid items-end gap-4 py-4 md:grid-cols-[14rem_9rem_1fr]">
               <p className="font-medium">{e.name}</p>
               <label className="text-xs text-muted">
-                <span className="block">USD {e.unit === "person-night" ? "per person / night" : "per booking"}</span>
+                <span className="block">USD {unitLabels[e.unit]}</span>
                 <input
                   type="number"
                   min={0}
