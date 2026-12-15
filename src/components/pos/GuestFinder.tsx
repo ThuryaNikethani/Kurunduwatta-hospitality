@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import jsQR from "jsqr";
+import { useAdminT } from "@/components/admin/AdminLanguage";
 
 const button = "border px-4 py-2.5 text-xs uppercase tracking-[0.15em] transition-colors disabled:opacity-40";
 
@@ -14,6 +15,7 @@ const referenceIn = (text: string) => (/^KV-[0-9A-F]{6}$/i.test(text) ? text.toU
 // QR scanner (it types the code into the box), or with this device's camera.
 export default function GuestFinder({ initial }: { initial: string }) {
   const router = useRouter();
+  const { t, messageT } = useAdminT();
   const [q, setQ] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,10 +32,10 @@ export default function GuestFinder({ initial }: { initial: string }) {
     try {
       const res = await fetch("/api/admin/pos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "find-token", token }) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Couldn't find this guest.");
+      if (!res.ok) throw new Error(data.error ? messageT(data.error) : t("Couldn't find this guest."));
       router.push(`/admin/pos/${data.reference}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't find this guest.");
+      setError(err instanceof Error ? err.message : t("Couldn't find this guest."));
       setBusy(false);
     }
   }
@@ -71,7 +73,7 @@ export default function GuestFinder({ initial }: { initial: string }) {
             openGuest(token);
             return;
           }
-          setError("That QR code isn't a guest's ordering code.");
+          setError(t("That QR code isn't a guest's ordering code."));
         }
       }
       frame = requestAnimationFrame(scan);
@@ -81,7 +83,7 @@ export default function GuestFinder({ initial }: { initial: string }) {
       ?.getUserMedia({ video: { facingMode: "environment" }, audio: false })
       .then((s) => {
         stream = s;
-        if (stopped) return s.getTracks().forEach((t) => t.stop());
+        if (stopped) return s.getTracks().forEach((track) => track.stop());
         if (video.current) {
           video.current.srcObject = s;
           void video.current.play();
@@ -89,17 +91,17 @@ export default function GuestFinder({ initial }: { initial: string }) {
         frame = requestAnimationFrame(scan);
       })
       .catch(() => {
-        setError("The camera couldn't be opened. Allow camera access in the browser, or use a QR scanner or type the guest's name.");
+        setError(t("The camera couldn't be opened. Allow camera access in the browser, or use a QR scanner or type the guest's name."));
         setCamera(false);
       });
     if (!navigator.mediaDevices) {
-      setError("This browser can't use the camera here. Use a QR scanner or type the guest's name.");
+      setError(t("This browser can't use the camera here. Use a QR scanner or type the guest's name."));
       setCamera(false);
     }
     return () => {
       stopped = true;
       cancelAnimationFrame(frame);
-      stream?.getTracks().forEach((t) => t.stop());
+      stream?.getTracks().forEach((track) => track.stop());
     };
     // openGuest only changes the page
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,18 +117,18 @@ export default function GuestFinder({ initial }: { initial: string }) {
         className="flex flex-wrap items-end gap-3"
       >
         <label className="min-w-[240px] flex-1 text-xs uppercase tracking-[0.15em] text-muted">
-          Find a guest - name, booking reference, phone, email or room, or scan their QR code
+          {t("Find a guest - name, booking reference, phone, email or room, or scan their QR code")}
           <input
             ref={input}
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="e.g. Perera, KV-3C734C, 0771234567, Cottage 02"
+            placeholder={t("e.g. Perera, KV-3C734C, 0771234567, Cottage 02")}
             className="mt-1 block w-full border border-forest/20 bg-white px-3 py-2.5 text-sm normal-case tracking-normal"
           />
         </label>
         <button type="submit" disabled={busy} className={`${button} border-forest bg-forest text-cream hover:bg-moss`}>
-          {busy ? "Opening…" : "Find"}
+          {busy ? t("Opening…") : t("Find")}
         </button>
         <button
           type="button"
@@ -136,13 +138,13 @@ export default function GuestFinder({ initial }: { initial: string }) {
           }}
           className={`${button} border-amber bg-amber text-forest hover:bg-amber-light`}
         >
-          {camera ? "Close camera" : "📷 Scan QR with camera"}
+          {camera ? t("Close camera") : `📷 ${t("Scan QR with camera")}`}
         </button>
       </form>
       {camera && (
         <div className="mt-4">
-          <video ref={video} playsInline muted className="mx-auto max-h-72 w-full max-w-sm bg-black" aria-label="Camera" />
-          <p className="mt-2 text-center text-xs text-muted">Hold the guest&apos;s QR code in front of the camera.</p>
+          <video ref={video} playsInline muted className="mx-auto max-h-72 w-full max-w-sm bg-black" aria-label={t("Camera")} />
+          <p className="mt-2 text-center text-xs text-muted">{t("Hold the guest's QR code in front of the camera.")}</p>
         </div>
       )}
       {error && <p role="alert" className="mt-3 text-sm text-amber-deep">{error}</p>}
