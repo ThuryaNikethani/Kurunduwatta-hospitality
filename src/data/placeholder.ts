@@ -297,7 +297,7 @@ export const experiences: Experience[] = [
     ],
     slotMinutes: 30,
     capacity: 1,
-    image: { src: "/images/gallery/solar-party-boat.jpg", alt: "The solar party boat on the lake" },
+    image: { src: "/images/gallery/solar-party-boat.jpg", alt: "The solar party boat on the lake", position: "object-[50%_62%]" },
   },
   {
     slug: "horse-riding",
