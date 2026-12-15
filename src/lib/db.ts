@@ -182,6 +182,29 @@ ALTER TABLE guest_folios ADD COLUMN IF NOT EXISTS service_rate NUMERIC;
 CREATE INDEX IF NOT EXISTS folio_orders_booking_idx ON folio_orders (booking_reference);
 CREATE INDEX IF NOT EXISTS folio_orders_status_idx ON folio_orders (status, created_at);
 
+-- Activities booked for a day and time (kayaking, ATV, pool table...). From the booking form
+-- (source 'booking'), the guest's QR code ('guest') or the cashier ('staff'); order_id links
+-- the ones ordered during the stay. day / start_time are empty until a time is chosen.
+-- A row stops holding its time when its booking or order is cancelled, or state = 'cancelled'.
+CREATE TABLE IF NOT EXISTS activity_bookings (
+  id                 SERIAL PRIMARY KEY,
+  booking_reference  TEXT NOT NULL,
+  experience_slug    TEXT NOT NULL,
+  title              TEXT NOT NULL,
+  units              INT NOT NULL DEFAULT 1,
+  minutes            INT NOT NULL,
+  day                DATE,
+  start_time         TEXT,
+  state              TEXT NOT NULL DEFAULT 'booked',
+  source             TEXT NOT NULL,
+  order_id           INT,
+  updated_by         TEXT NOT NULL DEFAULT '',
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS activity_bookings_day_idx ON activity_bookings (day, experience_slug);
+CREATE INDEX IF NOT EXISTS activity_bookings_booking_idx ON activity_bookings (booking_reference);
+
 -- Prices and offers changed in /admin/prices. key: 'stays', 'offers', 'extras' or 'experiences'.
 -- A missing row means the defaults in src/data/placeholder.ts are used.
 CREATE TABLE IF NOT EXISTS site_content (
