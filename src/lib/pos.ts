@@ -8,7 +8,14 @@ export type PosItem = {
   priceCents: number;
   unit: string | null; // "person", "kayak"... null = each
   image?: string;
+  freeOnFullBoard?: boolean; // free for Full Board guests (see forMealPlan)
 };
+
+// The price list as one guest sees it: Full Board guests get some activities and extras free
+export function forMealPlan(catalog: PosItem[], mealPlan: string): PosItem[] {
+  if (mealPlan !== "FB") return catalog;
+  return catalog.map((i) => (i.freeOnFullBoard ? { ...i, name: `${i.name} (free with Full Board)`, priceCents: 0 } : i));
+}
 
 export type OrderLine = {
   itemId: string | null;
