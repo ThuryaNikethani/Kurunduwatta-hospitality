@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { billForBooking, folioByToken, ordersFor } from "@/lib/folio";
 import { posCatalog } from "@/lib/pos-catalog";
+import { forMealPlan } from "@/lib/pos";
 import { getStay } from "@/lib/cms";
 import { usdToLkr } from "@/lib/currency";
 import Container from "@/components/ui/Container";
@@ -56,7 +57,7 @@ export default async function GuestOrderPage({ params }: Props) {
           today={sriLankaToday()}
           now={sriLankaTime()}
           initialActivities={activities.map((a) => ({ id: a.id, title: a.title, units: a.units, minutes: a.minutes, day: a.day, time: a.time }))}
-          catalog={catalog}
+          catalog={forMealPlan(catalog, booking.mealPlan)}
           initialOrders={orders.map((o) => ({ id: o.id, status: o.status, lines: o.lines, totalCents: o.totalCents, note: o.note, createdAt: o.createdAt, cancelReason: o.cancelReason }))}
           initialBill={bill}
           lkrRate={live?.rate ?? null}
