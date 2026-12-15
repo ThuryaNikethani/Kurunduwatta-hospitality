@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { MAX_LINES, MAX_QTY, MAX_REQUEST_LENGTH, lineLabel, money, needsPrice, percent, statusLabels, type Bill, type Money, type OrderLine, type OrderStatus, type PosItem } from "@/lib/pos";
 import { formatDate } from "@/components/booking/format";
+import GuestActivities, { type GuestActivity } from "./GuestActivities";
 
 type GuestOrderRow = { id: number; status: OrderStatus; lines: OrderLine[]; totalCents: number; note: string; createdAt: string; cancelReason: string };
 
@@ -21,16 +22,24 @@ export default function GuestOrder({
   token,
   firstName,
   stayName,
+  checkIn,
   checkOut,
+  today,
+  now,
   catalog,
   initialOrders,
   initialBill,
+  initialActivities,
   lkrRate,
 }: {
   token: string;
   firstName: string;
   stayName: string;
+  checkIn: string;
   checkOut: string;
+  today: string;
+  now: string;
+  initialActivities: GuestActivity[];
   catalog: PosItem[];
   initialOrders: GuestOrderRow[];
   initialBill: Bill;
@@ -51,6 +60,7 @@ export default function GuestOrder({
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<number | null>(null);
   const [ended, setEnded] = useState(false);
+  const [ordersSent, setOrdersSent] = useState(0);
 
   const m: Money = currency === "LKR" && lkrRate ? { currency: "LKR", rate: lkrRate } : { currency: "USD", rate: 1 };
   const categories = useMemo(() => [...new Set(catalog.map((i) => i.category))], [catalog]);
@@ -102,6 +112,7 @@ export default function GuestOrder({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Couldn't send the order.");
       setSent(data.id);
+      setOrdersSent((n) => n + 1);
       setCart({});
       setRequests([]);
       setNote("");
@@ -175,6 +186,8 @@ export default function GuestOrder({
           ✓ Order #{sent} sent. Reception will confirm it shortly. You&apos;ll see it change below.
         </p>
       )}
+
+      <GuestActivities token={token} initial={initialActivities} checkIn={checkIn} checkOut={checkOut} today={today} now={now} refreshKey={ordersSent} />
 
       {orders.length > 0 && (
         <div className="mt-8 border border-forest/10 bg-cream p-5">
