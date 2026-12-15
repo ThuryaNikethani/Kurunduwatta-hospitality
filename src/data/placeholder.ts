@@ -357,27 +357,29 @@ export const experiences: Experience[] = [
     slug: "tennis",
     title: "Tennis",
     summary: "Play tennis for an hour.",
-    description: "Book the tennis court for a game. USD 6.00 for 1 hour. Activities are coordinated through Reception.",
+    description: "Book the tennis court for a game. USD 6.00 for 1 hour, free for Full Board guests. Activities are coordinated through Reception.",
     duration: "1 hour",
     price: "$6 per person",
     priceFrom: 6,
-    includes: ["Tennis, 1 hour: USD 6.00"],
+    includes: ["Tennis, 1 hour: USD 6.00", "Free for Full Board guests"],
     slotMinutes: 60,
     capacity: 1,
+    freeOnFullBoard: true,
     image: { src: "/images/gallery/tennis-court-play.jpg", alt: "Tennis court at Kurunduwatta Villa" },
   },
   {
     slug: "pool-table",
     title: "Pool Table",
     summary: "A 30 minute game of pool.",
-    description: "Play a game on the pool table. USD 5.00 for 30 minutes. Activities are coordinated through Reception.",
+    description: "Play a game on the pool table. USD 5.00 for 30 minutes, free for Full Board guests. Activities are coordinated through Reception.",
     duration: "30 minutes",
     price: "$5 per person",
     priceFrom: 5,
-    includes: ["Pool table, 30 min: USD 5.00"],
+    includes: ["Pool table, 30 min: USD 5.00", "Free for Full Board guests"],
     slotMinutes: 30,
     capacity: 1,
     indoor: true,
+    freeOnFullBoard: true,
     image: { src: "/images/gallery/pool-table.jpg", alt: "Pool table at Kurunduwatta Villa", position: "object-[50%_60%]" },
   },
 ];
@@ -674,9 +676,13 @@ export const travelTimes = [
 // Bookable extras. "stay" = charged once per booking.
 export const extras: Extra[] = [
   { id: "gym", name: "Gym access", description: "USD 6 per person per day. Complimentary for Full Board guests.", price: 6, unit: "person-night", freeOnFullBoard: true },
-  { id: "tennis", name: "Tennis court (1 hour)", description: "Complimentary for Full Board guests.", price: 6, unit: "stay", freeOnFullBoard: true },
-  { id: "badminton", name: "Badminton court (1 hour)", description: "Book your time with Reception.", price: 3, unit: "stay" },
-  { id: "pool-table", name: "Pool table (1 hour)", description: "Complimentary for Full Board guests.", price: 3, unit: "stay", freeOnFullBoard: true },
+  {
+    id: "cooking-service",
+    name: "Cooking service for your own groceries",
+    description: "Bring your own groceries and our chef cooks them. USD 5 per person per meal, covering the chef, gas, water and electricity. Order each meal from your QR code; it goes on your room bill.",
+    price: 5,
+    unit: "person-meal",
+  },
 ];
 
 export const faqs: Faq[] = [
