@@ -271,6 +271,7 @@ export type ManualBookingInput = {
   extraIds?: string[];
   experienceSlugs?: string[];
   experienceUnits?: Record<string, number>;
+  experienceTimes?: Record<string, ActivityTime>; // day and time for timed activities (none = choose later)
 };
 
 export type BlockInput = { staySlug: string; checkIn: string; checkOut: string; reason: string };
@@ -358,7 +359,7 @@ export async function createManualBooking(input: ManualBookingInput) {
       adminNotes: input.notes.trim(),
     },
     `The ${stay.name} is already booked for some of these nights. Check the occupancy calendar.`,
-    timedActivities(chosenExperiences, units, undefined, "booking", false),
+    timedActivities(chosenExperiences, units, input.experienceTimes, "booking", false),
     "staff",
   );
   return { reference };
