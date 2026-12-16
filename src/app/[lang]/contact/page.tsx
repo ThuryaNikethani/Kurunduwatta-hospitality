@@ -1,49 +1,50 @@
 import type { Metadata } from "next";
 import { site } from "@/lib/site";
-import { getFaqs } from "@/lib/cms";
+import { getFaqs } from "@/lib/site-content";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
 import ContactForm from "@/components/contact/ContactForm";
+import { getSiteT } from "@/lib/i18n/site-server";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: `Get in touch with ${site.name}.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getSiteT();
+  return { title: t("Contact"), description: t("Get in touch with {name}.", { name: site.name }) };
+}
 
 export default async function ContactPage() {
-  const faqs = await getFaqs();
+  const [faqs, t] = await Promise.all([getFaqs(), getSiteT()]);
 
   return (
     <>
       <PageHero
-        eyebrow="Contact"
-        title="Get in touch"
+        eyebrow={t("Contact")}
+        title={t("Get in touch")}
         image="/images/stays/villa-lounge.jpg"
-        intro="For bookings and enquiries, call or WhatsApp us, or send an email to our booking team."
+        intro={t("For bookings and enquiries, call or WhatsApp us, or send an email to our booking team.")}
       />
       <Container className="grid gap-16 py-24 md:grid-cols-2">
         <div>
           <ul className="space-y-6 text-lg">
             <li>
-              <p className="eyebrow">Address</p>
-              <p className="mt-1">{site.location}</p>
+              <p className="eyebrow">{t("Address")}</p>
+              <p className="mt-1">{t(site.location)}</p>
             </li>
             <li>
-              <p className="eyebrow">Email</p>
+              <p className="eyebrow">{t("Email")}</p>
               <a href={`mailto:${site.email}`} className="mt-1 block hover:text-leaf-deep">{site.email}</a>
               <a href={`mailto:${site.bookingEmail}`} className="mt-1 block hover:text-leaf-deep">{site.bookingEmail}</a>
             </li>
             <li>
-              <p className="eyebrow">Phone</p>
-              <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="mt-1 block hover:text-leaf-deep">{site.phone}</a>
-              <a href={`tel:${site.phone2.replace(/\s/g, "")}`} className="mt-1 block hover:text-leaf-deep">{site.phone2}</a>
+              <p className="eyebrow">{t("Phone")}</p>
+              <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="mt-1 block hover:text-leaf-deep" dir="ltr">{site.phone}</a>
+              <a href={`tel:${site.phone2.replace(/\s/g, "")}`} className="mt-1 block hover:text-leaf-deep" dir="ltr">{site.phone2}</a>
             </li>
           </ul>
           <a
             href={`https://wa.me/${site.whatsapp}`}
             className="mt-10 inline-block rounded-full bg-leaf px-8 py-3 text-[0.95rem] font-medium text-forest transition-colors hover:bg-amber"
           >
-            Chat on WhatsApp
+            {t("Chat on WhatsApp")}
           </a>
         </div>
 
@@ -52,8 +53,8 @@ export default async function ContactPage() {
 
       <section className="bg-mist py-24">
         <Container className="max-w-3xl">
-          <p className="eyebrow mb-4">FAQ</p>
-          <h2 className="mb-10 font-display text-5xl">Good to know</h2>
+          <p className="eyebrow mb-4">{t("FAQ")}</p>
+          <h2 className="mb-10 font-display text-5xl">{t("Good to know")}</h2>
           <div className="divide-y divide-forest/10 rounded-2xl bg-cream px-6">
             {faqs.map((faq) => (
               <details key={faq.question} className="group py-5">
