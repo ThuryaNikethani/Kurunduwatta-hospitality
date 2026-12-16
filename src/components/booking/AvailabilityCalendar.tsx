@@ -4,8 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { todayIso } from "@/lib/booking";
 import { addDays, formatDate } from "./format";
+import { useSiteT } from "@/components/i18n/SiteLanguage";
 
-const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+// Monday to Sunday, short, in the visitor's language (1 January 2024 was a Monday)
+const weekdays = (locale: string) =>
+  Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" }));
 
 const monthStart = (iso: string) => `${iso.slice(0, 7)}-01`;
 const addMonths = (iso: string, n: number) => {
@@ -13,8 +16,8 @@ const addMonths = (iso: string, n: number) => {
   d.setUTCMonth(d.getUTCMonth() + n);
   return d.toISOString().slice(0, 10);
 };
-const monthLabel = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const monthLabel = (iso: string, locale: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" });
 
 // Days of a month grid (Monday first), padded with nulls.
 function monthDays(first: string): (string | null)[] {
@@ -31,6 +34,7 @@ function monthDays(first: string): (string | null)[] {
 
 // Guest-facing availability calendar for one stay option.
 export default function AvailabilityCalendar({ staySlug, stayName }: { staySlug: string; stayName: string }) {
+  const { t, locale } = useSiteT();
   const today = useMemo(() => todayIso(), []);
   const [first, setFirst] = useState(() => monthStart(today));
   const [booked, setBooked] = useState<Set<string>>(new Set());
@@ -48,12 +52,12 @@ export default function AvailabilityCalendar({ staySlug, stayName }: { staySlug:
       .then((data) => {
         if (!cancelled) setBooked((prev) => new Set([...prev, ...(data.unavailable ?? [])]));
       })
-      .catch(() => !cancelled && setMessage("Couldn't load availability. Please try again or contact us."))
+      .catch(() => !cancelled && setMessage(t("Couldn't load availability. Please try again or contact us.")))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
-  }, [staySlug, first]);
+  }, [staySlug, first, t]);
 
   const rangeFree = (from: string, to: string) => {
     for (let night = from; night < to; night = addDays(night, 1)) if (booked.has(night)) return false;
@@ -63,13 +67,13 @@ export default function AvailabilityCalendar({ staySlug, stayName }: { staySlug:
   function pick(day: string) {
     setMessage(null);
     if (!checkIn || checkOut || day <= checkIn) {
-      if (booked.has(day)) return setMessage("That night is already booked. Please choose another check-in date.");
+      if (booked.has(day)) return setMessage(t("That night is already booked. Please choose another check-in date."));
       setCheckIn(day);
       setCheckOut(null);
       return;
     }
     if (!rangeFree(checkIn, day)) {
-      setMessage("Some nights in that range are already booked. Please choose different dates.");
+      setMessage(t("Some nights in that range are already booked. Please choose different dates."));
       return;
     }
     setCheckOut(day);
@@ -86,29 +90,29 @@ export default function AvailabilityCalendar({ staySlug, stayName }: { staySlug:
           onClick={() => setFirst(addMonths(first, -1))}
           disabled={!canGoBack}
           className="h-10 w-10 border border-forest/20 text-lg transition-colors hover:border-forest/50 disabled:opacity-30"
-          aria-label="Previous month"
+          aria-label={t("Previous month")}
         >
-          ‹
+          <span className="inline-block rtl:rotate-180">‹</span>
         </button>
         <p className="text-sm text-muted" aria-live="polite">
-          {loading ? "Checking availability…" : "Select your check-in and check-out dates"}
+          {t(loading ? "Checking availability…" : "Select your check-in and check-out dates")}
         </p>
         <button
           type="button"
           onClick={() => setFirst(addMonths(first, 1))}
           className="h-10 w-10 border border-forest/20 text-lg transition-colors hover:border-forest/50"
-          aria-label="Next month"
+          aria-label={t("Next month")}
         >
-          ›
+          <span className="inline-block rtl:rotate-180">›</span>
         </button>
       </div>
 
       <div className="grid gap-8 md:grid-cols-2">
         {[first, addMonths(first, 1)].map((month, m) => (
           <div key={month} className={m === 1 ? "hidden md:block" : ""}>
-            <p className="mb-3 text-center font-display text-2xl">{monthLabel(month)}</p>
+            <p className="mb-3 text-center font-display text-2xl">{monthLabel(month, locale)}</p>
             <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
-              {WEEKDAYS.map((d) => (
+              {weekdays(locale).map((d) => (
                 <span key={d} className="py-1">{d}</span>
               ))}
             </div>
@@ -126,7 +130,7 @@ export default function AvailabilityCalendar({ staySlug, stayName }: { staySlug:
                     disabled={past}
                     onClick={() => pick(day)}
                     aria-pressed={selected}
-                    aria-label={`${formatDate(day)}${isBooked ? ", booked" : ""}`}
+                    aria-label={`${formatDate(day, locale)}${isBooked ? `, ${t("booked")}` : ""}`}
                     className={`aspect-square text-sm transition-colors ${
                       selected
                         ? "bg-forest text-cream"
@@ -149,27 +153,27 @@ export default function AvailabilityCalendar({ staySlug, stayName }: { staySlug:
       </div>
 
       <div className="mt-6 flex flex-wrap gap-5 text-xs text-muted">
-        <span className="flex items-center gap-2"><span className="h-3 w-3 border border-forest/20" /> Available</span>
-        <span className="flex items-center gap-2"><span className="h-3 w-3 bg-mist" /> Booked</span>
-        <span className="flex items-center gap-2"><span className="h-3 w-3 bg-forest" /> Your dates</span>
+        <span className="flex items-center gap-2"><span className="h-3 w-3 border border-forest/20" /> {t("Available")}</span>
+        <span className="flex items-center gap-2"><span className="h-3 w-3 bg-mist" /> {t("Booked")}</span>
+        <span className="flex items-center gap-2"><span className="h-3 w-3 bg-forest" /> {t("Your dates")}</span>
       </div>
 
       {message && (
-        <p role="alert" className="mt-5 border-l-2 border-amber-deep bg-amber/10 px-4 py-3 text-sm">{message}</p>
+        <p role="alert" className="mt-5 border-s-2 border-amber-deep bg-amber/10 px-4 py-3 text-sm">{message}</p>
       )}
 
       {checkIn && checkOut && (
         <div className="mt-6 flex flex-col gap-4 border-t border-forest/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm">
-            <span className="font-medium">{formatDate(checkIn)} → {formatDate(checkOut)}</span>
-            <span className="text-muted"> · {nights} night{nights === 1 ? "" : "s"} available</span>
+            <span className="font-medium">{formatDate(checkIn, locale)} → {formatDate(checkOut, locale)}</span>
+            <span className="text-muted"> · {t(nights === 1 ? "{n} night available" : "{n} nights available", { n: nights })}</span>
           </p>
           <Link
             href={`/booking?stay=${staySlug}&checkIn=${checkIn}&checkOut=${checkOut}`}
             className="rounded-full bg-amber px-6 py-3 text-center text-[0.95rem] font-medium text-forest transition-colors hover:bg-amber-light"
-            aria-label={`Book ${stayName} for these dates`}
+            aria-label={t("Book {stay} for these dates", { stay: stayName })}
           >
-            Book these dates
+            {t("Book these dates")}
           </Link>
         </div>
       )}
