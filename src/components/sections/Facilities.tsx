@@ -1,4 +1,4 @@
-import { getFacilities, getHomepage } from "@/lib/cms";
+import { getFacilities, getHomepage } from "@/lib/site-content";
 import Container from "@/components/ui/Container";
 import Reveal from "@/components/motion/Reveal";
 
