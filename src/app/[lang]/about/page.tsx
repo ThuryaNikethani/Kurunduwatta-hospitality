@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getGoogleRating, getStats } from "@/lib/cms";
+import { getGoogleRating, getStats } from "@/lib/site-content";
 import { site } from "@/lib/site";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
@@ -9,11 +9,16 @@ import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 import PlannedSections from "@/components/ui/PlannedSections";
 import Stars from "@/components/reviews/Stars";
 import BookingCTA from "@/components/sections/BookingCTA";
+import Emphasis from "@/components/ui/Emphasis";
+import { getSiteT } from "@/lib/i18n/site-server";
 
-export const metadata: Metadata = {
-  title: "Our Story",
-  description: "Kurunduwatta Villa & Cottages is a unique Tea Garden Hotel in Pitigala, operated by Athukorala Group (Pvt) Ltd.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getSiteT();
+  return {
+    title: t("Our Story"),
+    description: t("Kurunduwatta Villa & Cottages is a unique Tea Garden Hotel in Pitigala, operated by Athukorala Group (Pvt) Ltd."),
+  };
+}
 
 // What guests can expect, in the order a stay unfolds.
 const promises = [
@@ -24,32 +29,31 @@ const promises = [
 ];
 
 export default async function AboutPage() {
-  const [stats, rating] = await Promise.all([getStats(), getGoogleRating()]);
+  const [stats, rating, t] = await Promise.all([getStats(), getGoogleRating(), getSiteT()]);
 
   return (
     <>
       <PageHero
-        eyebrow="Our Story"
-        title="A unique Tea Garden Hotel"
+        eyebrow={t("Our Story")}
+        title={t("A unique Tea Garden Hotel")}
         image="/images/stays/full-villa-exterior-night.jpg"
-        intro="Kurunduwatta Villa & Cottages is operated by Athukorala Group (Pvt) Ltd, offering a relaxing stay within a working tea estate and its surrounding natural beauty."
+        intro={t("Kurunduwatta Villa & Cottages is operated by Athukorala Group (Pvt) Ltd, offering a relaxing stay within a working tea estate and its surrounding natural beauty.")}
       />
 
       {/* Opening: the idea behind the hotel */}
       <section className="py-24">
         <Container className="grid items-center gap-12 md:grid-cols-2">
           <Reveal>
-            <p className="eyebrow mb-4">Who we are</p>
+            <p className="eyebrow mb-4">{t("Who we are")}</p>
             <h2 className="font-display text-4xl leading-tight md:text-5xl">
-              Where a working tea estate becomes your <span className="italic text-leaf-deep">home</span> for a while.
+              <Emphasis text={t("Where a working tea estate becomes your *home* for a while.")} className="italic text-leaf-deep" />
             </h2>
             <p className="mt-6 text-lg text-muted">
-              Kurunduwatta Villa is not simply a place to stay. It is a place to experience the journey of Ceylon Tea,
-              bringing comfortable accommodation and authentic tea tourism together in one destination in Pitigala.
+              {t("Kurunduwatta Villa is not simply a place to stay. It is a place to experience the journey of Ceylon Tea, bringing comfortable accommodation and authentic tea tourism together in one destination in Pitigala.")}
             </p>
           </Reveal>
           <Reveal>
-            <MediaPlaceholder label="Kurunduwatta Villa" src="/images/stays/full-villa-exterior.jpg" className="aspect-[4/3] rounded-2xl" />
+            <MediaPlaceholder label={t("Kurunduwatta Villa")} src="/images/stays/full-villa-exterior.jpg" className="aspect-[4/3] rounded-2xl" />
           </Reveal>
         </Container>
       </section>
@@ -72,23 +76,23 @@ export default async function AboutPage() {
       <PlannedSections
         sections={[
           {
-            title: "A Tea Garden Hotel",
-            note: "Enjoy comfortable, relaxing accommodation while surrounded by a living tea estate and the natural beauty of the tea-growing environment.",
+            title: t("A Tea Garden Hotel"),
+            note: t("Enjoy comfortable, relaxing accommodation while surrounded by a living tea estate and the natural beauty of the tea-growing environment."),
             src: "/images/gallery/tea-pluckers.jpg",
           },
           {
-            title: "Athukorala Tea Factory",
-            note: "Guests can visit the Athukorala Tea Factory free of charge and experience the complete tea production process, from the tea-growing environment to the manufacturing of Ceylon Tea, with tea tasting and tea products to purchase.",
+            title: t("Athukorala Tea Factory"),
+            note: t("Guests can visit the Athukorala Tea Factory free of charge and experience the complete tea production process, from the tea-growing environment to the manufacturing of Ceylon Tea, with tea tasting and tea products to purchase."),
             src: "/images/gallery/tea-factory.jpg",
           },
           {
-            title: "The name Kurunduwatta",
-            note: "The name reflects our connection with the land, nature and the rich heritage of Ceylon Tea. Here, nature, tradition and warm Sri Lankan hospitality come together.",
+            title: t("The name Kurunduwatta"),
+            note: t("The name reflects our connection with the land, nature and the rich heritage of Ceylon Tea. Here, nature, tradition and warm Sri Lankan hospitality come together."),
             src: "/images/stays/garden-waterfall.jpg",
           },
           {
-            title: "Our specialty",
-            note: "Kurunduwatta Villa is not simply a place to stay. It is a place to experience the journey of Ceylon Tea, bringing accommodation and authentic tea tourism together in one destination.",
+            title: t("Our specialty"),
+            note: t("Kurunduwatta Villa is not simply a place to stay. It is a place to experience the journey of Ceylon Tea, bringing accommodation and authentic tea tourism together in one destination."),
             src: "/images/stays/villa-living-dining.jpg",
           },
         ]}
@@ -97,14 +101,14 @@ export default async function AboutPage() {
       {/* What a stay feels like */}
       <section className="theme-dark bg-forest py-24 text-cream">
         <Container>
-          <p className="eyebrow mb-4">Your stay</p>
-          <h2 className="mb-14 max-w-2xl font-display text-4xl md:text-5xl">Four things every guest takes home</h2>
+          <p className="eyebrow mb-4">{t("Your stay")}</p>
+          <h2 className="mb-14 max-w-2xl font-display text-4xl md:text-5xl">{t("Four things every guest takes home")}</h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {promises.map((p, i) => (
               <Reveal key={p.title} className="rounded-2xl border border-cream/10 p-8">
                 <p className="font-display text-5xl text-amber">0{i + 1}</p>
-                <h3 className="mt-4 font-display text-2xl">{p.title}</h3>
-                <p className="mt-3 text-cream/70">{p.text}</p>
+                <h3 className="mt-4 font-display text-2xl">{t(p.title)}</h3>
+                <p className="mt-3 text-cream/70">{t(p.text)}</p>
               </Reveal>
             ))}
           </div>
@@ -118,15 +122,15 @@ export default async function AboutPage() {
           <blockquote className="mt-6 font-display text-3xl leading-snug md:text-4xl">
             &ldquo;Great location. Fantastic food. Super hospitality by Ivor the Caretaker. I recommend very high on all aspects.&rdquo;
           </blockquote>
-          <p className="mt-6 text-sm uppercase tracking-[0.2em] text-muted">Charmara Dissanayake · Google review</p>
+          <p className="mt-6 text-sm uppercase tracking-[0.2em] text-muted">Charmara Dissanayake · {t("Google review")}</p>
           <p className="mt-10 text-muted">
-            Rated <strong className="text-forest">{rating.average.toFixed(1)}</strong> from {rating.count} reviews on Google
+            <Emphasis text={t("Rated *{rating}* from {count} reviews on Google", { rating: rating.average.toFixed(1), count: rating.count })} className="font-bold text-forest" />
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Button href="/reviews" variant="outline">Read guest reviews</Button>
-            <Button href="/location" variant="outline">How to find us</Button>
+            <Button href="/reviews" variant="outline">{t("Read guest reviews")}</Button>
+            <Button href="/location" variant="outline">{t("How to find us")}</Button>
           </div>
-          <p className="mt-10 text-sm text-muted">{site.location}</p>
+          <p className="mt-10 text-sm text-muted">{t(site.location)}</p>
         </Container>
       </section>
 
