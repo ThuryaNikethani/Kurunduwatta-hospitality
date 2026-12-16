@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { I18nContext } from "@/components/i18n/I18nContext";
 import { ADMIN_LANGUAGE_COOKIE, adminLanguages, adminLocale, adminMessageT, adminT, type AdminLanguage } from "@/lib/i18n/admin";
 
 type AdminI18n = {
@@ -16,7 +17,11 @@ const Context = createContext<AdminI18n>({ language: "en", t: adminT("en"), mess
 // Gives the admin screens the staff member's language (read from their cookie by the admin layout)
 export function AdminLanguageProvider({ language, children }: { language: AdminLanguage; children: React.ReactNode }) {
   const value = useMemo(() => ({ language, t: adminT(language), messageT: adminMessageT(language), locale: adminLocale(language) }), [language]);
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  return (
+    <Context.Provider value={value}>
+      <I18nContext.Provider value={{ ...value, dir: "ltr" }}>{children}</I18nContext.Provider>
+    </Context.Provider>
+  );
 }
 
 // In a client component: const { t } = useAdminT();
