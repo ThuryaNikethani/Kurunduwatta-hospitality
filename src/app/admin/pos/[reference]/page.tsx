@@ -19,6 +19,7 @@ import { sourceLabels } from "@/lib/reports";
 import { formatDate } from "@/components/booking/format";
 import Container from "@/components/ui/Container";
 import FolioDesk from "@/components/pos/FolioDesk";
+import { siteUiDictionary } from "@/lib/i18n/site-dictionaries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getAdminT())("Guest bill"), robots: { index: false } };
@@ -124,6 +125,8 @@ export default async function FolioPage({ params }: Props) {
           qrSvg={qrSvg}
           lkrRate={live?.rate ?? null}
           serviceRate={serviceRateFor(folio, settings)}
+          guestLanguage={booking.language}
+          guestDictionary={await siteUiDictionary(booking.language)}
         />
       </Container>
     </section>
