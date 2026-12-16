@@ -9,6 +9,7 @@ import BookingBar from "./BookingBar";
 import LeafFall from "./LeafFall";
 import Emphasis from "@/components/ui/Emphasis";
 import type { HomeContent } from "@/lib/types";
+import { useSiteT } from "@/components/i18n/SiteLanguage";
 
 const HeroScene = dynamic(() => import("@/components/three/HeroScene"), { ssr: false });
 
@@ -52,6 +53,7 @@ function Leaves() {
 // booking search along the bottom edge (tablets and larger); phones get a single button instead.
 // No floating copy while scrolling: it covered the sections below. The header's Book Now stays.
 export default function Hero({ eyebrow, title, photo, photoPosition }: HomeContent["hero"]) {
+  const { t } = useSiteT();
   return (
     <section className="theme-dark leaf-pattern relative flex min-h-svh flex-col overflow-hidden text-cream">
       {/* Background photo, falling tea leaves on top */}
@@ -96,7 +98,7 @@ export default function Hero({ eyebrow, title, photo, photoPosition }: HomeConte
           href="/booking"
           className="block rounded-xl bg-amber py-4 text-center font-medium text-forest transition-colors hover:bg-amber-light md:hidden"
         >
-          Check availability
+          {t("Check availability")}
         </Link>
       </motion.div>
 
