@@ -1,7 +1,8 @@
 // Payment service (server only): creates payment offers, signs results and
 // sends the emails when an advance payment succeeds.
 import { inbox, sendEmail } from "@/lib/email";
-import { markAdvancePaid, markPaidInFull, type BookingRow } from "@/lib/reservations";
+import { getBooking, markAdvancePaid, markPaidInFull, type BookingRow } from "@/lib/reservations";
+import { siteI18nFor } from "@/lib/i18n/site-dictionaries";
 import { paymentReceiptToGuest, paymentToHotel } from "@/lib/email-templates";
 import { buildReceiptPdf } from "./receipt-pdf";
 import { isTestGateway } from "./providers";
@@ -98,9 +99,12 @@ export async function recordSuccessfulPayment(order: PaymentOrder, gateway: stri
     console.error("Receipt PDF failed", error);
     return null;
   });
+  // The email is in the language the guest booked in; the PDF stays in English (its fonts
+  // can't show every language's letters)
+  const language = (await getBooking(order.reference).catch(() => null))?.language;
   await sendEmail({
     to: order.guestEmail,
-    ...paymentReceiptToGuest(order, transactionId),
+    ...paymentReceiptToGuest(order, transactionId, await siteI18nFor(language)),
     attachments: pdf
       ? [{ filename: `Kurunduwatta-Receipt-${order.reference}.pdf`, content: pdf, contentType: "application/pdf" }]
       : undefined,
