@@ -5,6 +5,7 @@ import { enquiryToGuest, enquiryToHotel } from "@/lib/email-templates";
 import { site } from "@/lib/site";
 import { spamCheckFailed, verifyTurnstile } from "@/lib/turnstile";
 import { rateLimit } from "@/lib/rate-limit";
+import { requestLanguage, siteI18nFor } from "@/lib/i18n/site-dictionaries";
 
 // POST /api/contact - emails a contact-form enquiry to the villa and a copy to the guest.
 export async function POST(request: Request) {
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     );
   }
 
-  await sendEmail({ to: body.email, ...enquiryToGuest(body) }).catch((err) =>
+  await sendEmail({ to: body.email, ...enquiryToGuest(body, await siteI18nFor(requestLanguage(request))) }).catch((err) =>
     console.error("Enquiry copy to guest failed", err),
   );
 
