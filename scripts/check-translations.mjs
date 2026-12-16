@@ -39,7 +39,7 @@ for (const file of files) {
   const src = readFileSync(file, "utf8");
   const lines = src.split("\n");
   // t("...") and t(`...`) with no ${} inside
-  for (const m of src.matchAll(/\b(?:t|tr)\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\$]|\\.)*)`)/g)) {
+  for (const m of src.matchAll(/(?<![.\w])(?:t|tr)\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\$]|\\.)*)`)/g)) {
     const text = unescape(m[1] ?? m[2]);
     if (!keys.has(text)) {
       const line = src.slice(0, m.index).split("\n").length;
