@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { dayLabel, rangeLabel, toMinutes, type ActivityTime } from "@/lib/activity-hours";
-import { useAdminT } from "@/components/admin/AdminLanguage";
+import { useT } from "@/components/i18n/I18nContext";
 
 // The free and the already booked start times on a day (see availableTimes on the server)
 export type DayTimes = { times: string[]; booked: string[] };
@@ -26,7 +26,7 @@ export default function ActivityTimePicker({
   loadTimes: (day: string) => Promise<DayTimes>;
   label: string;
 }) {
-  const { t, locale } = useAdminT();
+  const { t, locale } = useT();
   const [day, setDay] = useState<string | null>(value?.day ?? null);
   const [times, setTimes] = useState<DayTimes | null>(null);
   const [error, setError] = useState<string | null>(null);
