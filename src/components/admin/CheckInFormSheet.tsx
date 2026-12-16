@@ -4,16 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAdminT } from "@/components/admin/AdminLanguage";
+import { useT } from "@/components/i18n/I18nContext";
+import { makeT } from "@/lib/i18n/translate";
+import Rich from "@/components/i18n/Rich";
 import { guestFields, welcomeItems, type CheckInForm, type CheckInMealPlan, type WelcomeKey } from "@/lib/checkin-form";
 
 // The Guest Check-In Form, laid out like the printed form used at Reception.
 // Staff mode: Reception fills it, saves and prints it ("Print" on an empty form gives a
 // blank one to fill by hand). Guest mode: a walk-in guest fills their own part on their
 // phone from a link; the booking, dates, meal plan, checklist and staff signature are locked.
-// The form itself stays in English like the printed copy; staff buttons and messages follow
-// the staff member's language (the guest page has no admin language, so it stays English).
+// For staff the form itself stays in English like the printed copy; their buttons and messages
+// follow the staff member's language. On the guest's phone everything is in the language they
+// chose on the website.
 
+const english = makeT(null);
 const green = "text-[#2e9a4c]";
 const darkGreen = "text-[#1d5c32]";
 const line =
@@ -52,7 +56,7 @@ function Lines({ value, onChange, label }: { value: string; onChange: (value: st
 
 // Finger / mouse / pen signature. Stored as a small transparent PNG.
 function SignaturePad({ value, onChange, label, disabled = false }: { value: string; onChange: (dataUrl: string) => void; label: string; disabled?: boolean }) {
-  const { t } = useAdminT();
+  const { t } = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const W = 300;
@@ -131,7 +135,7 @@ type Props = {
 
 export default function CheckInFormSheet({ id, initial, justSaved = false, mode = "staff", token = "", version }: Props) {
   const router = useRouter();
-  const { t, messageT } = useAdminT();
+  const { t, messageT } = useT();
   const [form, setForm] = useState<CheckInForm>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,6 +144,8 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
   const [sent, setSent] = useState(false);
   const [pay, setPay] = useState<{ url: string; amountCents: number } | null>(null);
   const guest = mode === "guest";
+  // The form's own wording: the guest's language on their phone, English on the staff copy
+  const f = guest ? t : english;
   // In guest mode only the guest's own fields can be changed
   const locked = (key: keyof CheckInForm) => guest && !(guestFields as readonly string[]).includes(key);
 
@@ -218,32 +224,32 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
         body: JSON.stringify({ form: Object.fromEntries(guestFields.map((k) => [k, form[k]])) }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.error ? messageT(data.error) : "");
       setDirty(false);
       setPay(data.pay ?? null);
       setSent(true);
       window.scrollTo({ top: 0 });
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Couldn't send the form. Please try again.");
+      setError(err instanceof Error && err.message ? err.message : t("Couldn't send the form. Please try again."));
     } finally {
       setBusy(false);
     }
   }
 
-  // check-translations: off (guest screens and the printed form stay in English)
+  // check-translations: off (the form's wording: f() is the guest's language on their phone, English for staff)
   if (sent) {
     return (
       <div className="mx-auto max-w-xl border border-forest/10 bg-cream p-10 text-center">
-        <p className="eyebrow">Thank you</p>
-        <p className="mt-3 font-display text-4xl">Your check-in form has been received</p>
-        <p className="mt-4 text-muted">Reception will finish your check-in. We hope you enjoy your stay at Kurunduwatta Villa.</p>
+        <p className="eyebrow">{f("Thank you")}</p>
+        <p className="mt-3 font-display text-4xl">{f("Your check-in form has been received")}</p>
+        <p className="mt-4 text-muted">{f("Reception will finish your check-in. We hope you enjoy your stay at Kurunduwatta Villa.")}</p>
         {pay && (
           <div className="mt-8 border-t border-forest/10 pt-8">
-            <p className="text-sm">Would you like to pay for your stay now?</p>
+            <p className="text-sm">{f("Would you like to pay for your stay now?")}</p>
             <a href={pay.url} className="mt-4 inline-block bg-amber px-8 py-4 text-sm uppercase tracking-[0.2em] text-forest hover:bg-amber-light">
-              Pay USD {(pay.amountCents / 100).toFixed(2)} by card
+              {f("Pay {amount} by card", { amount: `USD ${(pay.amountCents / 100).toFixed(2)}` })}
             </a>
-            <p className="mt-3 text-xs text-muted">Or pay at Reception by cash or card.</p>
+            <p className="mt-3 text-xs text-muted">{f("Or pay at Reception by cash or card.")}</p>
           </div>
         )}
       </div>
@@ -252,19 +258,19 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
 
   const detail = (label: string, key: "arrivalDate" | "guestName" | "bookingName" | "bookingReference" | "contactNumber" | "email", type = "text") => (
     <label className="flex items-end gap-2">
-      <span className={`shrink-0 text-[13px] font-bold ${darkGreen}`}>{label}</span>
+      <span className={`shrink-0 text-[13px] font-bold ${darkGreen}`}>{f(label)}</span>
       <input type={type} value={form[key]} disabled={locked(key)} onChange={(e) => set(key, e.target.value)} className={`${line} flex-1 ${blankOnPaper(form[key])}`} />
     </label>
   );
   const dateTime = (dateKey: "checkInDate" | "checkOutDate", timeKey: "checkInTime" | "checkOutTime", label: string) => (
     <div className="flex flex-wrap items-end gap-x-2 gap-y-2 text-[13px] text-[#666]">
       <label className="flex flex-1 items-end gap-1.5">
-        Date:
-        <input type="date" aria-label={`${label} date`} value={form[dateKey]} disabled={locked(dateKey)} onChange={(e) => set(dateKey, e.target.value)} className={`${line} w-full flex-1 ${blankOnPaper(form[dateKey])}`} />
+        {f("Date:")}
+        <input type="date" aria-label={`${f(label)} - ${f("Date:")}`} value={form[dateKey]} disabled={locked(dateKey)} onChange={(e) => set(dateKey, e.target.value)} className={`${line} w-full flex-1 ${blankOnPaper(form[dateKey])}`} />
       </label>
       <label className="flex items-end gap-1.5">
-        Time:
-        <input type="time" aria-label={`${label} time`} value={form[timeKey]} disabled={locked(timeKey)} onChange={(e) => set(timeKey, e.target.value)} className={`${line} w-[132px] sm:w-[104px] print:w-[104px] ${blankOnPaper(form[timeKey])}`} />
+        {f("Time:")}
+        <input type="time" aria-label={`${f(label)} - ${f("Time:")}`} value={form[timeKey]} disabled={locked(timeKey)} onChange={(e) => set(timeKey, e.target.value)} className={`${line} w-[132px] sm:w-[104px] print:w-[104px] ${blankOnPaper(form[timeKey])}`} />
       </label>
     </div>
   );
@@ -274,9 +280,11 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
   return (
     <form onSubmit={guest ? submitAsGuest : (e) => e.preventDefault()}>
       {guest && (
-        <p className="mx-auto mb-6 max-w-[860px] border-l-2 border-leaf-deep bg-cream px-4 py-3 text-sm">
-          Welcome! Please check your details, fill in the rest, sign at the bottom and press <strong>Send</strong>. Reception fills the
-          booking and stay details.
+        <p className="mx-auto mb-6 max-w-[860px] border-s-2 border-leaf-deep bg-cream px-4 py-3 text-sm">
+          <Rich
+            text={f("Welcome! Please check your details, fill in the rest, sign at the bottom and press {send}. Reception fills the booking and stay details.")}
+            values={{ send: <strong>{f("Send")}</strong> }}
+          />
         </p>
       )}
 
@@ -323,18 +331,18 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
             <p className={`text-[15px] font-bold sm:text-[21px] print:text-[19px] ${green}`}>ATHUKORALA GROUP (PVT) LTD</p>
             <p className={`mt-1 text-[13px] font-bold sm:text-[17px] print:text-[15px] ${darkGreen}`}>KURUNDUWATTA VILLA</p>
             <p className="mt-1 text-[10px] text-[#444] sm:text-[11px]">Kurunduwatta No.01, Pitigala, Sri Lanka</p>
-            <h2 className={`mt-1.5 text-[17px] font-bold sm:text-[24px] print:text-[22px] ${green}`}>GUEST CHECK-IN FORM</h2>
+            <h2 className={`mt-1.5 text-[17px] font-bold sm:text-[24px] print:text-[22px] ${green}`}>{f("GUEST CHECK-IN FORM")}</h2>
           </div>
           <Image src="/images/forms/kurunduwatta-villa.png" alt="Kurunduwatta Villa - Tea garden hotel" width={277} height={275} className="h-auto w-[90px] shrink-0 sm:w-[140px] print:w-[118px]" priority />
         </header>
         <div className="mt-1 border-b border-[#999]" />
         <div className="mx-auto mt-3 w-[170px] border-b border-[#999]" />
-        <p className="mt-3 text-center text-[11px] text-[#555]">Please complete the following details at the time of guest arrival.</p>
+        <p className="mt-3 text-center text-[11px] text-[#555]">{f("Please complete the following details at the time of guest arrival.")}</p>
 
         {/* Guest & booking details | Stay details */}
         <div className="mt-3 grid border border-[#c3e5cf] bg-[#eaf6ee] md:grid-cols-2 print:grid-cols-2">
           <section className="space-y-4 p-3 md:border-r md:border-[#c3e5cf] print:border-r print:border-[#c3e5cf]">
-            <h3 className={`text-[17px] font-bold ${darkGreen}`}>GUEST &amp; BOOKING DETAILS</h3>
+            <h3 className={`text-[17px] font-bold ${darkGreen}`}>{f("GUEST & BOOKING DETAILS")}</h3>
             {detail("Date of Arrival", "arrivalDate", "date")}
             {detail("Guest Name", "guestName")}
             {detail("Booking / Reservation Name", "bookingName")}
@@ -343,44 +351,44 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
             {detail("Email Address", "email", "email")}
           </section>
           <section className="space-y-3 border-t border-[#c3e5cf] p-3 md:border-t-0 print:border-t-0">
-            <h3 className={`text-[17px] font-bold ${darkGreen}`}>STAY DETAILS</h3>
+            <h3 className={`text-[17px] font-bold ${darkGreen}`}>{f("STAY DETAILS")}</h3>
             <div>
-              <p className={`text-[13px] font-bold ${darkGreen}`}>Number of Guests</p>
+              <p className={`text-[13px] font-bold ${darkGreen}`}>{f("Number of Guests")}</p>
               <div className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2 text-[13px] text-[#666]">
                 <label className="flex items-end gap-1">
-                  Adults:
+                  {f("Adults:")}
                   <input inputMode="numeric" value={form.adults} onChange={num("adults")} className={`${line} w-14 text-center`} />
                 </label>
                 <label className="flex items-end gap-1">
-                  Children:
+                  {f("Children:")}
                   <input inputMode="numeric" value={form.children} onChange={num("children")} className={`${line} w-14 text-center`} />
                 </label>
                 <label className="flex items-end gap-1">
-                  Total:
+                  {f("Total:")}
                   <input inputMode="numeric" value={form.total} onChange={num("total")} className={`${line} w-14 text-center`} />
                 </label>
               </div>
             </div>
             <div>
-              <p className={`text-[13px] font-bold ${darkGreen}`}>Check-in Date &amp; Time</p>
+              <p className={`text-[13px] font-bold ${darkGreen}`}>{f("Check-in Date & Time")}</p>
               <div className="mt-2">{dateTime("checkInDate", "checkInTime", "Check-in")}</div>
             </div>
             <div>
-              <p className={`text-[13px] font-bold ${darkGreen}`}>Check-out Date &amp; Time</p>
+              <p className={`text-[13px] font-bold ${darkGreen}`}>{f("Check-out Date & Time")}</p>
               <div className="mt-2">{dateTime("checkOutDate", "checkOutTime", "Check-out")}</div>
             </div>
             <div>
-              <p className={`text-[13px] font-bold ${darkGreen}`}>Meal Plan</p>
+              <p className={`text-[13px] font-bold ${darkGreen}`}>{f("Meal Plan")}</p>
               <div className="mt-2 flex flex-wrap gap-x-3 gap-y-2 text-[13px] text-[#555]">
-                <Tick disabled={meal} checked={form.mealPlan === "RO"} onChange={(on) => setMeal("RO", on)}>Room Only</Tick>
-                <Tick disabled={meal} checked={form.mealPlan === "BB"} onChange={(on) => setMeal("BB", on)}>Bed &amp; Breakfast</Tick>
-                <Tick disabled={meal} checked={form.mealPlan === "HB"} onChange={(on) => setMeal("HB", on)}>Half Board</Tick>
+                <Tick disabled={meal} checked={form.mealPlan === "RO"} onChange={(on) => setMeal("RO", on)}>{f("Room Only")}</Tick>
+                <Tick disabled={meal} checked={form.mealPlan === "BB"} onChange={(on) => setMeal("BB", on)}>{f("Bed & Breakfast")}</Tick>
+                <Tick disabled={meal} checked={form.mealPlan === "HB"} onChange={(on) => setMeal("HB", on)}>{f("Half Board")}</Tick>
               </div>
               <div className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2 text-[13px] text-[#555]">
-                <Tick disabled={meal} checked={form.mealPlan === "FB"} onChange={(on) => setMeal("FB", on)}>Full Board</Tick>
-                <Tick disabled={meal} checked={form.mealPlan === "other"} onChange={(on) => setMeal("other", on)}>Other:</Tick>
+                <Tick disabled={meal} checked={form.mealPlan === "FB"} onChange={(on) => setMeal("FB", on)}>{f("Full Board")}</Tick>
+                <Tick disabled={meal} checked={form.mealPlan === "other"} onChange={(on) => setMeal("other", on)}>{f("Other:")}</Tick>
                 <input
-                  aria-label="Other meal plan"
+                  aria-label={f("Other meal plan")}
                   disabled={meal}
                   value={form.mealPlanOther}
                   onChange={(e) => {
@@ -397,21 +405,21 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
         {/* Special requests | Dietary requirements */}
         <div className="mt-8 grid border border-[#b5dcc6] bg-[#f5faf7] md:grid-cols-2 print:mt-4 print:grid-cols-2">
           <section className="p-3 md:border-r md:border-[#b5dcc6] print:border-r print:border-[#b5dcc6]">
-            <h3 className={`text-[17px] font-bold ${darkGreen}`}>SPECIAL REQUESTS</h3>
-            <Lines label="Special requests" value={form.specialRequests} onChange={(v) => set("specialRequests", v)} />
+            <h3 className={`text-[17px] font-bold ${darkGreen}`}>{f("SPECIAL REQUESTS")}</h3>
+            <Lines label={f("Special requests")} value={form.specialRequests} onChange={(v) => set("specialRequests", v)} />
           </section>
           <section className="border-t border-[#b5dcc6] p-3 md:border-t-0 print:border-t-0">
-            <h3 className={`text-[17px] font-bold ${darkGreen}`}>DIETARY REQUIREMENTS / ALLERGIES</h3>
-            <Lines label="Dietary requirements or allergies" value={form.dietary} onChange={(v) => set("dietary", v)} />
+            <h3 className={`text-[17px] font-bold ${darkGreen}`}>{f("DIETARY REQUIREMENTS / ALLERGIES")}</h3>
+            <Lines label={f("Dietary requirements or allergies")} value={form.dietary} onChange={(v) => set("dietary", v)} />
           </section>
         </div>
 
         {/* Welcome checklist */}
-        <h3 className={`mt-8 text-[17px] font-bold print:mt-4 ${darkGreen}`}>GUEST WELCOME / INFORMATION GIVEN</h3>
+        <h3 className={`mt-8 text-[17px] font-bold print:mt-4 ${darkGreen}`}>{f("GUEST WELCOME / INFORMATION GIVEN")}</h3>
         <div className="mt-2 grid border-l border-t border-[#b5dcc6] text-[13px] text-[#444] sm:grid-cols-2 print:grid-cols-2">
           {welcomeItems.map((w) => (
             <div key={w.key} className="border-b border-r border-[#b5dcc6] px-2 py-1.5">
-              <Tick disabled={locked("welcome")} checked={form.welcome[w.key]} onChange={(on) => setWelcome(w.key, on)}>{w.label}</Tick>
+              <Tick disabled={locked("welcome")} checked={form.welcome[w.key]} onChange={(on) => setWelcome(w.key, on)}>{f(w.label)}</Tick>
             </div>
           ))}
         </div>
@@ -419,12 +427,12 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
         {/* Signatures */}
         <div className="mt-8 border-y-2 border-[#9bbb59] print:mt-4">
           <div className="grid grid-cols-2 bg-white py-1.5 text-center">
-            <p className={`text-[15px] font-bold sm:text-[17px] ${darkGreen}`}>GUEST SIGNATURE</p>
-            <p className={`text-[15px] font-bold sm:text-[17px] ${darkGreen}`}>STAFF SIGNATURE</p>
+            <p className={`text-[15px] font-bold sm:text-[17px] ${darkGreen}`}>{f("GUEST SIGNATURE")}</p>
+            <p className={`text-[15px] font-bold sm:text-[17px] ${darkGreen}`}>{f("STAFF SIGNATURE")}</p>
           </div>
           <div className="grid grid-cols-2 gap-4 bg-[#e6eed8] px-2 pt-2 pb-4">
-            <SignaturePad label="Guest signature" value={form.guestSignature} onChange={(v) => set("guestSignature", v)} />
-            <SignaturePad label="Staff signature" disabled={locked("staffSignature")} value={form.staffSignature} onChange={(v) => set("staffSignature", v)} />
+            <SignaturePad label={f("Guest signature")} value={form.guestSignature} onChange={(v) => set("guestSignature", v)} />
+            <SignaturePad label={f("Staff signature")} disabled={locked("staffSignature")} value={form.staffSignature} onChange={(v) => set("staffSignature", v)} />
           </div>
         </div>
 
@@ -435,7 +443,7 @@ export default function CheckInFormSheet({ id, initial, justSaved = false, mode 
         <div className="mx-auto mt-6 max-w-[860px]">
           {error && <p role="alert" className="mb-3 text-sm text-amber-deep">{error}</p>}
           <button type="submit" disabled={busy} className="w-full bg-amber px-10 py-4 text-sm uppercase tracking-[0.2em] text-forest hover:bg-amber-light disabled:opacity-40 sm:w-auto">
-            {busy ? "Sending…" : "Send"}
+            {f(busy ? "Sending…" : "Send")}
           </button>
         </div>
       )}
