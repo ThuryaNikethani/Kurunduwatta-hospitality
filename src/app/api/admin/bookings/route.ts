@@ -6,6 +6,7 @@ import { sendEmail } from "@/lib/email";
 import { bookingCancelledToGuest, bookingConfirmedToGuest } from "@/lib/email-templates";
 import { paymentOfferForBooking, payUrl, siteOrigin } from "@/lib/payments";
 import { getBooking, updateBooking, type AdminAction } from "@/lib/reservations";
+import { siteI18nFor } from "@/lib/i18n/site-dictionaries";
 import { logActivity } from "@/lib/staff";
 
 const actions: AdminAction[] = ["confirm", "cancel", "mark-paid", "reopen"];
@@ -61,7 +62,8 @@ export async function POST(request: Request) {
               ? payUrl(siteOrigin(request), paymentOfferForBooking(b, stayName))
               : undefined,
         };
-        const message = body.action === "confirm" ? bookingConfirmedToGuest(data) : bookingCancelledToGuest(data);
+        const i = await siteI18nFor(b.language); // the language the guest booked in
+        const message = body.action === "confirm" ? bookingConfirmedToGuest(data, i) : bookingCancelledToGuest(data, i);
         await sendEmail({ to: b.guestEmail, ...message });
         emailed = b.guestEmail;
       }
