@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { GalleryPhoto } from "@/lib/types";
 import GalleryPhotoMedia from "./GalleryPhotoMedia";
+import { useSiteT } from "@/components/i18n/SiteLanguage";
 
 // Full-screen photo viewer: arrows / Esc on keyboard, swipe on phones.
 export default function Lightbox({
@@ -17,6 +18,7 @@ export default function Lightbox({
   onChange: (index: number) => void;
   onClose: () => void;
 }) {
+  const { t, dir } = useSiteT();
   const closeButton = useRef<HTMLButtonElement>(null);
   const touchStart = useRef<number | null>(null);
   const open = index !== null;
@@ -31,8 +33,9 @@ export default function Lightbox({
     closeButton.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") prev();
-      if (e.key === "ArrowRight") next();
+      // right-to-left pages: the arrow pointing back is on the right
+      if (e.key === "ArrowLeft") (dir === "rtl" ? next : prev)();
+      if (e.key === "ArrowRight") (dir === "rtl" ? prev : next)();
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -53,7 +56,7 @@ export default function Lightbox({
           data-lenis-prevent
           role="dialog"
           aria-modal="true"
-          aria-label={`${photo.label}, photo ${index! + 1} of ${count}`}
+          aria-label={t("{photo}, photo {n} of {count}", { photo: photo.label, n: index! + 1, count })}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -63,7 +66,7 @@ export default function Lightbox({
           onTouchEnd={(e) => {
             if (touchStart.current === null) return;
             const dx = e.changedTouches[0].clientX - touchStart.current;
-            if (Math.abs(dx) > 50) (dx > 0 ? prev : next)();
+            if (Math.abs(dx) > 50) ((dx > 0) !== (dir === "rtl") ? prev : next)();
             touchStart.current = null;
           }}
         >
@@ -76,15 +79,15 @@ export default function Lightbox({
               type="button"
               onClick={onClose}
               className="text-sm font-medium underline underline-offset-4 hover:text-leaf"
-              aria-label="Close photo viewer"
+              aria-label={t("Close photo viewer")}
             >
-              Close ✕
+              {t("Close")} ✕
             </button>
           </div>
 
           <div className="relative flex flex-1 items-center justify-center px-4 pb-6 md:px-20" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={prev} className={`${arrow} left-2 md:left-6`} aria-label="Previous photo">
-              ‹
+            <button type="button" onClick={prev} className={`${arrow} start-2 md:start-6`} aria-label={t("Previous photo")}>
+              <span className="rtl:rotate-180">‹</span>
             </button>
             <motion.figure
               key={index}
@@ -96,11 +99,11 @@ export default function Lightbox({
               <GalleryPhotoMedia photo={photo} className="aspect-[3/2] w-full" sizes="(min-width: 1024px) 64rem, 100vw" priority />
               <figcaption className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-display text-2xl md:text-3xl">{photo.label}</span>
-                <span className="eyebrow">{photo.category}</span>
+                <span className="eyebrow">{t(photo.category)}</span>
               </figcaption>
             </motion.figure>
-            <button type="button" onClick={next} className={`${arrow} right-2 md:right-6`} aria-label="Next photo">
-              ›
+            <button type="button" onClick={next} className={`${arrow} end-2 md:end-6`} aria-label={t("Next photo")}>
+              <span className="rtl:rotate-180">›</span>
             </button>
           </div>
         </motion.div>
