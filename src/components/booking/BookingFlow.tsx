@@ -14,6 +14,7 @@ import StepStay from "./StepStay";
 import StepExtras from "./StepExtras";
 import StepDetails from "./StepDetails";
 import StepConfirmation from "./StepConfirmation";
+import { useSiteT } from "@/components/i18n/SiteLanguage";
 
 export type BookingInitial = SearchInput & { staySlug: string | null; offer: string | null };
 
@@ -70,6 +71,7 @@ export default function BookingFlow({
   experiences: Experience[];
   offer: Offer | null;
 }) {
+  const { t, messageT } = useSiteT();
   const top = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
   const [search, setSearch] = useState<SearchInput>(initial);
@@ -141,9 +143,10 @@ export default function BookingFlow({
             experiences: experiences.filter((e) => experienceSlugs.includes(e.slug)),
             experienceUnits,
             offer,
+            t,
           })
         : null,
-    [stay, nights, guests, mealPlan, extras, extraIds, experiences, experienceSlugs, experienceUnits, offer],
+    [stay, nights, guests, mealPlan, extras, extraIds, experiences, experienceSlugs, experienceUnits, offer, t],
   );
 
   function goTo(next: number) {
@@ -155,7 +158,7 @@ export default function BookingFlow({
 
   async function searchAvailability() {
     const invalid = validateSearch(search, today);
-    if (invalid) return setError(invalid);
+    if (invalid) return setError(messageT(invalid));
 
     setBusy(true);
     setError(null);
@@ -176,7 +179,7 @@ export default function BookingFlow({
       if (staySlug && !results.find((r) => r.staySlug === staySlug)?.available) setStaySlug(null);
       goTo(1);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Couldn't check availability. Please try again.");
+      setError(err instanceof Error && err.message ? messageT(err.message) : t("Couldn't check availability. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -216,7 +219,7 @@ export default function BookingFlow({
       trackEvent("booking_complete", { value: data.quote.total, currency: "USD", stay: staySlug });
       goTo(4);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Couldn't send your booking. Please try again.");
+      setError(err instanceof Error && err.message ? messageT(err.message) : t("Couldn't send your booking. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -248,7 +251,7 @@ export default function BookingFlow({
                 error={error}
                 onSelect={setStaySlug}
                 onBack={() => goTo(0)}
-                onSubmit={() => (staySlug ? goTo(2) : setError("Please choose a room or villa."))}
+                onSubmit={() => (staySlug ? goTo(2) : setError(t("Please choose a room or villa.")))}
               />
             )}
             {step === 2 && (
