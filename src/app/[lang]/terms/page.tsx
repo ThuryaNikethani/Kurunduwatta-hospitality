@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
+import { getSiteI18n } from "@/lib/i18n/site-server";
 
-export const metadata: Metadata = { title: "Terms & Conditions" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getSiteI18n()).t("Terms & Conditions") };
+}
 
 // Policies from the Kurunduwatta Villa & Cottages property information report.
 const policies = [
@@ -18,15 +21,19 @@ const policies = [
   { title: "Packages & offers", text: "Package prices are subject to Management approval and require advance reservation. Final prices depend on room category, meal plan and package inclusions. All bookings are subject to the property's booking and payment policies." },
 ];
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const { t, language } = await getSiteI18n();
   return (
     <>
-      <PageHero eyebrow="Legal" title="Terms & Conditions" />
+      <PageHero eyebrow={t("Legal")} title={t("Terms & Conditions")} />
       <Container className="max-w-3xl space-y-10 py-24 text-muted">
+        {language !== "en" && (
+          <p className="rounded-xl bg-mist/60 p-4 text-sm">{t("This page is a translation. If it differs from the English version, the English version applies.")}</p>
+        )}
         {policies.map((p) => (
           <section key={p.title}>
-            <h2 className="font-display text-3xl text-forest">{p.title}</h2>
-            <p className="mt-3 leading-relaxed">{p.text}</p>
+            <h2 className="font-display text-3xl text-forest">{t(p.title)}</h2>
+            <p className="mt-3 leading-relaxed">{t(p.text)}</p>
           </section>
         ))}
       </Container>
