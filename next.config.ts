@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   },
   // Node-only libraries (email, database) - load at runtime instead of bundling
   serverExternalPackages: ["nodemailer", "@electric-sql/pglite", "postgres"],
+  // The payment routes build PDF receipts with these fonts, read from disk
+  outputFileTracingIncludes: {
+    "/api/payments/**": ["./assets/fonts/receipt/*.ttf"],
+  },
   // The cottages were listed in pairs before; old links go to the matching cottage.
   async redirects() {
     return ["double", "triple", "family"].flatMap((type) => [
