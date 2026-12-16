@@ -22,6 +22,7 @@ import { mealPlans, type Experience, type Extra, type Stay } from "./types";
 import { mealPlanLabels } from "./pricing";
 import { sriLankaToday } from "./booking";
 import type { SiteContent } from "./content-store";
+import { makeT, type T } from "./i18n/translate";
 
 // Prices and offers saved in /admin/prices, over the defaults above.
 async function saved(): Promise<SiteContent> {
@@ -29,13 +30,15 @@ async function saved(): Promise<SiteContent> {
   return loadSiteContent();
 }
 
-const rateList = (rates: Stay["rates"], short: boolean) =>
-  mealPlans.map((m) => `${short ? m : mealPlanLabels[m]} USD ${rates[m]}`).join(" · ");
+const rateList = (rates: Stay["rates"], short: boolean, t: T) =>
+  mealPlans.map((m) => `${short ? m : t(mealPlanLabels[m])} USD ${rates[m]}`).join(" · ");
 
-// The nightly rates, written out for the {rates} spot in a room's description.
-function rateText(stay: Stay) {
-  if (stay.occupancyRates) return `${stay.occupancyRates.map((t) => `${t.label} (${t.guests} guests): ${rateList(t.rates, true)}`).join(". ")}.`;
-  return `Nightly rates by meal plan: ${rateList(stay.rates, false)}.`;
+// The nightly rates, written out for the {rates} spot in a room's description
+// (in English, or in the website visitor's language with their t()).
+export function rateText(stay: Stay, t: T = makeT(null)) {
+  if (stay.occupancyRates)
+    return `${stay.occupancyRates.map((r) => `${t("{label} ({guests} guests)", { label: t(r.label), guests: r.guests })}: ${rateList(r.rates, true, t)}`).join(". ")}.`;
+  return t("Nightly rates by meal plan: {rates}.", { rates: rateList(stay.rates, false, t) });
 }
 
 function withPrices(stay: Stay, prices: SiteContent["stays"]): Stay {
