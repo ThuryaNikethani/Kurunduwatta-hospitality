@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import type { CheckoutAction } from "@/lib/payments/types";
 import { trackEvent } from "@/lib/analytics";
+import { useT } from "@/components/i18n/I18nContext";
 
 // Starts paying the 50% advance: asks the server for the gateway checkout,
 // then redirects (or form-POSTs) the guest to the payment gateway.
 export default function PayButton({ token, amountCents, label }: { token: string; amountCents: number; label?: string }) {
+  const { t, messageT } = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const amount = `USD ${(amountCents / 100).toFixed(2)}`;
@@ -50,7 +52,7 @@ export default function PayButton({ token, amountCents, label }: { token: string
         form.submit();
       }
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Couldn't start the payment. Please try again.");
+      setError(err instanceof Error && err.message ? messageT(err.message) : t("Couldn't start the payment. Please try again."));
       setBusy(false);
     }
   }
@@ -63,10 +65,10 @@ export default function PayButton({ token, amountCents, label }: { token: string
         disabled={busy}
         className="w-full rounded-full bg-amber px-8 py-4 text-[0.95rem] font-medium text-forest transition-colors hover:bg-amber-light disabled:opacity-50 sm:w-auto"
       >
-        {busy ? "Opening secure payment…" : (label ?? `Pay ${amount} now`)}
+        {busy ? t("Opening secure payment…") : (label ?? t("Pay {amount} now", { amount }))}
       </button>
       {error && (
-        <p role="alert" className="mt-4 border-l-2 border-amber-deep bg-amber/10 px-4 py-3 text-left text-sm">
+        <p role="alert" className="mt-4 border-s-2 border-amber-deep bg-amber/10 px-4 py-3 text-start text-sm">
           {error}
         </p>
       )}
