@@ -95,13 +95,12 @@ export async function recordSuccessfulPayment(order: PaymentOrder, gateway: stri
     paidAt: new Date().toISOString(),
     test: isTestGateway(),
   };
-  const pdf = await buildReceiptPdf(receipt).catch((error) => {
+  // The email and its PDF receipt are in the language the guest booked in
+  const language = (await getBooking(order.reference).catch(() => null))?.language;
+  const pdf = await buildReceiptPdf(receipt, language).catch((error) => {
     console.error("Receipt PDF failed", error);
     return null;
   });
-  // The email is in the language the guest booked in; the PDF stays in English (its fonts
-  // can't show every language's letters)
-  const language = (await getBooking(order.reference).catch(() => null))?.language;
   await sendEmail({
     to: order.guestEmail,
     ...paymentReceiptToGuest(order, transactionId, await siteI18nFor(language)),
