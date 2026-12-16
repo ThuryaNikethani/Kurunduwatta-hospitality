@@ -1,40 +1,44 @@
 import type { Metadata } from "next";
+import { getSiteT } from "@/lib/i18n/site-server";
 import Image from "next/image";
-import { getMenu } from "@/lib/cms";
+import { getMenu } from "@/lib/site-content";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
 import Reveal from "@/components/motion/Reveal";
 import PlannedSections from "@/components/ui/PlannedSections";
 import BookingCTA from "@/components/sections/BookingCTA";
 
-export const metadata: Metadata = {
-  title: "Dining",
-  description: "Sri Lankan and international cuisine at Kurunduwatta Villa & Cottages: buffets, BBQ, High Tea and à la carte.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getSiteT();
+  return {
+    title: t("Dining"),
+    description: t("Sri Lankan and international cuisine at Kurunduwatta Villa & Cottages: buffets, BBQ, High Tea and à la carte."),
+  };
+}
 
 export default async function DiningPage() {
-  const menu = await getMenu();
+  const [menu, t] = await Promise.all([getMenu(), getSiteT()]);
 
   return (
     <>
       <PageHero
-        eyebrow="Dining"
-        title="Sri Lankan & international cuisine"
+        eyebrow={t("Dining")}
+        title={t("Sri Lankan & international cuisine")}
         image="/images/gallery/dining-highlight.jpg"
-        intro="Buffets, live BBQ nights, High Tea and an à la carte menu, served at Kurunduwatta Villa."
+        intro={t("Buffets, live BBQ nights, High Tea and an à la carte menu, served at Kurunduwatta Villa.")}
       />
       <PlannedSections
         sections={[
-          { title: "Buffets", note: "For groups under 10: three breakfast buffets (USD 12 to 15), three lunch buffets (USD 10 to 18) and three dinner buffets (USD 18 to 22) per person.", src: "/images/gallery/buffet.jpg" },
-          { title: "Live BBQ Nights", note: "For groups of 10 or more: Classic Meat & Poultry (USD 22), Surf & Turf (USD 28) or the Grand Villa BBQ & Live Station (USD 35) per person.", src: "/images/gallery/bbq-grill-night.jpg" },
-          { title: "High Tea", note: "Ceylon Tea and tea-time treats in the tea garden. USD 10 per person.", src: "/images/gallery/high-tea.jpg" },
+          { title: t("Buffets"), note: t("For groups under 10: three breakfast buffets (USD 12 to 15), three lunch buffets (USD 10 to 18) and three dinner buffets (USD 18 to 22) per person."), src: "/images/gallery/buffet.jpg" },
+          { title: t("Live BBQ Nights"), note: t("For groups of 10 or more: Classic Meat & Poultry (USD 22), Surf & Turf (USD 28) or the Grand Villa BBQ & Live Station (USD 35) per person."), src: "/images/gallery/bbq-grill-night.jpg" },
+          { title: t("High Tea"), note: t("Ceylon Tea and tea-time treats in the tea garden. USD 10 per person."), src: "/images/gallery/high-tea.jpg" },
         ]}
       />
 
       <section className="bg-mist py-24">
         <Container>
-          <p className="eyebrow mb-4">Menu</p>
-          <h2 className="mb-16 font-display text-5xl">Our menu</h2>
+          <p className="eyebrow mb-4">{t("Menu")}</p>
+          <h2 className="mb-16 font-display text-5xl">{t("Our menu")}</h2>
           <div className="grid gap-6 md:grid-cols-3">
             {menu.map((section) => (
               <Reveal key={section.category} className="rounded-2xl bg-cream p-6">
