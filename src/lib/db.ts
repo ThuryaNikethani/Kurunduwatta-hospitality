@@ -49,6 +49,8 @@ CREATE INDEX IF NOT EXISTS bookings_dates_idx ON bookings (check_in, check_out);
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS meal_plan TEXT NOT NULL DEFAULT 'BB';
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'booking';
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'website';
+-- language: the website language the guest booked in (their emails, receipt and bill use it)
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT 'en';
 
 -- Guest reviews (published after approval) and private feedback (team only)
 CREATE TABLE IF NOT EXISTS reviews (
