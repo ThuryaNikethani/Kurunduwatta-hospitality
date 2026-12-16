@@ -1,23 +1,24 @@
 import Link from "next/link";
-import { getExperiences, getHomepage } from "@/lib/cms";
+import { getExperiences, getHomepage } from "@/lib/site-content";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 import Carousel from "@/components/ui/Carousel";
 import MoreLink from "@/components/ui/MoreLink";
+import { getSiteT } from "@/lib/i18n/site-server";
 
 // Photo tiles with the activity name on the photo; details are on each activity's page.
 export default async function ExperiencesPreview() {
-  const [experiences, { headings }] = await Promise.all([getExperiences(), getHomepage()]);
+  const [experiences, { headings }, t] = await Promise.all([getExperiences(), getHomepage(), getSiteT()]);
 
   return (
     <section className="bg-mist py-20 md:py-24">
       <Container>
         <SectionHeading {...headings.experiences} />
         <Carousel
-          label="Experiences"
+          label={t("Experiences")}
           itemClassName="w-[72%] sm:w-[40%] lg:w-[calc((100%-3.75rem)/4)]"
-          footer={<MoreLink href="/experiences">Discover all experiences</MoreLink>}
+          footer={<MoreLink href="/experiences">{t("Discover all experiences")}</MoreLink>}
         >
           {experiences.map((experience) => (
             <Link key={experience.slug} href={`/experiences/${experience.slug}`} className="group relative block overflow-hidden rounded-2xl">
