@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { siteDir, siteLanguages, siteLocale, siteMessageT, siteT, type SiteLanguage } from "@/lib/i18n/site";
+import type { Dictionary } from "@/lib/i18n/translate";
 import { MAX_QTY, billFor, billRows, lineLabel, money, needsPrice, statusLabels, type FolioOrder, type Money, type PosItem } from "@/lib/pos";
 import RequestPrices, { requestPrices, type PriceInputs } from "./RequestPrices";
 import type { Folio } from "@/lib/folio";
@@ -55,6 +57,8 @@ export default function FolioDesk({
   qrSvg,
   lkrRate,
   serviceRate,
+  guestLanguage,
+  guestDictionary,
 }: {
   booking: BookingInfo;
   stayName: string;
@@ -66,9 +70,17 @@ export default function FolioDesk({
   qrSvg: string | null;
   lkrRate: number | null;
   serviceRate: number; // % on orders, 0 = none
+  guestLanguage: SiteLanguage; // the website language the guest booked in: their bill and QR card are printed in it
+  guestDictionary: Dictionary | null;
 }) {
   const router = useRouter();
   const { t, messageT, locale } = useAdminT();
+  // The guest's language, for what is printed or sent to them
+  const g = useMemo(
+    () => ({ t: siteT(guestDictionary), messageT: siteMessageT(guestDictionary), locale: siteLocale(guestLanguage), dir: siteDir(guestLanguage) }),
+    [guestDictionary, guestLanguage],
+  );
+  const guestStay = g.messageT(stayName);
   const closed = Boolean(folio?.closedAt);
   const [sheet, setSheet] = useState<"bill" | "qr">("bill");
   const [busy, setBusy] = useState(false);
@@ -101,7 +113,7 @@ export default function FolioDesk({
   const rateNumber = Number(rate);
   const lkrOk = Number.isFinite(rateNumber) && rateNumber > 50 && rateNumber < 5000;
   const m: Money = currency === "LKR" && lkrOk ? { currency: "LKR", rate: rateNumber } : { currency: "USD", rate: 1 };
-  const rows = billRows(stayName, orders, bill);
+  const rows = billRows(guestStay, orders, bill, g.t);
 
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -205,43 +217,50 @@ export default function FolioDesk({
   // check-translations: off (the printed bill and QR card go to the guest: translated with the website's languages)
   const billSheet = (
     <div className={sheet === "bill" ? "print-area" : ""}>
-      <div className="border border-forest/10 bg-white p-6 text-[#0b0b0b] print:border-0 print:p-0">
-        <SheetHeader title={closed ? "Guest bill (paid)" : "Guest bill"} sub={`${booking.guestName} · ${stayName} · ${booking.reference}`} />
+      <p className="mb-2 text-xs text-muted print:hidden">
+        {t("Printed in the guest's language: {language}", { language: siteLanguages.find((l) => l.value === guestLanguage)!.native })}
+      </p>
+      <div lang={guestLanguage} dir={g.dir} className="border border-forest/10 bg-white p-6 text-[#0b0b0b] print:border-0 print:p-0">
+        <SheetHeader title={g.t(closed ? "Guest bill (paid)" : "Guest bill")} sub={`${booking.guestName} · ${guestStay} · ${booking.reference}`} />
         <p className="mt-2 text-center text-[12px] text-[#444]">
-          {formatDate(booking.checkIn)} → {formatDate(booking.checkOut)}
+          {formatDate(booking.checkIn, g.locale)} → {formatDate(booking.checkOut, g.locale)}
         </p>
         <table className="mt-5 w-full border-collapse text-[13px]">
           <tbody>
             {rows.map((r, i) => (
               <tr key={i} className="border-b border-[#e1e0d9] align-top">
-                <td className="py-1.5 pr-3">{r.label}</td>
-                <td className="whitespace-nowrap py-1.5 text-right tabular-nums">{r.cents < 0 ? `- ${money(-r.cents, m)}` : money(r.cents, m)}</td>
+                <td className="py-1.5 pe-3">{r.label}</td>
+                <td className="whitespace-nowrap py-1.5 text-end tabular-nums">{r.cents < 0 ? `- ${money(-r.cents, m)}` : money(r.cents, m)}</td>
               </tr>
             ))}
             <tr className="border-t-2 border-[#0b0b0b] font-bold">
-              <td className="py-2">{closed ? "Paid at check-out" : "To pay at check-out"}</td>
-              <td className="whitespace-nowrap py-2 text-right tabular-nums">{money(bill.dueCents, m)}</td>
+              <td className="py-2">{g.t(closed ? "Paid at check-out" : "To pay at check-out")}</td>
+              <td className="whitespace-nowrap py-2 text-end tabular-nums">{money(bill.dueCents, m)}</td>
             </tr>
           </tbody>
         </table>
-        {m.currency === "LKR" && <p className="mt-2 text-[11px] text-[#52514e]">Amounts in Sri Lankan rupees at USD 1 = LKR {m.rate.toFixed(2)}. Prices are set in US dollars.</p>}
+        {m.currency === "LKR" && <p className="mt-2 text-[11px] text-[#52514e]">{g.t("Amounts in Sri Lankan rupees at USD 1 = LKR {rate}. Prices are set in US dollars.", { rate: m.rate.toFixed(2) })}</p>}
         {closed && folio && (
           <p className="mt-2 text-[12px]">
-            Paid by {methods.find((x) => x.value === folio.paidMethod)?.label.toLowerCase() ?? folio.paidMethod} on {when(folio.closedAt!)} · {folio.closedBy}
+            {g.t("Paid by {method} on {date}", {
+              method: g.t(methods.find((x) => x.value === folio.paidMethod)?.label.toLowerCase() ?? folio.paidMethod),
+              date: when(folio.closedAt!, g.locale),
+            })}{" "}
+            · {folio.closedBy}
           </p>
         )}
-        {bill.waitingCents > 0 && !closed && <p className="mt-2 text-[11px] text-amber-deep print:hidden">Not on the bill yet: {money(bill.waitingCents, m)} in orders waiting to be accepted.</p>}
+        {bill.waitingCents > 0 && !closed && <p className="mt-2 text-[11px] text-amber-deep print:hidden">{t("Not on the bill yet: {amount} in orders waiting to be accepted.", { amount: money(bill.waitingCents, m) })}</p>}
         <div className="mt-10 grid grid-cols-2 gap-8 text-[11px] text-[#52514e]">
           <div>
             <div className="h-8 border-b border-[#52514e]" />
-            Guest signature
+            {g.t("Guest signature")}
           </div>
           <div>
             <div className="h-8 border-b border-[#52514e]" />
-            Cashier
+            {g.t("Cashier")}
           </div>
         </div>
-        <p className="mt-4 text-center text-[11px] text-[#52514e]">Thank you for staying at Kurunduwatta Villa</p>
+        <p className="mt-4 text-center text-[11px] text-[#52514e]">{g.t("Thank you for staying at Kurunduwatta Villa")}</p>
       </div>
     </div>
   );
@@ -293,7 +312,7 @@ export default function FolioDesk({
                   </button>
                   {phone && (
                     <a
-                      href={`https://wa.me/${phone}?text=${encodeURIComponent(`Welcome to Kurunduwatta Villa! Order food, drinks and activities to your room here: ${url}`)}`}
+                      href={`https://wa.me/${phone}?text=${encodeURIComponent(g.t("Welcome to Kurunduwatta Villa! Order food, drinks and activities to your room here: {url}", { url }))}`}
                       target="_blank"
                       rel="noreferrer"
                       className="text-leaf-deep underline"
@@ -301,7 +320,19 @@ export default function FolioDesk({
                       {t("Send link on WhatsApp")}
                     </a>
                   )}
-                  <QrShare qrSvg={qrSvg} url={url} guest={booking.guestName} stay={stayName} />
+                  <QrShare
+                    qrSvg={qrSvg}
+                    url={url}
+                    guest={booking.guestName}
+                    stay={guestStay}
+                    {...(guestLanguage === "en"
+                      ? {}
+                      : {
+                          heading: g.t("Order to your room"),
+                          lines: [g.t("Scan with your phone camera to order."), g.t("Food, drinks, activities and more.")] as [string, string],
+                          message: g.t("Welcome to Kurunduwatta Villa! Scan this QR code, or open {url}, to order food, drinks and activities to your room.", { url }),
+                        })}
+                  />
                   <PrintButtons label={t("Print QR card")} onBeforePrint={() => setSheet("qr")} />
                 </div>
               </div>
@@ -313,11 +344,11 @@ export default function FolioDesk({
       {/* check-translations: off */}
       {/* The QR card, only when printing it */}
       {sheet === "qr" && url && qrSvg && (
-        <div className="print-area hidden bg-white text-center text-[#0b0b0b] print:block">
-          <SheetHeader title="Order to your room" sub={`${stayName} · ${booking.guestName}`} />
+        <div lang={guestLanguage} dir={g.dir} className="print-area hidden bg-white text-center text-[#0b0b0b] print:block">
+          <SheetHeader title={g.t("Order to your room")} sub={`${guestStay} · ${booking.guestName}`} />
           <div className="mx-auto mt-4 w-56" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-          <p className="mt-3 text-[13px]">Scan with your phone camera to order food, drinks, activities and more.</p>
-          <p className="mt-1 text-[12px]">Orders are added to your room bill once we confirm them. You pay at check-out.</p>
+          <p className="mt-3 text-[13px]">{g.t("Scan with your phone camera to order food, drinks, activities and more.")}</p>
+          <p className="mt-1 text-[12px]">{g.t("Orders are added to your room bill once we confirm them. You pay at check-out.")}</p>
         </div>
       )}
 
