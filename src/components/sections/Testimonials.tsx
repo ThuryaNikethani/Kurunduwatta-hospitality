@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { getGoogleRating, getHomepage, getReviews } from "@/lib/cms";
+import { getGoogleRating, getHomepage, getReviews } from "@/lib/site-content";
 import { summarizeReviews, withOverallRating } from "@/lib/reviews";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Carousel from "@/components/ui/Carousel";
 import MoreLink from "@/components/ui/MoreLink";
 import Stars from "@/components/reviews/Stars";
+import { getSiteT } from "@/lib/i18n/site-server";
 
 export default async function Testimonials() {
-  const [reviews, googleRating, { headings }] = await Promise.all([getReviews(), getGoogleRating(), getHomepage()]);
+  const [reviews, googleRating, { headings }, tr] = await Promise.all([getReviews(), getGoogleRating(), getHomepage(), getSiteT()]);
   const summary = withOverallRating(summarizeReviews(reviews), googleRating);
   const featured = reviews.filter((r) => r.rating === 5).slice(0, 6);
 
@@ -17,18 +18,18 @@ export default async function Testimonials() {
       <Container>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionHeading {...headings.reviews} />
-          <div className="mb-12 text-right">
+          <div className="mb-12 text-end">
             <p className="font-display text-5xl">{summary.average.toFixed(1)}</p>
             <Stars rating={summary.average} />
-            <p className="text-sm text-muted">{summary.count} Google reviews</p>
+            <p className="text-sm text-muted">{tr("{count} Google reviews", { count: summary.count })}</p>
           </div>
         </div>
         <Carousel
-          label="Guest reviews"
+          label={tr("Guest reviews")}
           footer={
             <div className="flex flex-wrap items-center gap-6">
-              <MoreLink href="/reviews">Read all reviews</MoreLink>
-              <Link href="/reviews/write" className="rounded-full bg-forest px-5 py-2 text-sm font-medium text-cream hover:bg-moss">Write a review</Link>
+              <MoreLink href="/reviews">{tr("Read all reviews")}</MoreLink>
+              <Link href="/reviews/write" className="rounded-full bg-forest px-5 py-2 text-sm font-medium text-cream hover:bg-moss">{tr("Write a review")}</Link>
             </div>
           }
         >
