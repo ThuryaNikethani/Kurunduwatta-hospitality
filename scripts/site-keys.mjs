@@ -155,6 +155,93 @@ const built = {
 };
 for (const [where, list] of Object.entries(built)) for (const k of list) add(k, where);
 
+// Error messages from the public API routes and the checks they run (src/lib/booking.ts,
+// reservations.ts, contact.ts, reviews.ts, folio.ts, activity-times.ts, checkin-store.ts,
+// turnstile.ts, rate-limit.ts). The forms show them through messageT(), which also matches
+// the ones with values filled in, such as "Full Villa fits up to 8 guests."
+const apiErrors = [
+  "Invalid request.",
+  "Too many requests. Please wait a few minutes and try again.",
+  "Please complete the security check and try again.",
+  "Something went wrong. Please try again or contact us.",
+  "Something went wrong. Please try again.",
+  "We couldn't send your request. Please call or WhatsApp us on {phone}.",
+  "We couldn't send your message. Please call or WhatsApp us on {phone}.",
+  "We couldn't send your message. Please try again later.",
+  // availability and booking
+  "Please choose a day.",
+  "Unknown stay.",
+  "Please give a valid date range.",
+  "Couldn't load availability.",
+  "Couldn't check availability right now. Please try again or contact us.",
+  "Please choose your check-in and check-out dates.",
+  "Check-in can't be in the past.",
+  "Check-out must be after check-in.",
+  "For stays longer than {n} nights, please contact us directly.",
+  "At least one adult is required.",
+  "Please check the number of children.",
+  "Fits up to {n} guests",
+  "Booked for your dates",
+  "Please enter your name.",
+  "Please enter a valid email address.",
+  "Please enter a phone number.",
+  "Please check your details - some are longer than expected.",
+  "Please keep special requests under 3,000 characters.",
+  "{stay} fits up to {n} guests.",
+  "Sorry, the {stay} is already booked for some of your dates. Please choose other dates or another room.",
+  "{activity}: up to {count} at a time. Please book the rest later from your QR page.",
+  "{n} booking", "{n} bookings",
+  // activity times
+  "Please choose a day and time for {activity}.",
+  "Please choose a day during your stay for {activity}.",
+  "Sorry, {activity} is no longer free at that time. Please choose another time.",
+  "Sorry, {activity} is not free at that time. Please choose another time.",
+  "Activity not found.",
+  "Please choose a day and time.",
+  "This activity has already started. Please ask Reception to change it.",
+  "Please choose a day during the stay.",
+  "This activity can no longer be booked for a time. Please ask Reception.",
+  "This link can no longer be used. Please ask Reception.",
+  "Couldn't save the time. Please try again or call Reception.",
+  // contact and reviews
+  "Please write a short message (10+ characters).",
+  "Please keep your message under 3,000 characters.",
+  "Please choose an overall rating.",
+  "Please check your ratings.",
+  "Please write at least a few sentences (20+ characters).",
+  "Please give your review a title.",
+  "Please choose a trip type.",
+  "Please confirm your review can be published.",
+  // guest orders
+  "Couldn't send the order. Please try again or call Reception.",
+  "Orders can be added only while the guest is staying.",
+  "This guest has already checked out.",
+  "Please choose at least one item.",
+  "Please order at most {n} different items at a time.",
+  "Please choose a quantity from 1 to {n}.",
+  "One of the items is no longer on the menu. Please refresh the page.",
+  "Please write what you need in up to {n} letters.",
+  "Please keep the note under 300 characters.",
+  // payments
+  "This payment link has expired. Please contact us for a new one.",
+  "This payment has already been made. Thank you!",
+  "This booking was cancelled. Please contact us.",
+  "Online payment is not available right now. Please pay by bank transfer.",
+  // guest check-in form
+  "Couldn't send the form. Please try again or ask Reception.",
+  "This link has expired or was already used. Please ask Reception for a new one.",
+  "Invalid form.",
+  'Please check "{field}".',
+  '"{field}" is longer than expected.',
+  "The {label} couldn't be read. Please sign again.",
+  "The {label} is too large. Please clear it and sign again.",
+  "guest signature", "staff signature",
+  "Please enter the guest's name.",
+  "Please check the email address.",
+  "Please sign the form at the bottom.",
+];
+for (const k of apiErrors) add(k, "ui");
+
 // The default website content
 const content = await import(pathToFileURL(path.join(root, "src/data/placeholder.ts")).href);
 const alt = (m) => m?.alt;
