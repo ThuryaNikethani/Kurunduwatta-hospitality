@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
-import { getExperiences, getExtras, getOffers, getStays } from "@/lib/cms";
+import { getSiteT } from "@/lib/i18n/site-server";
+import { getExperiences, getExtras, getOffers, getStays } from "@/lib/site-content";
 import { todayIso } from "@/lib/booking";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
 import BookingFlow from "@/components/booking/BookingFlow";
 import { addDays } from "@/components/booking/format";
 
-export const metadata: Metadata = {
-  title: "Book Your Stay",
-  description: "Check availability and reserve your stay at Kurunduwatta Villa.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getSiteT();
+  return {
+    title: t("Book Your Stay"),
+    description: t("Check availability and reserve your stay at Kurunduwatta Villa."),
+  };
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -21,7 +25,7 @@ const param = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 // Links can pre-fill it, e.g. /booking?checkIn=2026-12-01&checkOut=2026-12-04&guests=2&stay=villa-double-suite&offer=honeymoon-romantic-escape
 export default async function BookingPage({ searchParams }: Props) {
   const query = await searchParams;
-  const [stays, extras, experiences, offers] = await Promise.all([getStays(), getExtras(), getExperiences(), getOffers()]);
+  const [stays, extras, experiences, offers, t] = await Promise.all([getStays(), getExtras(), getExperiences(), getOffers(), getSiteT()]);
 
   const today = todayIso();
   const checkIn = param(query.checkIn) ?? addDays(today, 14);
@@ -40,10 +44,10 @@ export default async function BookingPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHero eyebrow="Reserve" title="Book your stay" intro="A 50% advance payment confirms your reservation; the balance is settled on arrival. Confirmed bookings cannot be cancelled." />
+      <PageHero eyebrow={t("Reserve")} title={t("Book your stay")} intro={t("A 50% advance payment confirms your reservation; the balance is settled on arrival. Confirmed bookings cannot be cancelled.")} />
       <Container className="py-20">
         {offer && (
-          <p className="mb-12 border-l-2 border-leaf-deep bg-leaf/15 px-5 py-4">
+          <p className="mb-12 border-s-2 border-leaf-deep bg-leaf/15 px-5 py-4">
             <span className="font-medium">{offer.title}:</span> {offer.summary}
           </p>
         )}
