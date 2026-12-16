@@ -10,7 +10,7 @@ import Testimonials from "@/components/sections/Testimonials";
 import LocationTeaser from "@/components/sections/LocationTeaser";
 import BookingCTA from "@/components/sections/BookingCTA";
 import OfferPopup from "@/components/sections/OfferPopup";
-import { getFeaturedOffer, getHomepage } from "@/lib/cms";
+import { getFeaturedOffer, getHomepage } from "@/lib/site-content";
 
 // Refresh every 5 minutes so newly approved reviews appear (approving also refreshes it straight away).
 export const revalidate = 300;
