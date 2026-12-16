@@ -1,25 +1,29 @@
 import type { Metadata } from "next";
-import { getOffers } from "@/lib/cms";
+import { getSiteT } from "@/lib/i18n/site-server";
+import { getOffers } from "@/lib/site-content";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import Reveal from "@/components/motion/Reveal";
 
-export const metadata: Metadata = {
-  title: "Offers",
-  description: "Packages and offers at Kurunduwatta Villa & Cottages.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getSiteT();
+  return {
+    title: t("Offers"),
+    description: t("Packages and offers at Kurunduwatta Villa & Cottages."),
+  };
+}
 
 export default async function OffersPage() {
-  const offers = await getOffers();
+  const [offers, t] = await Promise.all([getOffers(), getSiteT()]);
 
   return (
     <>
       <PageHero
-        eyebrow="Offers"
-        title="Special offers"
+        eyebrow={t("Offers")}
+        title={t("Special offers")}
         image="/images/stays/garden-waterfall.jpg"
-        intro="Packages for long stays, honeymoons and tea lovers. Final prices depend on room category, meal plan and package inclusions."
+        intro={t("Packages for long stays, honeymoons and tea lovers. Final prices depend on room category, meal plan and package inclusions.")}
       />
       <Container className="grid gap-6 py-20 md:grid-cols-2 lg:grid-cols-3">
         {offers.map((offer) => (
@@ -37,7 +41,7 @@ export default async function OffersPage() {
             </ul>
             <p className="mt-6 text-xs uppercase tracking-[0.2em] text-muted">{offer.validUntil}</p>
             <div className="mt-6">
-              <Button href={`/booking?offer=${offer.slug}`} variant="dark">Book this offer</Button>
+              <Button href={`/booking?offer=${offer.slug}`} variant="dark">{t("Book this offer")}</Button>
             </div>
           </Reveal>
         ))}
