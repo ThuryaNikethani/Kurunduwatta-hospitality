@@ -6,10 +6,12 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { sriLankaToday } from "@/lib/booking";
 import type { Offer } from "@/lib/types";
+import { useSiteT } from "@/components/i18n/SiteLanguage";
 
 // Homepage popup for the featured offer (set in /admin/prices). Each visitor sees it once
 // per offer: closing it, or following its links, means it won't show again.
 export default function OfferPopup({ offer }: { offer: Offer }) {
+  const { t } = useSiteT();
   const [open, setOpen] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   const seenKey = `kv-offer-seen-${offer.slug}`;
@@ -67,8 +69,8 @@ export default function OfferPopup({ offer }: { offer: Offer }) {
               ref={closeButton}
               type="button"
               onClick={close}
-              aria-label="Close"
-              className="absolute right-3 top-3 z-10 rounded-full bg-cream/90 p-2 text-forest hover:bg-cream"
+              aria-label={t("Close")}
+              className="absolute end-3 top-3 z-10 rounded-full bg-cream/90 p-2 text-forest hover:bg-cream"
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
                 <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
@@ -80,7 +82,7 @@ export default function OfferPopup({ offer }: { offer: Offer }) {
               </div>
             )}
             <div className="p-6 sm:p-8">
-              <span className="w-fit rounded-full bg-amber px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.15em]">New offer</span>
+              <span className="w-fit rounded-full bg-amber px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.15em]">{t("New offer")}</span>
               <h2 id="offer-popup-title" className="mt-4 font-display text-4xl leading-tight">{offer.title}</h2>
               <p className="mt-2 text-lg font-medium text-leaf-deep">{offer.saving}</p>
               <p className="mt-3 text-muted">{offer.summary}</p>
@@ -100,10 +102,10 @@ export default function OfferPopup({ offer }: { offer: Offer }) {
                   onClick={close}
                   className="rounded-full bg-forest px-6 py-3 text-sm font-medium text-cream transition-colors hover:bg-moss"
                 >
-                  Book this offer
+                  {t("Book this offer")}
                 </Link>
                 <Link href="/offers" onClick={close} className="rounded-full border border-forest/25 px-6 py-3 text-sm font-medium hover:border-forest">
-                  See all offers
+                  {t("See all offers")}
                 </Link>
               </div>
             </div>
