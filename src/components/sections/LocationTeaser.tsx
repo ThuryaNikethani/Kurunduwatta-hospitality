@@ -1,12 +1,13 @@
-import { getHomepage, getTravelTimes } from "@/lib/cms";
+import { getHomepage, getTravelTimes } from "@/lib/site-content";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import MoreLink from "@/components/ui/MoreLink";
 import Reveal from "@/components/motion/Reveal";
 import LocationMap from "./LocationMap";
+import { getSiteT } from "@/lib/i18n/site-server";
 
 export default async function LocationTeaser() {
-  const [travelTimes, { headings }] = await Promise.all([getTravelTimes(), getHomepage()]);
+  const [travelTimes, { headings }, t] = await Promise.all([getTravelTimes(), getHomepage(), getSiteT()]);
 
   return (
     <section className="py-20 md:py-24">
@@ -22,7 +23,7 @@ export default async function LocationTeaser() {
             ))}
           </div>
           <div className="mt-8">
-            <MoreLink href="/location">Getting here</MoreLink>
+            <MoreLink href="/location">{t("Getting here")}</MoreLink>
           </div>
         </div>
         <Reveal>
