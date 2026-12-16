@@ -3,6 +3,7 @@ import { MAX_UNITS, experiencePriceLabel, extraPriceLabel, formatPrice, mealPlan
 import { capacityOf, isTimed, stayDays, type ActivityTime } from "@/lib/activity-hours";
 import { StepActions } from "./fields";
 import ActivityTimePicker, { type DayTimes } from "./ActivityTimePicker";
+import { useT } from "@/components/i18n/I18nContext";
 
 async function loadTimes(slug: string, day: string, units: number): Promise<DayTimes> {
   const res = await fetch(`/api/activity-times?${new URLSearchParams({ slug, day, units: String(units) })}`, { cache: "no-store" });
@@ -50,6 +51,7 @@ export default function StepExtras({
   onBack: () => void;
   onSubmit: () => void;
 }) {
+  const { t } = useT();
   return (
     <form
       onSubmit={(e) => {
@@ -57,11 +59,11 @@ export default function StepExtras({
         onSubmit();
       }}
     >
-      <h2 className="font-display text-4xl md:text-5xl">Make it special</h2>
-      <p className="mt-3 text-muted">Choose your meal plan, then add extras now or arrange them with us later.</p>
+      <h2 className="font-display text-4xl md:text-5xl">{t("Make it special")}</h2>
+      <p className="mt-3 text-muted">{t("Choose your meal plan, then add extras now or arrange them with us later.")}</p>
 
-      <h3 className="mt-10 font-display text-3xl">Meal plan</h3>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label="Meal plan">
+      <h3 className="mt-10 font-display text-3xl">{t("Meal plan")}</h3>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label={t("Meal plan")}>
         {mealPlans.map((plan) => (
           <label
             key={plan}
@@ -79,16 +81,16 @@ export default function StepExtras({
             />
             <span>
               <span className="block font-medium">
-                {mealPlanLabels[plan]} <span className="text-muted">({plan})</span>
+                {t(mealPlanLabels[plan])} <span className="text-muted">({plan})</span>
               </span>
-              <span className="mt-1 block text-sm text-muted">{mealPlanDetails[plan]}</span>
-              {stay?.rates && <span className="mt-2 block text-sm text-amber-deep">{formatPrice(ratesFor(stay, guests)[plan])} per night</span>}
+              <span className="mt-1 block text-sm text-muted">{t(mealPlanDetails[plan])}</span>
+              {stay?.rates && <span className="mt-2 block text-sm text-amber-deep">{formatPrice(ratesFor(stay, guests)[plan])} {t("per night")}</span>}
             </span>
           </label>
         ))}
       </div>
 
-      <h3 className="mt-12 font-display text-3xl">Extras</h3>
+      <h3 className="mt-12 font-display text-3xl">{t("Extras")}</h3>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {extras.map((extra) => (
           <Option
@@ -97,15 +99,19 @@ export default function StepExtras({
             onChange={() => onToggleExtra(extra.id)}
             title={extra.name}
             description={extra.description}
-            price={extraPriceLabel(extra, mealPlan)}
+            price={extraPriceLabel(extra, mealPlan, t)}
           />
         ))}
       </div>
 
-      <h3 className="mt-12 font-display text-3xl">Experiences</h3>
+      <h3 className="mt-12 font-display text-3xl">{t("Experiences")}</h3>
       <p className="mt-2 text-sm text-muted">
-        Priced for {guests} guest{guests === 1 ? "" : "s"}, or per kayak, boat ride or bike. Choose a day and time now, or later from the QR code you get at
-        check-in. Outdoor activities run from 8 am to 5 pm; the pool table until 10 pm.
+        {t(
+          guests === 1
+            ? "Priced for {guests} guest, or per kayak, boat ride or bike. Choose a day and time now, or later from the QR code you get at check-in. Outdoor activities run from 8 am to 5 pm; the pool table until 10 pm."
+            : "Priced for {guests} guests, or per kayak, boat ride or bike. Choose a day and time now, or later from the QR code you get at check-in. Outdoor activities run from 8 am to 5 pm; the pool table until 10 pm.",
+          { guests },
+        )}
       </p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {experiences.map((experience) => {
@@ -120,15 +126,15 @@ export default function StepExtras({
               onChange={() => onToggleExperience(experience.slug)}
               title={experience.title}
               description={`${experience.duration} · ${experience.summary}`}
-              price={experiencePriceLabel(experience, mealPlan)}
+              price={experiencePriceLabel(experience, mealPlan, t)}
             >
               {experience.perUnit && checked && (
                 <span className="mt-3 flex items-center gap-3 text-sm" onClick={(e) => e.preventDefault()}>
-                  <span className="text-muted">How many {experience.perUnit}s?</span>
+                  <span className="text-muted">{t(`How many ${experience.perUnit}s?`)}</span>
                   <Stepper
                     value={units}
                     max={timed ? capacityOf(experience) : undefined}
-                    label={`Number of ${experience.perUnit}s`}
+                    label={t(`Number of ${experience.perUnit}s`)}
                     onChange={(n) => onUnits(experience.slug, n)}
                   />
                 </span>
@@ -138,7 +144,7 @@ export default function StepExtras({
                   <ActivityTimePicker
                     // a new number of kayaks / bikes needs a fresh list of free times
                     key={`${experience.slug}-${units}`}
-                    label={`Day and time for ${experience.title}`}
+                    label={t("Day and time for {activity}", { activity: experience.title })}
                     days={stayDays(checkIn, checkOut)}
                     minutes={experience.slotMinutes}
                     value={chosenTime}
@@ -146,7 +152,7 @@ export default function StepExtras({
                     loadTimes={(day) => loadTimes(experience.slug, day, experience.perUnit ? units : 1)}
                   />
                   <span className="mt-2 block text-xs text-muted">
-                    {chosenTime ? "Tap the time again to choose later instead." : "No time chosen: you can choose it later from your QR code."}
+                    {t(chosenTime ? "Tap the time again to choose later instead." : "No time chosen: you can choose it later from your QR code.")}
                   </span>
                 </span>
               )}
@@ -155,20 +161,21 @@ export default function StepExtras({
         })}
       </div>
 
-      <StepActions onBack={onBack} nextLabel="Continue" />
+      <StepActions onBack={onBack} nextLabel={t("Continue")} />
     </form>
   );
 }
 
 export function Stepper({ value, label, onChange, max = MAX_UNITS }: { value: number; label: string; onChange: (n: number) => void; max?: number }) {
+  const { t } = useT();
   const button = "h-8 w-8 border border-forest/20 hover:border-forest/50 disabled:opacity-30";
   return (
     <span className="flex items-center gap-2" role="group" aria-label={label}>
-      <button type="button" className={button} disabled={value <= 1} onClick={() => onChange(value - 1)} aria-label="Fewer">
+      <button type="button" className={button} disabled={value <= 1} onClick={() => onChange(value - 1)} aria-label={t("Fewer")}>
         −
       </button>
       <span className="w-6 text-center" aria-live="polite">{value}</span>
-      <button type="button" className={button} disabled={value >= max} onClick={() => onChange(value + 1)} aria-label="More">
+      <button type="button" className={button} disabled={value >= max} onClick={() => onChange(value + 1)} aria-label={t("More")}>
         +
       </button>
     </span>
