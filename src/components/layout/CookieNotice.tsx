@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSiteT } from "@/components/i18n/SiteLanguage";
 import { OPEN_SETTINGS_EVENT, analyticsId, openCookieSettings, readConsent, saveConsent, type Consent } from "@/lib/consent";
 
 // Asks before using analytics cookies. Shown only when analytics is set up
 // (NEXT_PUBLIC_GA_ID) and the visitor hasn't chosen yet.
 export default function CookieNotice() {
   const pathname = usePathname();
+  const { t } = useSiteT();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -29,14 +31,13 @@ export default function CookieNotice() {
   return (
     <div
       role="dialog"
-      aria-label="Cookie preferences"
-      className="theme-dark fixed inset-x-4 bottom-4 z-50 bg-forest p-6 text-cream shadow-xl shadow-black/30 md:right-auto md:bottom-8 md:left-8 md:max-w-md"
+      aria-label={t("Cookie preferences")}
+      className="theme-dark fixed inset-x-4 bottom-4 z-50 bg-forest p-6 text-cream shadow-xl shadow-black/30 md:end-auto md:bottom-8 md:start-8 md:max-w-md"
     >
-      <p className="font-display text-2xl">Cookies</p>
+      <p className="font-display text-2xl">{t("Cookies")}</p>
       <p className="mt-2 text-sm text-cream/70">
-        With your permission we use analytics cookies to see how visitors use our website, so we can improve it. We never use
-        advertising cookies.{" "}
-        <Link href="/privacy" className="underline hover:text-leaf">Privacy policy</Link>
+        {t("With your permission we use analytics cookies to see how visitors use our website, so we can improve it. We never use advertising cookies.")}{" "}
+        <Link href="/privacy" className="underline hover:text-leaf">{t("Privacy policy")}</Link>
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
         <button
@@ -44,14 +45,14 @@ export default function CookieNotice() {
           onClick={() => choose("granted")}
           className="rounded-full bg-amber px-6 py-3 text-sm font-medium text-forest transition-colors hover:bg-amber-light"
         >
-          Accept
+          {t("Accept")}
         </button>
         <button
           type="button"
           onClick={() => choose("denied")}
           className="rounded-full border border-cream/30 px-6 py-3 text-sm font-medium transition-colors hover:border-cream"
         >
-          Decline
+          {t("Decline")}
         </button>
       </div>
     </div>
@@ -60,10 +61,11 @@ export default function CookieNotice() {
 
 // "Cookie settings" link that reopens the notice (only when analytics is set up).
 export function CookieSettingsLink({ className = "" }: { className?: string }) {
+  const { t } = useSiteT();
   if (!analyticsId) return null;
   return (
     <button type="button" onClick={openCookieSettings} className={className}>
-      Cookie settings
+      {t("Cookie settings")}
     </button>
   );
 }
