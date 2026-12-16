@@ -1,12 +1,13 @@
-import { getHomepage, getStats } from "@/lib/cms";
+import { getHomepage, getStats } from "@/lib/site-content";
 import Emphasis from "@/components/ui/Emphasis";
 import Container from "@/components/ui/Container";
 import Reveal from "@/components/motion/Reveal";
 import MoreLink from "@/components/ui/MoreLink";
+import { getSiteT } from "@/lib/i18n/site-server";
 
 // Welcome line with key facts; the full story is on /about.
 export default async function Intro() {
-  const [stats, { intro }] = await Promise.all([getStats(), getHomepage()]);
+  const [stats, { intro }, t] = await Promise.all([getStats(), getHomepage(), getSiteT()]);
 
   return (
     <section className="py-20 md:py-24">
@@ -18,7 +19,7 @@ export default async function Intro() {
               <Emphasis text={intro.title} className="italic text-leaf-deep" />
             </h2>
           </div>
-          <MoreLink href="/about">Our story</MoreLink>
+          <MoreLink href="/about">{t("Our story")}</MoreLink>
         </Reveal>
 
         <div className="mt-12 grid grid-cols-2 gap-4 md:grid-cols-4">
