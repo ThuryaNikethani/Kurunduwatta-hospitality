@@ -2,6 +2,7 @@ import type { SearchInput } from "@/lib/booking";
 import { MAX_NIGHTS } from "@/lib/pricing";
 import { addDays } from "./format";
 import { Counter, ErrorMessage, Field, StepActions, inputClass } from "./fields";
+import { useSiteT } from "@/components/i18n/SiteLanguage";
 
 // Step 1 - dates and number of guests.
 export default function StepDates({
@@ -19,6 +20,7 @@ export default function StepDates({
   onChange: (search: SearchInput) => void;
   onSubmit: () => void;
 }) {
+  const { t } = useSiteT();
   function setCheckIn(checkIn: string) {
     // Keep check-out after check-in
     const checkOut = search.checkOut && search.checkOut > checkIn ? search.checkOut : addDays(checkIn, 2);
@@ -32,14 +34,14 @@ export default function StepDates({
         onSubmit();
       }}
     >
-      <h2 className="font-display text-4xl md:text-5xl">When would you like to stay?</h2>
-      <p className="mt-3 text-muted">Check-in from 2:00 PM · Check-out at 12:00 PM (noon)</p>
+      <h2 className="font-display text-4xl md:text-5xl">{t("When would you like to stay?")}</h2>
+      <p className="mt-3 text-muted">{t("Check-in from 2:00 PM · Check-out at 12:00 PM (noon)")}</p>
 
       <div className="mt-10 grid gap-8 sm:grid-cols-2">
-        <Field label="Check-in">
+        <Field label={t("Check-in")}>
           <input type="date" required min={today} value={search.checkIn} onChange={(e) => setCheckIn(e.target.value)} className={inputClass} />
         </Field>
-        <Field label="Check-out">
+        <Field label={t("Check-out")}>
           <input
             type="date"
             required
@@ -53,12 +55,12 @@ export default function StepDates({
       </div>
 
       <div className="mt-10">
-        <Counter label="Adults" hint="Ages 13 and over" value={search.adults} min={1} max={8} onChange={(adults) => onChange({ ...search, adults })} />
-        <Counter label="Children" hint="Ages 0 to 12" value={search.children} min={0} max={6} onChange={(children) => onChange({ ...search, children })} />
+        <Counter label={t("Adults")} hint={t("Ages 13 and over")} value={search.adults} min={1} max={8} onChange={(adults) => onChange({ ...search, adults })} />
+        <Counter label={t("Children")} hint={t("Ages 0 to 12")} value={search.children} min={0} max={6} onChange={(children) => onChange({ ...search, children })} />
       </div>
 
       <ErrorMessage message={error} />
-      <StepActions nextLabel="Check availability" busy={busy} />
+      <StepActions nextLabel={t("Check availability")} busy={busy} />
     </form>
   );
 }
