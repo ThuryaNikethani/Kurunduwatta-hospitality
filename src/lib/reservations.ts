@@ -14,6 +14,7 @@ import { getDb, type Query } from "./db";
 import { isNightFree, nightsBetween, usageByNight, type BookedStay } from "./inventory";
 import { calculateQuote, countNights, ratesFor, unitsFor } from "./pricing";
 import { mealPlans, type Experience, type MealPlan, type Stay } from "./types";
+import type { SiteLanguage } from "./i18n/site";
 import {
   BookingError,
   validateSearch,
@@ -90,6 +91,7 @@ type NewRow = {
   status: "pending" | "confirmed";
   paymentStatus: "unpaid" | "paid";
   adminNotes: string;
+  language?: SiteLanguage; // the guest's website language (English when staff add the booking)
 };
 
 // The availability check and the insert run in one locked transaction,
@@ -105,8 +107,8 @@ async function insertIfFree(row: NewRow, conflictMessage: string, activities: Ne
     await query(
       `INSERT INTO bookings (reference, stay_slug, check_in, check_out, adults, children, guest_name, guest_email,
          guest_phone, guest_country, arrival_time, requests, extras, experiences, offer, payment_method, total_cents,
-         advance_cents, meal_plan, kind, source, status, payment_status, admin_notes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::text::jsonb,$14::text::jsonb,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)`,
+         advance_cents, meal_plan, kind, source, status, payment_status, admin_notes, language)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::text::jsonb,$14::text::jsonb,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
       [
         row.reference,
         row.stay.slug,
@@ -132,6 +134,7 @@ async function insertIfFree(row: NewRow, conflictMessage: string, activities: Ne
         row.status,
         row.paymentStatus,
         row.adminNotes,
+        row.language ?? "en",
       ],
     );
     try {
@@ -171,7 +174,7 @@ function timedActivities(
 const validMealPlan = (plan: unknown): MealPlan => (mealPlans.includes(plan as MealPlan) ? (plan as MealPlan) : "BB");
 
 // Validates, prices and saves a booking request from the website.
-export async function createBooking(request: BookingRequest): Promise<BookingConfirmation & { stayName: string }> {
+export async function createBooking(request: BookingRequest, language: SiteLanguage = "en"): Promise<BookingConfirmation & { stayName: string }> {
   const error = validateSearch(request);
   if (error) throw new BookingError(error);
 
@@ -236,6 +239,7 @@ export async function createBooking(request: BookingRequest): Promise<BookingCon
       status: "pending",
       paymentStatus: "unpaid",
       adminNotes: "",
+      language,
     },
     `Sorry, the ${stay.name} is already booked for some of your dates. Please choose other dates or another room.`,
     timedActivities(chosenExperiences, request.experienceUnits, request.experienceTimes, "booking", true),
@@ -457,13 +461,14 @@ export type BookingRow = {
   adminNotes: string;
   createdAt: string;
   holdExpired: boolean;
+  language: SiteLanguage;
 };
 
 const ROW = `reference, stay_slug AS "staySlug", check_in::text AS "checkIn", check_out::text AS "checkOut", adults, children,
   guest_name AS "guestName", guest_email AS "guestEmail", guest_phone AS "guestPhone", guest_country AS "guestCountry",
   arrival_time AS "arrivalTime", requests, extras, experiences, offer, payment_method AS "paymentMethod",
   total_cents AS "totalCents", advance_cents AS "advanceCents", meal_plan AS "mealPlan", kind, source, status,
-  payment_status AS "paymentStatus", transaction_id AS "transactionId", admin_notes AS "adminNotes", created_at::text AS "createdAt",
+  payment_status AS "paymentStatus", transaction_id AS "transactionId", admin_notes AS "adminNotes", created_at::text AS "createdAt", language,
   (status = 'pending' AND payment_status = 'unpaid' AND created_at <= now() - interval '${HOLD_HOURS} hours') AS "holdExpired"`;
 
 export async function listBookings(filter: "upcoming" | "past" | "all" = "upcoming"): Promise<BookingRow[]> {
