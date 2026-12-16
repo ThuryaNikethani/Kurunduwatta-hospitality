@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/components/i18n/I18nContext";
 
 const words = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
 
@@ -18,6 +19,7 @@ export default function StarInput({
   onChange: (value: number) => void;
   size?: string;
 }) {
+  const { t } = useT();
   const [hover, setHover] = useState(0);
   const shown = hover || value;
 
@@ -43,11 +45,11 @@ export default function StarInput({
             >
               ★
             </span>
-            <span className="sr-only">{n} star{n === 1 ? "" : "s"}</span>
+            <span className="sr-only">{t(n === 1 ? "{n} star" : "{n} stars", { n })}</span>
           </label>
         ))}
       </div>
-      <span className="text-sm text-muted">{words[shown]}</span>
+      <span className="text-sm text-muted">{words[shown] && t(words[shown])}</span>
     </fieldset>
   );
 }
