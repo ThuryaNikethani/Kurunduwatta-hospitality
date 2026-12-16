@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { navigation, site } from "@/lib/site";
 import { sriLankaToday } from "@/lib/booking";
 import type { Offer } from "@/lib/types";
+import { LanguagePicker, useSiteT } from "@/components/i18n/SiteLanguage";
 
 export type FeaturedOffer = Pick<Offer, "slug" | "title" | "saving" | "featuredUntil">;
 
@@ -16,6 +17,7 @@ export type FeaturedOffer = Pick<Offer, "slug" | "title" | "saving" | "featuredU
 // A featured offer (set in /admin/prices) is announced in a strip above it while at the top of the page.
 export default function Header({ featured }: { featured: FeaturedOffer | null }) {
   const pathname = usePathname();
+  const { t } = useSiteT();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [stripClosed, setStripClosed] = useState(false);
@@ -73,15 +75,15 @@ export default function Header({ featured }: { featured: FeaturedOffer | null })
           >
             <div className="min-h-0 overflow-hidden">
               <div className="relative mx-auto flex max-w-7xl items-center justify-center gap-3 px-10 py-2 text-center text-xs md:text-sm">
-                <span className="rounded-full bg-forest px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber">New</span>
+                <span className="rounded-full bg-forest px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber">{t("New")}</span>
                 <Link href="/offers" tabIndex={showStrip ? 0 : -1} className="line-clamp-2 font-medium hover:underline md:truncate">
-                  {featured.title} · {featured.saving} <span aria-hidden>→</span>
+                  {featured.title} · {featured.saving} <span aria-hidden className="inline-block rtl:rotate-180">→</span>
                 </Link>
                 <button
                   type="button"
                   onClick={closeStrip}
                   tabIndex={showStrip ? 0 : -1}
-                  aria-label="Close offer announcement"
+                  aria-label={t("Close offer announcement")}
                   className="absolute right-2 p-2 hover:opacity-70 md:right-6"
                 >
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -94,7 +96,7 @@ export default function Header({ featured }: { featured: FeaturedOffer | null })
         )}
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-8">
           <div className="flex items-center gap-3 md:gap-5">
-            <button type="button" onClick={() => setOpen(true)} className="-ml-2 p-2" aria-label="Open menu" aria-expanded={open}>
+            <button type="button" onClick={() => setOpen(true)} className="-ml-2 p-2" aria-label={t("Open menu")} aria-expanded={open}>
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
                 <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
               </svg>
@@ -112,16 +114,17 @@ export default function Header({ featured }: { featured: FeaturedOffer | null })
           </div>
 
           <div className="flex items-center gap-5 text-sm font-medium md:gap-7">
-            <Link href="/offers" className="hidden hover:opacity-70 lg:inline">Offers</Link>
-            <Link href="/contact" className="hidden hover:opacity-70 lg:inline">Contact</Link>
-            <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="hidden hover:opacity-70 md:inline">{site.phone}</a>
+            <Link href="/offers" className="hidden hover:opacity-70 lg:inline">{t("Offers")}</Link>
+            <Link href="/contact" className="hidden hover:opacity-70 lg:inline">{t("Contact")}</Link>
+            <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="hidden hover:opacity-70 md:inline" dir="ltr">{site.phone}</a>
+            <LanguagePicker />
             <Link
               href="/booking"
               className={`whitespace-nowrap rounded-full px-5 py-2.5 transition-colors md:px-6 ${
                 overHero ? "bg-amber text-forest hover:bg-amber-light" : "bg-forest text-cream hover:bg-moss"
               }`}
             >
-              Book Now
+              {t("Book Now")}
             </Link>
           </div>
         </div>
@@ -144,12 +147,12 @@ export default function Header({ featured }: { featured: FeaturedOffer | null })
               exit={{ x: "-100%" }}
               transition={{ type: "tween", duration: 0.3 }}
               data-lenis-prevent
-              aria-label="Main menu"
+              aria-label={t("Main menu")}
               className="fixed inset-y-0 left-0 z-[70] flex w-full max-w-md flex-col overflow-y-auto bg-cream px-8 py-6 text-forest"
             >
               <div className="flex items-center justify-between">
                 <Image src="/images/logo.png" alt={site.name} width={160} height={84} className="h-10 w-auto" />
-                <button type="button" onClick={() => setOpen(false)} className="-mr-2 p-2" aria-label="Close menu">
+                <button type="button" onClick={() => setOpen(false)} className="-mr-2 p-2" aria-label={t("Close menu")}>
                   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
                     <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
                   </svg>
@@ -165,21 +168,21 @@ export default function Header({ featured }: { featured: FeaturedOffer | null })
                         pathname === item.href ? "text-leaf-deep" : ""
                       }`}
                     >
-                      {item.label}
-                      <span aria-hidden className="text-base">→</span>
+                      {t(item.label)}
+                      <span aria-hidden className="text-base rtl:rotate-180">→</span>
                     </Link>
                   </li>
                 ))}
               </ul>
 
               <Link href="/booking" className="mt-8 rounded-full bg-amber px-6 py-3 text-center font-medium text-forest hover:bg-amber-light">
-                Book your stay
+                {t("Book your stay")}
               </Link>
 
               <div className="mt-auto space-y-1 pt-10 text-sm text-muted">
                 <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="block hover:text-forest">{site.phone}</a>
                 <a href={`mailto:${site.email}`} className="block hover:text-forest">{site.email}</a>
-                <a href={`https://wa.me/${site.whatsapp}`} className="block hover:text-forest">WhatsApp us</a>
+                <a href={`https://wa.me/${site.whatsapp}`} className="block hover:text-forest">{t("WhatsApp us")}</a>
               </div>
             </motion.nav>
           </>
