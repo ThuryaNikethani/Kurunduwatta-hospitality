@@ -1,0 +1,235 @@
+// Lists the public website's wording for the translations (src/lib/i18n/site/<lang>.ts).
+//   node --experimental-strip-types --no-warnings scripts/site-keys.mjs           check every dictionary
+//   node --experimental-strip-types --no-warnings scripts/site-keys.mjs --json    print the keys as JSON
+//
+// Keys come from t("...") calls in the public pages and components, the text built in code
+// (listed in `built` below) and the default website content in src/data/placeholder.ts.
+// Each key is "ui" (needed in the browser) or "pages" (server only).
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const rel = (f) => path.relative(root, f).replaceAll("\\", "/");
+
+const files = [];
+const walk = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) walk(full);
+    else if (/\.tsx?$/.test(name)) files.push(full);
+  }
+};
+walk(path.join(root, "src/app/[lang]"));
+walk(path.join(root, "src/components"));
+const libFiles = ["pricing.ts", "pos.ts", "i18n/pos-names.ts", "email-templates.ts", "cms.ts", "booking.ts", "folio-mail.ts", "types.ts"];
+for (const f of libFiles) files.push(path.join(root, "src/lib", f));
+
+// Admin screens are translated by scripts/check-translations.mjs, except the parts guests see
+const guestFiles = new Set([
+  "src/components/admin/CheckInFormSheet.tsx",
+  "src/components/pos/GuestOrder.tsx",
+  "src/components/pos/GuestActivities.tsx",
+  "src/components/pos/FolioDesk.tsx",
+  "src/components/pos/QrShare.tsx",
+]);
+// Lib files whose wording is used in the browser
+const browserLib = new Set(["src/lib/pricing.ts", "src/lib/pos.ts", "src/lib/i18n/pos-names.ts", "src/lib/booking.ts", "src/lib/types.ts"]);
+
+const keys = new Map(); // key -> "ui" | "pages"
+const add = (text, where) => {
+  if (!text || !/\p{L}{2,}/u.test(text)) return;
+  if (keys.get(text) !== "ui") keys.set(text, where);
+};
+const templates = [];
+const unescape = (s) => s.replace(/\\(["'`\\])/g, "$1").replace(/\\n/g, "\n");
+
+for (const file of files) {
+  const r = rel(file);
+  if ((r.startsWith("src/components/admin/") || r.startsWith("src/components/pos/")) && !guestFiles.has(r)) continue;
+  const src = readFileSync(file, "utf8");
+  const where = /^\s*["']use client["']/.test(src) || browserLib.has(r) || guestFiles.has(r) ? "ui" : "pages";
+  // In FolioDesk only the guest's sheets (g.t) are website wording; in CheckInFormSheet, f()
+  const call =
+    r === "src/components/pos/FolioDesk.tsx"
+      ? /\bg\.t\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g
+      : r === "src/components/admin/CheckInFormSheet.tsx"
+        ? /(?<![.\w])(?:t|f)\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g
+        : /(?<![\w])(?:t|i\.t|g\.t|messageT|i\.messageT)\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g;
+  for (const m of src.matchAll(call)) {
+    const text = unescape(m[1] ?? m[2]);
+    if (m[2] !== undefined && text.includes("${")) {
+      templates.push(`${r}:${src.slice(0, m.index).split("\n").length}  ${text}`);
+      continue;
+    }
+    add(text, where);
+  }
+  // <Rich text="..." />
+  for (const m of src.matchAll(/<Rich[^>]*?\btext=\{?"((?:[^"\\]|\\.)*)"/g)) add(unescape(m[1]), where);
+  // t(a ? "x" : "y"): every quoted text in the first argument
+  const expr = r === "src/components/pos/FolioDesk.tsx" ? /\bg\.t\((?=[^"`)])/g : /(?<![\w.])(?:t|f|g\.t|i\.t)\((?=[^"`)])/g;
+  for (const m of src.matchAll(expr)) {
+    let depth = 0;
+    let i = m.index + m[0].length;
+    const start = i;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (c === '"' || c === "`") i = src.indexOf(c, i + 1);
+      else if ("([{".includes(c)) depth++;
+      else if (")]}".includes(c) && depth-- === 0) break;
+      else if (c === "," && depth === 0) break;
+    }
+    // Class names and values (lower case, no spaces) are not wording
+    for (const s of src.slice(start, i).matchAll(/"((?:[^"\\]|\\.)*)"/g)) if (/[A-Z {]/.test(s[1])) add(unescape(s[1]), where);
+  }
+  // Lists written inline and passed to t() one by one: ["Before 12:00 PM", ...].map(
+  for (const m of src.matchAll(/\[((?:\s*"(?:[^"\\]|\\.)*",?)+)\s*\]\.map\(/g)) {
+    for (const s of m[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)) add(unescape(s[1]), where);
+  }
+  if (r === "src/components/admin/CheckInFormSheet.tsx") {
+    for (const m of src.matchAll(/\bdetail\("((?:[^"\\]|\\.)*)"/g)) add(unescape(m[1]), "ui");
+    for (const m of src.matchAll(/\bdateTime\([^)]*?,\s*"((?:[^"\\]|\\.)*)"\)/g)) add(unescape(m[1]), "ui");
+  }
+}
+
+// Named lists whose texts are shown through t(): [file, const name, the fields that are wording]
+const lists = [
+  ["src/lib/site.ts", "site", ["tagline", "location", "checkIn", "checkOut"], "ui"],
+  ["src/lib/site.ts", "navigation", ["label"], "ui"],
+  ["src/app/[lang]/about/page.tsx", "promises", ["title", "text"], "pages"],
+  ["src/app/[lang]/privacy/page.tsx", "sections", null, "pages"],
+  ["src/app/[lang]/terms/page.tsx", "policies", ["title", "text"], "pages"],
+  ["src/components/sections/Highlights.tsx", "links", ["image"], "pages"],
+  ["src/components/booking/StepIndicator.tsx", "steps", null, "ui"],
+  ["src/components/layout/WhatsAppButton.tsx", "message", null, "ui"],
+  ["src/components/reviews/ReviewForm.tsx", "kinds", ["title", "text"], "ui"],
+  ["src/components/reviews/StarInput.tsx", "words", null, "ui"],
+  ["src/components/booking/StepDetails.tsx", null, ["title", "text"], "ui"],
+  ["src/lib/checkin-form.ts", "welcomeItems", ["label"], "ui"],
+  ["src/lib/pricing.ts", "mealPlanLabels", null, "ui"],
+  ["src/lib/pricing.ts", "mealPlanDetails", null, "ui"],
+  ["src/lib/pos.ts", "statusLabels", null, "ui"],
+  ["src/lib/reviews.ts", "categoryLabels", null, "ui"],
+  ["src/lib/types.ts", "tripTypes", null, "ui"],
+  ["src/lib/types.ts", "galleryCategories", null, "ui"],
+];
+for (const [file, name, fields, where] of lists) {
+  const src = readFileSync(path.join(root, file), "utf8");
+  let body = src;
+  if (name) {
+    const at = src.search(new RegExp(`const ${name}\\b[^=]*=`));
+    if (at < 0) throw new Error(`${name} not found in ${file}`);
+    // The value: up to the end of its brackets, or of its string
+    const eq = src.indexOf("=", at) + 1;
+    let i = eq;
+    let depth = 0;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (c === '"' || c === "`") {
+        i = src.indexOf(c, i + 1);
+        if (depth === 0) break;
+      } else if ("([{".includes(c)) depth++;
+      else if (")]}".includes(c) && --depth === 0) break;
+    }
+    body = src.slice(eq, i + 1);
+  }
+  const re = fields ? new RegExp(`\\b(?:${fields.join("|")}): "((?:[^"\\\\]|\\\\.)*)"`, "g") : /"((?:[^"\\]|\\.)*)"/g;
+  for (const m of body.matchAll(re)) add(unescape(m[1]), where);
+}
+add("All", "ui");
+// FolioDesk: "Paid by {method}" uses the payment method in lower case
+for (const k of ["cash", "card", "bank transfer"]) add(k, "ui");
+
+// Text built in code: units, categories, labels and plurals (see pricing.ts, pos-catalog.ts, ...)
+const built = {
+  ui: [
+    // count(t, n, word) in pricing.ts and the units in pos-catalog.ts / experiences
+    ...["night", "kayak", "boat", "ride", "bike"].flatMap((w) => [`{n} ${w}`, `{n} ${w}s`]),
+    ...["person", "kayak", "boat", "ride", "bike", "person / day", "person / meal"].map((u) => `per ${u}`),
+    ...["person", "kayak", "boat", "ride", "bike"].map((u) => `From {price} per ${u}`),
+    ...["kayak", "boat", "ride", "bike"].flatMap((u) => [`How many ${u}s?`, `Number of ${u}s`]),
+    ...["villa", "suite", "room", "cottage"].flatMap((c) => [c, `About this ${c}`, `Book this ${c}`]),
+    "Activities", "Cooking service", "Extras & facilities",
+  ],
+  pages: [],
+};
+for (const [where, list] of Object.entries(built)) for (const k of list) add(k, where);
+
+// The default website content
+const content = await import(pathToFileURL(path.join(root, "src/data/placeholder.ts")).href);
+const alt = (m) => m?.alt;
+for (const s of content.stays) {
+  add(s.name, "ui");
+  for (const t of [s.summary, s.description, s.size, s.bed, s.view, ...s.amenities, alt(s.image), ...(s.photos ?? []).map(alt)]) add(t, "pages");
+  for (const r of s.occupancyRates ?? []) add(r.label, "ui");
+  for (const r of s.rooms ?? []) {
+    add(r.name, "ui");
+    for (const t of [alt(r.image), ...(r.photos ?? []).map(alt)]) add(t, "pages");
+  }
+}
+for (const e of content.experiences) {
+  add(e.title, "ui");
+  for (const t of [e.summary, e.description, e.duration, e.price, ...e.includes, alt(e.image), alt(e.wideImage)]) add(t, "pages");
+}
+for (const o of content.offers) {
+  for (const t of [o.title, o.summary, o.saving, ...o.includes, o.validUntil]) add(t, "pages");
+  if (o.package) add(o.package.label, "ui");
+}
+for (const x of content.extras) {
+  add(x.name, "ui");
+  add(x.description, "ui");
+}
+// Menu: the guest order page shows each part of the price list's names ("Breakfast: Continental")
+for (const c of content.menu) {
+  add(c.category, "ui");
+  for (const i of c.items) {
+    add(i.name, "ui");
+    add(i.description, "pages");
+    for (const part of i.description.split("·")) {
+      const m = part.trim().match(/^(.*?)\s*:?\s*USD\s*[\d.]+/i);
+      const label = m?.[1].replace(/[:\s]+$/, "").trim();
+      if (label && !/options?$/i.test(label)) add(label, "ui");
+    }
+  }
+}
+for (const x of content.treatments) for (const t of [x.name, x.description, x.duration, x.price]) add(t, "pages");
+for (const d of content.destinations) for (const t of [d.name, d.description, d.distance]) add(t, "pages");
+for (const x of content.travelTimes) for (const t of [x.from, x.time]) add(t, "pages");
+for (const f of content.faqs) for (const t of [f.question, f.answer]) add(t, "pages");
+for (const g of content.gallery) add(g.label, "ui");
+for (const f of content.facilities) for (const t of [f.title, f.text]) add(t, "pages");
+for (const s of content.stats) for (const t of [s.value, s.label]) add(t, "pages");
+const h = content.homepage;
+const walkStrings = (v) => (typeof v === "string" ? add(v, "pages") : v && typeof v === "object" ? Object.entries(v).forEach(([k, x]) => !/^(src|href|slug|id|image|video|poster)$/i.test(k) && walkStrings(x)) : null);
+walkStrings(h);
+
+// Text that isn't wording: prices, numbers, emails
+for (const k of [...keys.keys()]) if (/^(USD|LKR)?\s*[\d.,\s\-–]+$/.test(k) || /^(https?:|\/)|@|^object-/.test(k)) keys.delete(k);
+
+if (process.argv.includes("--json")) {
+  console.log(JSON.stringify(Object.fromEntries([...keys].sort(([a], [b]) => a.localeCompare(b))), null, 1));
+  process.exit(0);
+}
+
+const counts = { ui: 0, pages: 0 };
+for (const w of keys.values()) counts[w]++;
+console.log(`${keys.size} keys (${counts.ui} ui, ${counts.pages} pages).`);
+if (templates.length) {
+  console.log(`\nt() calls built from a template (their keys are listed in \`built\` in this script):`);
+  for (const t of templates) console.log(`  ${t}`);
+}
+
+// Check each dictionary: missing keys, and keys in the wrong part
+let missing = 0;
+for (const name of readdirSync(path.join(root, "src/lib/i18n/site"))) {
+  const lang = name.replace(/\.ts$/, "");
+  const dict = await import(pathToFileURL(path.join(root, "src/lib/i18n/site", name)).href);
+  const out = [];
+  for (const [k, w] of keys) {
+    if (w === "ui" ? !(k in dict.ui) : !(k in dict.ui) && !(k in dict.pages)) out.push(k);
+  }
+  missing += out.length;
+  console.log(`\n${lang}: ${out.length} missing`);
+  for (const k of out.slice(0, 5)) console.log(`  ${JSON.stringify(k)}`);
+}
+process.exit(missing ? 1 : 0);
