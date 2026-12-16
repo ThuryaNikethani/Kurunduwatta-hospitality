@@ -9,6 +9,7 @@ import { createPaymentOffer, payUrl, siteOrigin, toCents } from "@/lib/payments"
 import { spamCheckFailed, verifyTurnstile } from "@/lib/turnstile";
 import { rateLimit } from "@/lib/rate-limit";
 import { dayLabel, rangeLabel, validDay, validTime } from "@/lib/activity-hours";
+import { requestLanguage, siteI18nFor } from "@/lib/i18n/site-dictionaries";
 
 // POST /api/bookings - creates a reservation request, emails the villa team
 // and sends the guest a copy, then returns a reference.
@@ -28,7 +29,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { stayName, ...confirmation } = await createBooking(body);
+    // The guest's website language: kept with the booking for their later emails
+    const language = requestLanguage(request);
+    const i = await siteI18nFor(language);
+    const { stayName, ...confirmation } = await createBooking(body, language);
     const [stay, extras, experiences, offers] = await Promise.all([
       getStay(body.staySlug),
       getExtras(),
@@ -49,6 +53,23 @@ export async function POST(request: Request) {
       checkOut: body.checkOut,
     });
 
+    // An activity line in the guest's language: "Kayaking × 2 kayaks" -> the title and count translated
+    const guestLine = (label: string, title: string) =>
+      i.messageT(title) +
+      label
+        .slice(title.length)
+        .replace("(free with Full Board)", `(${i.t("free with Full Board")})`)
+        .replace(/× (\d+) ([a-z]+)$/, (_, n, word) => `× ${i.t(`{n} ${word}`, { n })}`);
+    const chosenLines = confirmation.quote.lines.flatMap((l) => {
+      const e = experiences.find((x) => body.experienceSlugs.includes(x.slug) && l.label.startsWith(x.title));
+      return e ? [{ label: l.label, e }] : [];
+    });
+    // with the day and time chosen, if any
+    const timeOf = (e: (typeof experiences)[number], locale: string) => {
+      const t = e.slotMinutes ? body.experienceTimes?.[e.slug] : undefined;
+      return t && validDay(t.day) && validTime(t.time) ? ` (${dayLabel(t.day, locale)}, ${rangeLabel(t.time, e.slotMinutes!)})` : "";
+    };
+
     const data: BookingEmailData = {
       reference: confirmation.reference,
       stayName: stay?.name ?? stayName,
@@ -57,14 +78,7 @@ export async function POST(request: Request) {
       adults: body.adults,
       children: body.children,
       extras: extras.filter((e) => body.extraIds.includes(e.id)).map((e) => e.name),
-      experiences: confirmation.quote.lines
-        .filter((l) => experiences.some((e) => body.experienceSlugs.includes(e.slug) && l.label.startsWith(e.title)))
-        .map((l) => {
-          // with the day and time chosen, if any
-          const e = experiences.find((x) => body.experienceSlugs.includes(x.slug) && l.label.startsWith(x.title));
-          const t = e?.slotMinutes ? body.experienceTimes?.[e.slug] : undefined;
-          return t && validDay(t.day) && validTime(t.time) ? `${l.label} (${dayLabel(t.day)}, ${rangeLabel(t.time, e!.slotMinutes!)})` : l.label;
-        }),
+      experiences: chosenLines.map(({ label, e }) => `${label}${timeOf(e, "en-GB")}`),
       offer: offers.find((o) => o.slug === body.offer)?.title ?? null,
       quote: confirmation.quote,
       guest: body.guest,
@@ -83,7 +97,14 @@ export async function POST(request: Request) {
     }
 
     // The guest's copy is a courtesy - don't fail the booking if it bounces.
-    await sendEmail({ to: body.guest.email, ...bookingToGuest(data) }).catch((error) =>
+    const guestData: BookingEmailData = {
+      ...data,
+      stayName: i.messageT(data.stayName),
+      extras: extras.filter((e) => body.extraIds.includes(e.id)).map((e) => i.messageT(e.name)),
+      experiences: chosenLines.map(({ label, e }) => `${guestLine(label, e.title)}${timeOf(e, i.locale)}`),
+      offer: data.offer && i.messageT(data.offer),
+    };
+    await sendEmail({ to: body.guest.email, ...bookingToGuest(guestData, i) }).catch((error) =>
       console.error("Booking copy to guest failed", error),
     );
 
