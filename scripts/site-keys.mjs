@@ -22,7 +22,7 @@ const walk = (dir) => {
 };
 walk(path.join(root, "src/app/[lang]"));
 walk(path.join(root, "src/components"));
-const libFiles = ["pricing.ts", "pos.ts", "i18n/pos-names.ts", "email-templates.ts", "cms.ts", "booking.ts", "folio-mail.ts", "types.ts"];
+const libFiles = ["pricing.ts", "pos.ts", "i18n/pos-names.ts", "email-templates.ts", "cms.ts", "booking.ts", "folio-mail.ts", "types.ts", "payments/receipt-pdf.ts"];
 for (const f of libFiles) files.push(path.join(root, "src/lib", f));
 
 // Admin screens are translated by scripts/check-translations.mjs, except the parts guests see
