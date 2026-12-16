@@ -1,5 +1,7 @@
 // Guest bills (POS): types and helpers shared by the server, staff screens and the guest's
 // order page. Prices are kept in US cents; they can be shown in LKR at a given rate.
+import { makeT, type T } from "./i18n/translate";
+import { lineName } from "./i18n/pos-names";
 
 export type PosItem = {
   id: string; // stable: "menu:...", "exp:<slug>", "extra:<id>"
@@ -106,13 +108,14 @@ export function money(cents: number, m: Money = { currency: "USD", rate: 1 }) {
 export const lineLabel = (l: OrderLine) => `${l.qty} × ${l.name}${l.unit ? ` (per ${l.unit})` : ""}`;
 
 // The bill's lines (shown on screen, printed and emailed). A negative amount is a payment.
-export function billRows(stayName: string, orders: FolioOrder[], bill: Bill) {
-  const rows = [{ label: `${stayName} (room)`, cents: bill.roomCents }];
-  if (bill.roomPaidCents) rows.push({ label: "Paid before check-in", cents: -bill.roomPaidCents });
+// t: in the guest's language for their printed or emailed bill (English by default)
+export function billRows(stayName: string, orders: FolioOrder[], bill: Bill, t: T = makeT(null)) {
+  const rows = [{ label: t("{stay} (room)", { stay: stayName }), cents: bill.roomCents }];
+  if (bill.roomPaidCents) rows.push({ label: t("Paid before check-in"), cents: -bill.roomPaidCents });
   for (const o of orders.filter(onBill)) {
-    for (const l of o.lines) rows.push({ label: `Order #${o.id}: ${lineLabel(l)}`, cents: l.unitCents * l.qty });
+    for (const l of o.lines) rows.push({ label: `${t("Order #{n}", { n: o.id })}: ${lineName(l, t)}`, cents: l.unitCents * l.qty });
   }
-  if (bill.serviceCents) rows.push({ label: `Service charge ${percent(bill.serviceRate)} on orders`, cents: bill.serviceCents });
+  if (bill.serviceCents) rows.push({ label: t("Service charge {rate} on orders", { rate: percent(bill.serviceRate) }), cents: bill.serviceCents });
   return rows;
 }
 
