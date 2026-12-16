@@ -1059,4 +1059,7 @@ export const si: Dictionary = {
   "{price} per person / night": "එක් පුද්ගලයෙකුට / රාත්‍රියකට {price}",
   "{price} per stay": "නවාතැන් කාලයටම {price}",
   "{price} per person / meal, added to your room bill when you order": "එක් පුද්ගලයෙකුට / කෑම වේලකට {price}, ඇණවුම් කරන විට කාමර බිලට එක් වේ",
+  "Couldn't send the form. Please try again.": "පෝරමය යැවීමට නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න.",
+  "Printed in the guest's language: {language}": "අමුත්තාගේ භාෂාවෙන් මුද්‍රණය වේ: {language}",
+  "Not on the bill yet: {amount} in orders waiting to be accepted.": "තවම බිලට එක් වී නැත: පිළිගැනීමට බලාපොරොත්තුවෙන් ඇති ඇණවුම් {amount}.",
 };
