@@ -5,6 +5,7 @@ import { billToGuest, newOrderToHotel, orderAcceptedToGuest, orderCancelledToGue
 import { billForBooking, getFolio, markGuestNotified, ordersFor } from "./folio";
 import { billRows, money, type FolioOrder } from "./pos";
 import { getBooking, type BookingRow } from "./reservations";
+import { siteI18nFor } from "./i18n/site-dictionaries";
 
 async function orderData(order: FolioOrder, booking: BookingRow): Promise<OrderEmailData> {
   return {
@@ -36,16 +37,17 @@ export async function emailOrderUpdate(order: FolioOrder, origin: string): Promi
     const booking = await getBooking(order.bookingReference);
     if (!booking?.guestEmail) return { emailed: null, emailError: null };
     const data = await orderData(order, booking);
+    const i = await siteI18nFor(booking.language); // in the language the guest booked in
     let message;
     if (order.status === "cancelled") {
-      message = orderCancelledToGuest({ ...data, reason: order.cancelReason || "Not available right now" });
+      message = orderCancelledToGuest({ ...data, reason: order.cancelReason || "Not available right now" }, i);
     } else {
       const [folio, orders] = await Promise.all([getFolio(booking.reference), ordersFor(booking.reference)]);
       message = orderAcceptedToGuest({
         ...data,
         billCents: (await billForBooking(booking, orders, folio)).dueCents,
         orderUrl: folio && !folio.closedAt ? `${origin}/order/${folio.token}` : undefined,
-      });
+      }, i);
     }
     await sendEmail({ to: booking.guestEmail, ...message });
     await markGuestNotified(order.id, `email ${booking.guestEmail}`);
@@ -64,6 +66,7 @@ export async function emailBill(reference: string, paid: string): Promise<{ emai
     const stayName = (await getStay(booking.staySlug))?.name ?? booking.staySlug;
     const orders = await ordersFor(reference);
     const bill = await billForBooking(booking, orders);
+    const i = await siteI18nFor(booking.language);
     await sendEmail({
       to: booking.guestEmail,
       ...billToGuest({
@@ -72,10 +75,10 @@ export async function emailBill(reference: string, paid: string): Promise<{ emai
         stayName,
         checkIn: booking.checkIn,
         checkOut: booking.checkOut,
-        rows: billRows(stayName, orders, bill),
+        rows: billRows(i.messageT(stayName), orders, bill, i.t),
         dueCents: bill.dueCents,
         paid,
-      }),
+      }, i),
     });
     return { emailed: booking.guestEmail, emailError: null };
   } catch (error) {
