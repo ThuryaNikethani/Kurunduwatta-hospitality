@@ -1,6 +1,9 @@
 // Booking price calculation - shared by the booking page (live summary)
 // and the bookings API (final price), so both always agree.
 import type { Experience, Extra, MealPlan, Offer, Stay } from "./types";
+import { makeT, type T } from "./i18n/translate";
+
+const english = makeT(null);
 
 export const SERVICE_CHARGE_RATE = 0.1; // example rate - confirm taxes & service charge
 export const MAX_NIGHTS = 30;
@@ -29,6 +32,7 @@ export type QuoteInput = {
   experiences: Experience[];
   experienceUnits?: Record<string, number>; // how many kayaks / boat rides / bikes
   offer?: Offer | null; // its package rule sets the room price
+  t?: T; // the wording of the lines, in the website visitor's language (English by default)
 };
 
 export type QuoteLine = { label: string; amount: number };
@@ -56,7 +60,8 @@ export function countNights(checkIn: string, checkOut: string) {
   return Math.max(0, Math.round((end - start) / 86_400_000));
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// "3 nights", "1 kayak" in the visitor's language
+const count = (t: T, n: number, word: string) => t(`{n} ${n === 1 ? word : `${word}s`}`, { n });
 
 // The rate tier that fits the party (the smallest tier with room for everyone).
 export function occupancyTier(stay: Stay, guests: number) {
@@ -71,12 +76,12 @@ export const ratesFor = (stay: Stay, guests: number): Record<MealPlan, number> =
 export const unitsFor = (experience: Experience, units: Record<string, number> = {}) =>
   Math.min(MAX_UNITS, Math.max(1, Math.floor(units[experience.slug] ?? 1) || 1));
 
-export function calculateQuote({ stay, nights, guests, mealPlan = "BB", extras, experiences, experienceUnits, offer }: QuoteInput): Quote {
+export function calculateQuote({ stay, nights, guests, mealPlan = "BB", extras, experiences, experienceUnits, offer, t = english }: QuoteInput): Quote {
   const rates = ratesFor(stay, guests);
   const tier = occupancyTier(stay, guests);
   const nightlyRate = rates?.[mealPlan] ?? stay.priceFrom;
   let roomTotal = nightlyRate * nights;
-  let roomLabel = `${formatPrice(nightlyRate)} × ${plural(nights, "night")}${tier ? ` (${tier.label})` : ""}`;
+  let roomLabel = `${formatPrice(nightlyRate)} × ${count(t, nights, "night")}${tier ? ` (${t(tier.label)})` : ""}`;
   let discount = 0;
   let discountLabel: string | null = null;
   let offerNote: string | null = null;
@@ -84,29 +89,29 @@ export function calculateQuote({ stay, nights, guests, mealPlan = "BB", extras, 
 
   const rule = offer?.package;
   if (rule && stay.slug === "full-villa") {
-    offerNote = "Package prices are per room, so standard Full Villa rates apply.";
+    offerNote = t("Package prices are per room, so standard Full Villa rates apply.");
   } else if (rule?.type === "fixed") {
     if (nights < 5) {
-      offerNote = `The ${rule.label} starts from 5 nights. Standard rates apply.`;
+      offerNote = t("The {offer} starts from 5 nights. Standard rates apply.", { offer: t(rule.label) });
     } else {
       const covered = nights >= 7 ? 7 : 5;
       const packagePrice = rule.prices[covered][mealPlan] + nightlyRate * (nights - covered);
       if (packagePrice < roomTotal) {
         discount = roomTotal - packagePrice;
-        discountLabel = `${rule.label} (${covered} nights)`;
+        discountLabel = `${t(rule.label)} (${count(t, covered, "night")})`;
       } else {
-        offerNote = "Standard rates for this room are already lower than the package, so they apply.";
+        offerNote = t("Standard rates for this room are already lower than the package, so they apply.");
       }
     }
   } else if (rule?.type === "nightly") {
     if (rule.maxGuests && guests > rule.maxGuests) {
-      offerNote = `The ${rule.label} is for up to ${rule.maxGuests} guests. Standard rates apply.`;
+      offerNote = t("The {offer} is for up to {guests} guests. Standard rates apply.", { offer: t(rule.label), guests: rule.maxGuests });
     } else {
       roomTotal = rule.price * nights;
-      roomLabel = `${rule.label}: ${formatPrice(rule.price)} × ${plural(nights, "night")}`;
+      roomLabel = `${t(rule.label)}: ${formatPrice(rule.price)} × ${count(t, nights, "night")}`;
       const supplement = rule.includesMeals ? 0 : Math.max(0, nightlyRate - (rates?.RO ?? nightlyRate));
       if (supplement > 0) {
-        lines.push({ label: `${mealPlanLabels[mealPlan]} supplement × ${plural(nights, "night")}`, amount: supplement * nights });
+        lines.push({ label: `${t("{plan} supplement", { plan: t(mealPlanLabels[mealPlan]) })} × ${count(t, nights, "night")}`, amount: supplement * nights });
       }
     }
   }
@@ -116,16 +121,20 @@ export function calculateQuote({ stay, nights, guests, mealPlan = "BB", extras, 
     // ordered and paid during the stay, so nothing is added now
     const later = extra.unit === "person-meal";
     lines.push({
-      label: free ? `${extra.name} (free with Full Board)` : later ? `${extra.name} (${formatPrice(extra.price)} per person / meal, paid during your stay)` : extra.name,
+      label: free
+        ? `${extra.name} (${t("free with Full Board")})`
+        : later
+          ? `${extra.name} (${t("{price} per person / meal, paid during your stay", { price: formatPrice(extra.price) })})`
+          : extra.name,
       amount: free || later ? 0 : extra.unit === "person-night" ? extra.price * guests * nights : extra.price,
     });
   }
   for (const experience of experiences) {
     if (experience.freeOnFullBoard && mealPlan === "FB") {
-      lines.push({ label: `${experience.title} (free with Full Board)`, amount: 0 });
+      lines.push({ label: `${experience.title} (${t("free with Full Board")})`, amount: 0 });
     } else if (experience.perUnit) {
       const units = unitsFor(experience, experienceUnits);
-      lines.push({ label: `${experience.title} × ${plural(units, experience.perUnit)}`, amount: experience.priceFrom * units });
+      lines.push({ label: `${experience.title} × ${count(t, units, experience.perUnit)}`, amount: experience.priceFrom * units });
     } else {
       lines.push({ label: `${experience.title} × ${guests}`, amount: experience.priceFrom * guests });
     }
@@ -151,16 +160,16 @@ export function calculateQuote({ stay, nights, guests, mealPlan = "BB", extras, 
 }
 
 // What an extra costs, as shown in the booking forms
-export function extraPriceLabel(extra: Extra, mealPlan: MealPlan) {
-  if (extra.freeOnFullBoard && mealPlan === "FB") return "Free with Full Board";
-  if (extra.unit === "person-meal") return `${formatPrice(extra.price)} per person / meal, added to your room bill when you order`;
-  return `${formatPrice(extra.price)} ${extra.unit === "person-night" ? "per person / night" : "per stay"}`;
+export function extraPriceLabel(extra: Extra, mealPlan: MealPlan, t: T = english) {
+  if (extra.freeOnFullBoard && mealPlan === "FB") return t("Free with Full Board");
+  if (extra.unit === "person-meal") return t("{price} per person / meal, added to your room bill when you order", { price: formatPrice(extra.price) });
+  return `${formatPrice(extra.price)} ${t(extra.unit === "person-night" ? "per person / night" : "per stay")}`;
 }
 
 // What an activity costs, as shown in the booking forms
-export function experiencePriceLabel(experience: Experience, mealPlan: MealPlan) {
-  if (experience.freeOnFullBoard && mealPlan === "FB") return "Free with Full Board";
-  return `From ${formatPrice(experience.priceFrom)} per ${experience.perUnit ?? "person"}`;
+export function experiencePriceLabel(experience: Experience, mealPlan: MealPlan, t: T = english) {
+  if (experience.freeOnFullBoard && mealPlan === "FB") return t("Free with Full Board");
+  return t(`From {price} per ${experience.perUnit ?? "person"}`, { price: formatPrice(experience.priceFrom) });
 }
 
 export function formatPrice(amount: number) {
