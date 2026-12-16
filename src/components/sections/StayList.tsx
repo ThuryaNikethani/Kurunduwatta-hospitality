@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Stay } from "@/lib/types";
 import StayCard from "./StayCard";
+import { useSiteT } from "@/components/i18n/SiteLanguage";
 
 const types = [
   { value: "all", label: "All", match: () => true },
@@ -23,6 +24,7 @@ const sorts = {
 
 // Stay page list with type, guests and price filters.
 export default function StayList({ stays }: { stays: Stay[] }) {
+  const { t: tr } = useSiteT();
   const [type, setType] = useState<(typeof types)[number]["value"]>("all");
   const [guests, setGuests] = useState(0); // 0 = any
   const [sort, setSort] = useState<keyof typeof sorts>("recommended");
@@ -34,7 +36,7 @@ export default function StayList({ stays }: { stays: Stay[] }) {
   return (
     <div>
       <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2 text-sm" role="group" aria-label="Type of stay">
+        <div className="flex flex-wrap gap-2 text-sm" role="group" aria-label={tr("Type of stay")}>
           {types.map((t) => (
             <button
               key={t.value}
@@ -45,16 +47,16 @@ export default function StayList({ stays }: { stays: Stay[] }) {
                 type === t.value ? "border-forest bg-forest text-cream" : "border-forest/20 text-muted hover:border-forest/50"
               }`}
             >
-              {t.label}
+              {tr(t.label)}
             </button>
           ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-6 text-sm">
           <label className="flex items-center gap-3">
-            <span className="text-muted">Guests</span>
+            <span className="text-muted">{tr("Guests")}</span>
             <select value={guests} onChange={(e) => setGuests(Number(e.target.value))} className={select}>
-              <option value={0}>Any</option>
+              <option value={0}>{tr("Any")}</option>
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <option key={n} value={n}>
                   {n}
@@ -64,18 +66,18 @@ export default function StayList({ stays }: { stays: Stay[] }) {
             </select>
           </label>
           <label className="flex items-center gap-3">
-            <span className="text-muted">Sort</span>
+            <span className="text-muted">{tr("Sort")}</span>
             <select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof sorts)} className={select}>
-              <option value="recommended">Recommended</option>
-              <option value="price-low">Price: low to high</option>
-              <option value="price-high">Price: high to low</option>
+              <option value="recommended">{tr("Recommended")}</option>
+              <option value="price-low">{tr("Price: low to high")}</option>
+              <option value="price-high">{tr("Price: high to low")}</option>
             </select>
           </label>
         </div>
       </div>
 
       <p className="mb-8 text-sm text-muted" aria-live="polite">
-        Showing {shown.length} of {stays.length}
+        {tr("Showing {shown} of {total}", { shown: shown.length, total: stays.length })}
       </p>
 
       {shown.length ? (
@@ -98,12 +100,12 @@ export default function StayList({ stays }: { stays: Stay[] }) {
         </motion.div>
       ) : (
         <div className="rounded-2xl border border-forest/15 bg-mist/50 p-10 text-center">
-          <p className="font-display text-2xl">No single room or cottage fits {guests} guests.</p>
+          <p className="font-display text-2xl">{tr("No single room or cottage fits {guests} guests.", { guests })}</p>
           <p className="mt-2 text-muted">
-            For larger groups, book the Full Villa or contact us to combine villa rooms and cottages.
+            {tr("For larger groups, book the Full Villa or contact us to combine villa rooms and cottages.")}
           </p>
           <button type="button" onClick={() => { setGuests(0); setType("all"); }} className="mt-6 text-sm font-medium text-leaf-deep underline underline-offset-4 hover:text-amber-deep">
-            Show all stays
+            {tr("Show all stays")}
           </button>
         </div>
       )}
