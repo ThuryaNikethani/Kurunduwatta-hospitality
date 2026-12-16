@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getExperience, getExperiences } from "@/lib/cms";
+import { getExperience, getExperiences } from "@/lib/site-content";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
@@ -8,6 +8,7 @@ import MediaPlaceholder from "@/components/ui/MediaPlaceholder";
 import ExperienceCard from "@/components/sections/ExperienceCard";
 import Carousel from "@/components/ui/Carousel";
 import MoreLink from "@/components/ui/MoreLink";
+import { getSiteT } from "@/lib/i18n/site-server";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ExperienceDetailPage({ params }: Props) {
   const { slug } = await params;
-  const experience = await getExperience(slug);
+  const [experience, t] = await Promise.all([getExperience(slug), getSiteT()]);
   if (!experience) notFound();
   const others = (await getExperiences()).filter((e) => e.slug !== slug).slice(0, 6);
 
@@ -33,7 +34,7 @@ export default async function ExperienceDetailPage({ params }: Props) {
         eyebrow={experience.duration}
         title={experience.title}
         intro={experience.summary}
-        crumbs={[{ label: "Experiences", href: "/experiences" }, { label: experience.title }]}
+        crumbs={[{ label: t("Experiences"), href: "/experiences" }, { label: experience.title }]}
       />
       <Container className="py-16">
         {experience.wideImage ? (
@@ -45,13 +46,13 @@ export default async function ExperienceDetailPage({ params }: Props) {
 
       <Container className="grid gap-16 pb-24 md:grid-cols-3">
         <div className="md:col-span-2">
-          <h2 className="font-display text-4xl">About the experience</h2>
+          <h2 className="font-display text-4xl">{t("About the experience")}</h2>
           <p className="mt-4 text-lg leading-relaxed text-muted">{experience.description}</p>
         </div>
         <aside className="h-fit rounded-2xl border border-forest/10 bg-mist/50 p-8">
-          <p className="eyebrow">Price</p>
+          <p className="eyebrow">{t("Price")}</p>
           <p className="mt-2 font-display text-3xl">{experience.price}</p>
-          <p className="eyebrow mt-8">Includes</p>
+          <p className="eyebrow mt-8">{t("Includes")}</p>
           <ul className="mt-4 space-y-2 text-sm">
             {experience.includes.map((item) => (
               <li key={item} className="flex items-center gap-3">
@@ -61,15 +62,15 @@ export default async function ExperienceDetailPage({ params }: Props) {
             ))}
           </ul>
           <div className="mt-8">
-            <Button href="/contact">Enquire</Button>
+            <Button href="/contact">{t("Enquire")}</Button>
           </div>
         </aside>
       </Container>
 
       <section className="bg-mist py-24">
         <Container>
-          <h2 className="mb-12 font-display text-4xl">More experiences</h2>
-          <Carousel label="More experiences" footer={<MoreLink href="/experiences">See all experiences</MoreLink>}>
+          <h2 className="mb-12 font-display text-4xl">{t("More experiences")}</h2>
+          <Carousel label={t("More experiences")} footer={<MoreLink href="/experiences">{t("See all experiences")}</MoreLink>}>
             {others.map((e) => (
               <ExperienceCard key={e.slug} experience={e} />
             ))}
