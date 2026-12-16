@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { tripTypes, type Review } from "@/lib/types";
 import ReviewCard from "./ReviewCard";
+import { useSiteT } from "@/components/i18n/SiteLanguage";
 
 const sorts = {
   newest: (a: Review, b: Review) => b.stayedOn.localeCompare(a.stayedOn),
@@ -12,6 +13,7 @@ const sorts = {
 
 // Review list with trip-type filter and sorting.
 export default function ReviewList({ reviews, stayNames }: { reviews: Review[]; stayNames: Record<string, string> }) {
+  const { t: tr } = useSiteT();
   const [trip, setTrip] = useState<string>("All");
   const [sort, setSort] = useState<keyof typeof sorts>("newest");
 
@@ -31,16 +33,16 @@ export default function ReviewList({ reviews, stayNames }: { reviews: Review[]; 
                 trip === t ? "border-forest bg-forest text-cream" : "border-forest/20 text-muted hover:border-forest/50"
               }`}
             >
-              {t}
+              {tr(t)}
             </button>
           ))}
         </div>
         <label className="flex items-center gap-3 text-sm">
-          <span className="text-muted">Sort by</span>
+          <span className="text-muted">{tr("Sort by")}</span>
           <select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof sorts)} className="border-b border-forest/25 bg-transparent py-1 outline-none">
-            <option value="newest">Newest</option>
-            <option value="highest">Highest rated</option>
-            <option value="lowest">Lowest rated</option>
+            <option value="newest">{tr("Newest")}</option>
+            <option value="highest">{tr("Highest rated")}</option>
+            <option value="lowest">{tr("Lowest rated")}</option>
           </select>
         </label>
       </div>
@@ -52,7 +54,7 @@ export default function ReviewList({ reviews, stayNames }: { reviews: Review[]; 
           ))}
         </div>
       ) : (
-        <p className="py-12 text-center text-muted">No {trip.toLowerCase()} reviews yet.</p>
+        <p className="py-12 text-center text-muted">{tr("No reviews yet.")}</p>
       )}
     </div>
   );
