@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { site } from "@/lib/site";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
+import { getSiteI18n } from "@/lib/i18n/site-server";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: `How ${site.name} collects, uses and protects your personal information.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getSiteI18n();
+  return { title: t("Privacy Policy"), description: t("How {name} collects, uses and protects your personal information.", { name: site.name }) };
+}
 
 const EFFECTIVE_DATE = "12 October 2026";
 
@@ -76,32 +77,34 @@ const sections: { title: string; text?: string; items?: [string, string][] }[] =
   },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { t, language } = await getSiteI18n();
   return (
     <>
       <PageHero
-        eyebrow="Legal"
-        title="Privacy Policy"
-        intro={`Effective date: ${EFFECTIVE_DATE}. ${site.name} is operated by Athukorala Group (Pvt) Ltd. We are committed to protecting your personal information and your right to privacy.`}
+        eyebrow={t("Legal")}
+        title={t("Privacy Policy")}
+        intro={t("Effective date: {date}. {name} is operated by Athukorala Group (Pvt) Ltd. We are committed to protecting your personal information and your right to privacy.", { date: t(EFFECTIVE_DATE), name: site.name })}
       />
       <Container className="max-w-3xl space-y-12 py-24 text-muted">
+        {language !== "en" && (
+          <p className="rounded-xl bg-mist/60 p-4 text-sm">{t("This page is a translation. If it differs from the English version, the English version applies.")}</p>
+        )}
         <p className="text-lg leading-relaxed">
-          This policy explains what information we collect when you use this website or contact us, how we use it,
-          and the choices you have. It applies to all information collected through this website and our booking,
-          enquiry and review services.
+          {t("This policy explains what information we collect when you use this website or contact us, how we use it, and the choices you have. It applies to all information collected through this website and our booking, enquiry and review services.")}
         </p>
 
         {sections.map((section) => (
           <section key={section.title}>
-            <h2 className="font-display text-3xl text-forest">{section.title}</h2>
-            {section.text && <p className="mt-3 leading-relaxed">{section.text}</p>}
+            <h2 className="font-display text-3xl text-forest">{t(section.title)}</h2>
+            {section.text && <p className="mt-3 leading-relaxed">{t(section.text)}</p>}
             {section.items && (
               <ul className="mt-4 space-y-3">
                 {section.items.map(([label, text]) => (
                   <li key={label} className="flex gap-3 leading-relaxed">
                     <span className="mt-2 h-2 w-2 shrink-0 bg-leaf" />
                     <span>
-                      <strong className="text-forest">{label}:</strong> {text}
+                      <strong className="text-forest">{t(label)}:</strong> {t(text)}
                     </span>
                   </li>
                 ))}
@@ -110,23 +113,23 @@ export default function PrivacyPage() {
           </section>
         ))}
 
-        <section className="border-l-2 border-leaf-deep bg-mist/50 p-8">
-          <h2 className="font-display text-3xl text-forest">Contact us</h2>
-          <p className="mt-3 leading-relaxed">If you have any questions about this policy or your personal information, please contact us:</p>
+        <section className="border-s-2 border-leaf-deep bg-mist/50 p-8">
+          <h2 className="font-display text-3xl text-forest">{t("Contact us")}</h2>
+          <p className="mt-3 leading-relaxed">{t("If you have any questions about this policy or your personal information, please contact us:")}</p>
           <ul className="mt-4 space-y-1">
             <li>
               <strong className="text-forest">{site.name}</strong> (Athukorala Group (Pvt) Ltd)
             </li>
-            <li>{site.location}</li>
+            <li>{t(site.location)}</li>
             <li>
-              Email:{" "}
+              {t("Email")}:{" "}
               <a href={`mailto:${site.email}`} className="underline hover:text-leaf-deep">
                 {site.email}
               </a>
             </li>
             <li>
-              Phone:{" "}
-              <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="underline hover:text-leaf-deep">
+              {t("Phone")}:{" "}
+              <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="underline hover:text-leaf-deep" dir="ltr">
                 {site.phone}
               </a>
             </li>
