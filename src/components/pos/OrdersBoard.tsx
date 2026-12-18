@@ -33,7 +33,7 @@ type Result = { id: number; text: string; whatsapp?: string; error?: boolean };
 // Staff: guest orders as they come in. New orders ring and show at the top; accepting one adds
 // it to the guest's bill and emails them. Checks for new orders every 5 seconds.
 export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[]; stayNames: Record<string, string> }) {
-  const { t, messageT, locale } = useAdminT();
+  const { t, messageT, locale, nameT } = useAdminT();
   const [orders, setOrders] = useState(initial);
   const [sound, setSound] = useState(false);
   const [busy, setBusy] = useState<number | null>(null);
@@ -249,7 +249,7 @@ export default function OrdersBoard({ initial, stayNames }: { initial: BoardRow[
               {ticket.lines.map((l, i) => (
                 <tr key={i} className="border-b border-[#ccc] align-top">
                   <td className="w-10 py-2 pr-2 text-[18px] font-bold">{l.qty} ×</td>
-                  <td className="py-2">{l.name}</td>
+                  <td className="py-2">{nameT(l.name)}</td>
                 </tr>
               ))}
             </tbody>
