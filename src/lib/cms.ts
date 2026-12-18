@@ -120,8 +120,9 @@ export async function getReviews() {
   }
 }
 
+// The menu as saved in /admin/menu, or the one in src/data/placeholder.ts
 export async function getMenu() {
-  return menu;
+  return (await saved()).menu ?? menu;
 }
 
 export async function getTreatments() {
