@@ -1,12 +1,13 @@
 import { mealPlans, type Experience, type Extra, type MealPlan, type Stay } from "@/lib/types";
 import { MAX_UNITS, experiencePriceLabel, extraPriceLabel, formatPrice, mealPlanDetails, mealPlanLabels, ratesFor } from "@/lib/pricing";
 import { capacityOf, isTimed, stayDays, type ActivityTime } from "@/lib/activity-hours";
+import { optionIndex, withOption } from "@/lib/experience-options";
 import { StepActions } from "./fields";
 import ActivityTimePicker, { type DayTimes } from "./ActivityTimePicker";
 import { useT } from "@/components/i18n/I18nContext";
 
-async function loadTimes(slug: string, day: string, units: number): Promise<DayTimes> {
-  const res = await fetch(`/api/activity-times?${new URLSearchParams({ slug, day, units: String(units) })}`, { cache: "no-store" });
+async function loadTimes(slug: string, day: string, units: number, minutes: number): Promise<DayTimes> {
+  const res = await fetch(`/api/activity-times?${new URLSearchParams({ slug, day, units: String(units), minutes: String(minutes) })}`, { cache: "no-store" });
   if (!res.ok) throw new Error();
   return (await res.json()) as DayTimes;
 }
@@ -21,6 +22,7 @@ export default function StepExtras({
   extraIds,
   experienceSlugs,
   experienceUnits,
+  experienceOptions,
   experienceTimes,
   checkIn,
   checkOut,
@@ -28,6 +30,7 @@ export default function StepExtras({
   onToggleExtra,
   onToggleExperience,
   onUnits,
+  onOption,
   onTime,
   onBack,
   onSubmit,
@@ -40,6 +43,7 @@ export default function StepExtras({
   extraIds: string[];
   experienceSlugs: string[];
   experienceUnits: Record<string, number>;
+  experienceOptions: Record<string, number>;
   experienceTimes: Record<string, ActivityTime>;
   checkIn: string;
   checkOut: string;
@@ -47,6 +51,7 @@ export default function StepExtras({
   onToggleExtra: (id: string) => void;
   onToggleExperience: (slug: string) => void;
   onUnits: (slug: string, units: number) => void;
+  onOption: (slug: string, option: number) => void;
   onTime: (slug: string, time: ActivityTime | null) => void;
   onBack: () => void;
   onSubmit: () => void;
@@ -108,8 +113,8 @@ export default function StepExtras({
       <p className="mt-2 text-sm text-muted">
         {t(
           guests === 1
-            ? "Priced for {guests} guest, or per kayak, boat ride or bike. Choose a day and time now, or later from the QR code you get at check-in. Outdoor activities run from 8 am to 5 pm; the pool table until 10 pm."
-            : "Priced for {guests} guests, or per kayak, boat ride or bike. Choose a day and time now, or later from the QR code you get at check-in. Outdoor activities run from 8 am to 5 pm; the pool table until 10 pm.",
+            ? "Priced for {guests} guest, or per kayak, boat ride or bike. Choose a day and time now, or later from the QR code you get at check-in."
+            : "Priced for {guests} guests, or per kayak, boat ride or bike. Choose a day and time now, or later from the QR code you get at check-in.",
           { guests },
         )}
       </p>
@@ -119,6 +124,8 @@ export default function StepExtras({
           const units = experienceUnits[experience.slug] ?? 1;
           const timed = isTimed(experience);
           const chosenTime = experienceTimes[experience.slug] ?? null;
+          const option = optionIndex(experience, experienceOptions[experience.slug]);
+          const minutes = withOption(experience, option).slotMinutes ?? 0;
           return (
             <Option
               key={experience.slug}
@@ -128,6 +135,24 @@ export default function StepExtras({
               description={`${experience.duration} · ${experience.summary}`}
               price={experiencePriceLabel(experience, mealPlan, t)}
             >
+              {experience.options && checked && (
+                // a span, not a label: the whole card is already the activity's checkbox label
+                <span className="mt-3 flex flex-wrap items-center gap-3 text-sm" onClick={(e) => e.preventDefault()}>
+                  <span className="text-muted">{t("Choose")}</span>
+                  <select
+                    value={option}
+                    onChange={(e) => onOption(experience.slug, Number(e.target.value))}
+                    aria-label={t("Option for {activity}", { activity: experience.title })}
+                    className="border border-forest/20 bg-white px-2 py-1"
+                  >
+                    {experience.options.map((o, i) => (
+                      <option key={i} value={i}>
+                        {o.label} · {formatPrice(o.price)}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              )}
               {experience.perUnit && checked && (
                 <span className="mt-3 flex items-center gap-3 text-sm" onClick={(e) => e.preventDefault()}>
                   <span className="text-muted">{t(`How many ${experience.perUnit}s?`)}</span>
@@ -143,13 +168,13 @@ export default function StepExtras({
                 <span className="mt-4 block border-t border-forest/10 pt-4" onClick={(e) => e.preventDefault()}>
                   <ActivityTimePicker
                     // a new number of kayaks / bikes needs a fresh list of free times
-                    key={`${experience.slug}-${units}`}
+                    key={`${experience.slug}-${units}-${option}`}
                     label={t("Day and time for {activity}", { activity: experience.title })}
                     days={stayDays(checkIn, checkOut)}
-                    minutes={experience.slotMinutes}
+                    minutes={minutes}
                     value={chosenTime}
                     onChange={(t) => onTime(experience.slug, t)}
-                    loadTimes={(day) => loadTimes(experience.slug, day, experience.perUnit ? units : 1)}
+                    loadTimes={(day) => loadTimes(experience.slug, day, experience.perUnit ? units : 1, minutes)}
                   />
                   <span className="mt-2 block text-xs text-muted">
                     {t(chosenTime ? "Tap the time again to choose later instead." : "No time chosen: you can choose it later from your QR code.")}
