@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { todayIso } from "@/lib/booking";
 import { addDays, formatDate } from "./format";
+import { localDate } from "@/lib/i18n/dates";
 import { useSiteT } from "@/components/i18n/SiteLanguage";
 
 // Monday to Sunday, short, in the visitor's language (1 January 2024 was a Monday)
 const weekdays = (locale: string) =>
-  Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" }));
+  Array.from({ length: 7 }, (_, i) => localDate(new Date(Date.UTC(2024, 0, 1 + i)), locale, { weekday: "short", timeZone: "UTC" }));
 
 const monthStart = (iso: string) => `${iso.slice(0, 7)}-01`;
 const addMonths = (iso: string, n: number) => {
@@ -17,7 +18,7 @@ const addMonths = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 const monthLabel = (iso: string, locale: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" });
+  localDate(new Date(`${iso}T00:00:00Z`), locale, { month: "long", year: "numeric", timeZone: "UTC" });
 
 // Days of a month grid (Monday first), padded with nulls.
 function monthDays(first: string): (string | null)[] {
