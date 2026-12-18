@@ -25,6 +25,11 @@ type ExperienceRow = {
   duration: string;
   image: string;
   added: boolean; // added by staff (can be removed); the others are the website's own
+  options: { label: string; price: number; minutes?: number }[];
+  slotMinutes: number; // 0 = not booked for a time: Reception arranges it
+  capacity: number;
+  opens: string;
+  closes: string;
 };
 
 type Props = { stays: StayRow[]; offers: Offer[]; extras: ExtraRow[]; experiences: ExperienceRow[]; changes: Changes; images: string[] };
@@ -450,6 +455,11 @@ type ExperienceForm = {
   duration: string;
   image: string;
   added: boolean;
+  options: { label: string; price: string; minutes: string }[];
+  slotMinutes: string;
+  capacity: string;
+  opens: string;
+  closes: string;
 };
 
 function ExperiencePrices({ experiences, change, images }: { experiences: ExperienceRow[]; change?: Changes[ContentSection]; images: string[] }) {
@@ -468,19 +478,54 @@ function ExperiencePrices({ experiences, change, images }: { experiences: Experi
       duration: e.duration,
       image: e.image,
       added: e.added,
+      options: e.options.map((o) => ({ label: o.label, price: String(o.price), minutes: o.minutes ? String(o.minutes) : "" })),
+      slotMinutes: e.slotMinutes ? String(e.slotMinutes) : "",
+      capacity: String(e.capacity),
+      opens: e.opens,
+      closes: e.closes,
     })),
   );
   const set = (key: string, patch: Partial<ExperienceForm>) => setList(list.map((e) => (e.key === key ? { ...e, ...patch } : e)));
   const add = () =>
     setList([
       ...list,
-      { key: newRowKey(), title: "", perUnit: "", price: "", priceFrom: "", description: "", includes: "", summary: "", duration: "", image: "", added: true },
+      {
+        key: newRowKey(),
+        title: "",
+        perUnit: "",
+        price: "",
+        priceFrom: "",
+        description: "",
+        includes: "",
+        summary: "",
+        duration: "",
+        image: "",
+        added: true,
+        options: [],
+        slotMinutes: "",
+        capacity: "1",
+        opens: "08:00",
+        closes: "17:00",
+      },
     ]);
   const remove = (e: ExperienceForm) => {
     if (window.confirm(t("Remove \"{name}\"? Its page disappears from the website when you save.", { name: e.title || t("this experience") }))) setList(list.filter((x) => x.key !== e.key));
   };
+  const setOption = (e: ExperienceForm, i: number, patch: Partial<ExperienceForm["options"][number]>) =>
+    set(e.key, { options: e.options.map((o, j) => (j === i ? { ...o, ...patch } : o)) });
   const toSave = (e: ExperienceForm) => {
-    const prices = { price: e.price, priceFrom: e.priceFrom, description: e.description, includes: e.includes.split("\n") };
+    const prices = {
+      price: e.price,
+      // with price options the lowest option price is the "from" price
+      priceFrom: e.options.length ? "0" : e.priceFrom,
+      description: e.description,
+      includes: e.includes.split("\n"),
+      options: e.options,
+      slotMinutes: e.slotMinutes,
+      capacity: e.capacity,
+      opens: e.opens,
+      closes: e.closes,
+    };
     return e.added ? { ...prices, title: e.title, summary: e.summary, duration: e.duration, perUnit: e.perUnit, image: e.image } : prices;
   };
 
@@ -533,18 +578,118 @@ function ExperiencePrices({ experiences, change, images }: { experiences: Experi
                 <span className="eyebrow">{t("Price label")}</span>
                 <input value={e.price} onChange={(ev) => set(e.key, { price: ev.target.value })} className={field} required maxLength={60} />
               </label>
-              <label className="block">
-                <span className="eyebrow">{t("Booking price, USD per {unit}", { unit: e.perUnit.trim() || t("person") })}</span>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  required
-                  value={e.priceFrom}
-                  onChange={(ev) => set(e.key, { priceFrom: ev.target.value })}
-                  className={field}
-                />
-              </label>
+              {e.options.length ? (
+                <p className="self-end text-sm text-muted">{t("Charged by the price options below.")}</p>
+              ) : (
+                <label className="block">
+                  <span className="eyebrow">{t("Booking price, USD per {unit}", { unit: e.perUnit.trim() || t("person") })}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    required
+                    value={e.priceFrom}
+                    onChange={(ev) => set(e.key, { priceFrom: ev.target.value })}
+                    className={field}
+                  />
+                </label>
+              )}
+              <div className="md:col-span-2">
+                <span className="eyebrow">{t("Price options (e.g. 15 min / 30 min, single / double kayak)")}</span>
+                <p className="mt-1 text-sm text-muted">
+                  {t("Guests choose one when booking or on the QR page, and Reception on the till. Leave the minutes empty if it takes the usual time.")}
+                </p>
+                <div className="mt-2 space-y-2">
+                  {e.options.map((o, i) => (
+                    <div key={i} className="flex flex-wrap items-end gap-2">
+                      <label className="block min-w-40 flex-1">
+                        <span className="text-xs text-muted">{t("Option name")}</span>
+                        <input value={o.label} onChange={(ev) => setOption(e, i, { label: ev.target.value })} className={field} required maxLength={40} />
+                      </label>
+                      <label className="block w-28">
+                        <span className="text-xs text-muted">{t("Price, USD")}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          required
+                          value={o.price}
+                          onChange={(ev) => setOption(e, i, { price: ev.target.value })}
+                          className={field}
+                        />
+                      </label>
+                      <label className="block w-28">
+                        <span className="text-xs text-muted">{t("Minutes")}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={600}
+                          step={1}
+                          value={o.minutes}
+                          onChange={(ev) => setOption(e, i, { minutes: ev.target.value })}
+                          className={field}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => set(e.key, { options: e.options.filter((_, j) => j !== i) })}
+                        className={`${button} border-amber-deep/40 text-amber-deep hover:border-amber-deep`}
+                      >
+                        {t("Remove")}
+                      </button>
+                    </div>
+                  ))}
+                  {e.options.length < 8 && (
+                    <button
+                      type="button"
+                      onClick={() => set(e.key, { options: [...e.options, { label: "", price: "", minutes: "" }] })}
+                      className={`${button} border-forest/30 hover:border-forest`}
+                    >
+                      + {t("Add a price option")}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-4 md:col-span-2">
+                <label className="block">
+                  <span className="eyebrow">{t("Booked for a time: minutes")}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={600}
+                    step={1}
+                    value={e.slotMinutes}
+                    onChange={(ev) => set(e.key, { slotMinutes: ev.target.value })}
+                    className={field}
+                    placeholder={t("Empty = Reception arranges it")}
+                  />
+                </label>
+                {Number(e.slotMinutes) > 0 && (
+                  <>
+                    <label className="block">
+                      <span className="eyebrow">{t("How many at the same time")}</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={50}
+                        step={1}
+                        required
+                        value={e.capacity}
+                        onChange={(ev) => set(e.key, { capacity: ev.target.value })}
+                        className={field}
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="eyebrow">{t("Opens")}</span>
+                      <input type="time" step={1800} required value={e.opens} onChange={(ev) => set(e.key, { opens: ev.target.value })} className={field} />
+                    </label>
+                    <label className="block">
+                      <span className="eyebrow">{t("Closes")}</span>
+                      <input type="time" step={1800} required value={e.closes} onChange={(ev) => set(e.key, { closes: ev.target.value })} className={field} />
+                    </label>
+                  </>
+                )}
+              </div>
               <label className="block md:col-span-2">
                 <span className="eyebrow">{t("Description")}</span>
                 <textarea value={e.description} onChange={(ev) => set(e.key, { description: ev.target.value })} className={field} rows={3} required maxLength={1000} />
