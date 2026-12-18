@@ -1395,4 +1395,7 @@ export const pages: Dictionary = {
   "Vegetable Salad": "Овощной салат",
   "Villa Style Vegetable Fried Rice, Grilled Garlic Butter Bread, Sautéed Butter Vegetables (Carrot, Beans, Sweetcorn), Charred Grilled Vegetable Salad (Peppers, Zucchini, Onion)": "Жареный рис с овощами по-домашнему, чесночный хлеб с маслом на гриле, овощи, обжаренные в масле (морковь, фасоль, кукуруза), салат из овощей на гриле (перец, цуккини, лук)",
   "White Rice or Yellow Rice": "Белый или жёлтый рис",
+  "Grilled meats, seafood and a live station with the chef: {price} per person plus {rate} service charge. A minimum number of guests applies.": "Мясо и морепродукты на гриле и живая станция с шеф-поваром: {price} с человека плюс {rate} за обслуживание. Требуется минимальное число гостей.",
+  "Grilled meats, seafood and a live station with the chef: {price} per person. A minimum number of guests applies.": "Мясо и морепродукты на гриле и живая станция с шеф-поваром: {price} с человека. Требуется минимальное число гостей.",
+  "Grilled meats, seafood and a live station with the chef. A minimum number of guests applies.": "Мясо и морепродукты на гриле и живая станция с шеф-поваром. Требуется минимальное число гостей.",
 };
