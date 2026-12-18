@@ -4,7 +4,7 @@
 //
 // Keys come from t("...") calls in the public pages and components, the text built in code
 // (listed in `built` below) and the default website content in src/data/placeholder.ts.
-// Each key is "ui" (needed in the browser) or "pages" (server only).
+// Each key is "ui" (needed in the browser: used in a file the browser loads) or "pages" (server only).
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -36,6 +36,36 @@ const guestFiles = new Set([
 // Lib files whose wording is used in the browser
 const browserLib = new Set(["src/lib/pricing.ts", "src/lib/pos.ts", "src/lib/i18n/pos-names.ts", "src/lib/booking.ts", "src/lib/types.ts"]);
 
+// Every file the browser loads: the "use client" files and all they import, directly or through
+// other files (such as the booking steps, which have no "use client" of their own)
+const clientFiles = (() => {
+  const all = [];
+  const walkAll = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const full = path.join(dir, name);
+      if (statSync(full).isDirectory()) walkAll(full);
+      else if (/\.tsx?$/.test(name)) all.push(full);
+    }
+  };
+  walkAll(path.join(root, "src"));
+  const resolve = (from, spec) => {
+    const base = spec.startsWith("@/") ? path.join(root, "src", spec.slice(2)) : spec.startsWith(".") ? path.resolve(path.dirname(from), spec) : null;
+    if (!base) return null;
+    for (const f of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")]) {
+      try {
+        if (statSync(f).isFile()) return f;
+      } catch {}
+    }
+    return null;
+  };
+  const imports = (file) =>
+    [...readFileSync(file, "utf8").matchAll(/(?:^|\n)\s*(?:import|export)\s+(?!type\b)[^;]*?from\s+["']([^"']+)["']/g)].map((m) => resolve(file, m[1])).filter(Boolean);
+  const seen = new Set(all.filter((f) => /^\s*["']use client["']/.test(readFileSync(f, "utf8"))));
+  const queue = [...seen];
+  while (queue.length) for (const f of imports(queue.pop())) if (!seen.has(f)) seen.add(f), queue.push(f);
+  return new Set([...seen].map(rel));
+})();
+
 const keys = new Map(); // key -> "ui" | "pages"
 const add = (text, where) => {
   if (!text || !/\p{L}{2,}/u.test(text)) return;
@@ -48,14 +78,14 @@ for (const file of files) {
   const r = rel(file);
   if ((r.startsWith("src/components/admin/") || r.startsWith("src/components/pos/")) && !guestFiles.has(r)) continue;
   const src = readFileSync(file, "utf8");
-  const where = /^\s*["']use client["']/.test(src) || browserLib.has(r) || guestFiles.has(r) ? "ui" : "pages";
+  const where = clientFiles.has(r) || browserLib.has(r) || guestFiles.has(r) ? "ui" : "pages";
   // In FolioDesk only the guest's sheets (g.t) are website wording; in CheckInFormSheet, f()
   const call =
     r === "src/components/pos/FolioDesk.tsx"
       ? /\bg\.t\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g
       : r === "src/components/admin/CheckInFormSheet.tsx"
         ? /(?<![.\w])(?:t|f)\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g
-        : /(?<![\w])(?:t|i\.t|g\.t|messageT|i\.messageT)\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g;
+        : /(?<![\w])(?:t|tr|i\.t|g\.t|messageT|i\.messageT)\(\s*(?:"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g;
   for (const m of src.matchAll(call)) {
     const text = unescape(m[1] ?? m[2]);
     if (m[2] !== undefined && text.includes("${")) {
@@ -67,7 +97,7 @@ for (const file of files) {
   // <Rich text="..." />
   for (const m of src.matchAll(/<Rich[^>]*?\btext=\{?"((?:[^"\\]|\\.)*)"/g)) add(unescape(m[1]), where);
   // t(a ? "x" : "y"): every quoted text in the first argument
-  const expr = r === "src/components/pos/FolioDesk.tsx" ? /\bg\.t\((?=[^"`)])/g : /(?<![\w.])(?:t|f|g\.t|i\.t)\((?=[^"`)])/g;
+  const expr = r === "src/components/pos/FolioDesk.tsx" ? /\bg\.t\((?=[^"`)])/g : /(?<![\w.])(?:t|tr|f|g\.t|i\.t)\((?=[^"`)])/g;
   for (const m of src.matchAll(expr)) {
     let depth = 0;
     let i = m.index + m[0].length;
@@ -104,6 +134,7 @@ const lists = [
   ["src/components/layout/WhatsAppButton.tsx", "message", null, "ui"],
   ["src/components/reviews/ReviewForm.tsx", "kinds", ["title", "text"], "ui"],
   ["src/components/reviews/StarInput.tsx", "words", null, "ui"],
+  ["src/components/sections/StayList.tsx", "types", ["label"], "ui"],
   ["src/components/booking/StepDetails.tsx", null, ["title", "text"], "ui"],
   ["src/lib/checkin-form.ts", "welcomeItems", ["label"], "ui"],
   ["src/lib/pricing.ts", "mealPlanLabels", null, "ui"],
@@ -287,6 +318,8 @@ for (const d of content.destinations) for (const t of [d.name, d.description, d.
 for (const x of content.travelTimes) for (const t of [x.from, x.time]) add(t, "pages");
 for (const f of content.faqs) for (const t of [f.question, f.answer]) add(t, "pages");
 for (const g of content.gallery) add(g.label, "ui");
+// The Google reviews, and the parts of where each came from ("Google review · Local Guide")
+for (const r of content.reviews) for (const t of [r.title, r.text, ...r.origin.split(" · ")]) add(t, "pages");
 for (const f of content.facilities) for (const t of [f.title, f.text]) add(t, "pages");
 for (const s of content.stats) for (const t of [s.value, s.label]) add(t, "pages");
 const h = content.homepage;
