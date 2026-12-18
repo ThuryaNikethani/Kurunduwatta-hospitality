@@ -1395,4 +1395,7 @@ export const pages: Dictionary = {
   "Vegetable Salad": "سلطة خضار",
   "Villa Style Vegetable Fried Rice, Grilled Garlic Butter Bread, Sautéed Butter Vegetables (Carrot, Beans, Sweetcorn), Charred Grilled Vegetable Salad (Peppers, Zucchini, Onion)": "أرز مقلي بالخضار على طريقة الفيلا، خبز بزبدة الثوم مشوي، خضار سوتيه بالزبدة (جزر، فاصوليا، ذرة حلوة)، سلطة خضار مشوية (فلفل، كوسة، بصل)",
   "White Rice or Yellow Rice": "أرز أبيض أو أرز أصفر",
+  "Grilled meats, seafood and a live station with the chef: {price} per person plus {rate} service charge. A minimum number of guests applies.": "لحوم ومأكولات بحرية مشوية وركن طهي مباشر مع الطاهي: {price} للشخص بالإضافة إلى رسوم خدمة {rate}. يُشترط حد أدنى لعدد الضيوف.",
+  "Grilled meats, seafood and a live station with the chef: {price} per person. A minimum number of guests applies.": "لحوم ومأكولات بحرية مشوية وركن طهي مباشر مع الطاهي: {price} للشخص. يُشترط حد أدنى لعدد الضيوف.",
+  "Grilled meats, seafood and a live station with the chef. A minimum number of guests applies.": "لحوم ومأكولات بحرية مشوية وركن طهي مباشر مع الطاهي. يُشترط حد أدنى لعدد الضيوف.",
 };
