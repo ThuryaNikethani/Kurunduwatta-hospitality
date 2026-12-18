@@ -215,6 +215,19 @@ CREATE TABLE IF NOT EXISTS site_content (
   updated_by  TEXT NOT NULL DEFAULT '',
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- The website's other languages for text staff typed in the admin (src/lib/content-translations.ts).
+-- source: the English text exactly as saved; lang: a website language such as 'si' or 'ja'.
+-- by_staff: corrected by hand in /admin/translations, so automatic translation leaves it alone.
+CREATE TABLE IF NOT EXISTS content_translations (
+  source      TEXT NOT NULL,
+  lang        TEXT NOT NULL,
+  text        TEXT NOT NULL,
+  by_staff    BOOLEAN NOT NULL DEFAULT false,
+  updated_by  TEXT NOT NULL DEFAULT '',
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (source, lang)
+);
 `;
 
 async function createDb(): Promise<Db> {
