@@ -8,6 +8,7 @@
 //     blocking the dates (it shows as "Hold expired" in the admin dashboard).
 //   - dates blocked by staff (kind = 'block'), e.g. maintenance or private use;
 //   - cancelled bookings never block.
+import { withOptions } from "./experience-options";
 import { randomBytes } from "node:crypto";
 import { getExperiences, getExtras, getOffers, getStays } from "./cms";
 import { getDb, type Query } from "./db";
@@ -199,7 +200,8 @@ export async function createBooking(request: BookingRequest, language: SiteLangu
   // Price is always recalculated on the server - never trusted from the browser.
   const mealPlan = validMealPlan(request.mealPlan);
   const chosenExtras = extras.filter((e) => request.extraIds.includes(e.id));
-  const chosenExperiences = experiences.filter((e) => request.experienceSlugs.includes(e.slug));
+  // each as its chosen price option (price and length), if it has options
+  const chosenExperiences = withOptions(experiences.filter((e) => request.experienceSlugs.includes(e.slug)), request.experienceOptions);
   const quote = calculateQuote({
     stay,
     nights: countNights(request.checkIn, request.checkOut),
@@ -275,6 +277,7 @@ export type ManualBookingInput = {
   extraIds?: string[];
   experienceSlugs?: string[];
   experienceUnits?: Record<string, number>;
+  experienceOptions?: Record<string, number>; // the price option chosen per activity
   experienceTimes?: Record<string, ActivityTime>; // day and time for timed activities (none = choose later)
 };
 
@@ -321,7 +324,7 @@ export async function createManualBooking(input: ManualBookingInput) {
   const units = input.experienceUnits && typeof input.experienceUnits === "object" ? input.experienceUnits : {};
   const [allExtras, allExperiences] = extraIds.length || experienceSlugs.length ? await Promise.all([getExtras(), getExperiences()]) : [[], []];
   const chosenExtras = allExtras.filter((e) => extraIds.includes(e.id));
-  const chosenExperiences = allExperiences.filter((e) => experienceSlugs.includes(e.slug));
+  const chosenExperiences = withOptions(allExperiences.filter((e) => experienceSlugs.includes(e.slug)), input.experienceOptions);
   const quote = calculateQuote({
     stay,
     nights: countNights(input.checkIn, input.checkOut),
