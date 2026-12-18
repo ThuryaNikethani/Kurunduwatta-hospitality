@@ -3,13 +3,14 @@ import { site } from "@/lib/site";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
 import { getSiteI18n } from "@/lib/i18n/site-server";
+import { localDate } from "@/lib/i18n/dates";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getSiteI18n();
   return { title: t("Privacy Policy"), description: t("How {name} collects, uses and protects your personal information.", { name: site.name }) };
 }
 
-const EFFECTIVE_DATE = "12 October 2026";
+const EFFECTIVE_DATE = "2026-10-12"; // shown in the visitor's language: "12 October 2026"
 
 // Describes what this website actually collects (booking, contact, review and feedback forms).
 // Please have the management of Athukorala Group (Pvt) Ltd review before launch.
@@ -78,13 +79,13 @@ const sections: { title: string; text?: string; items?: [string, string][] }[] =
 ];
 
 export default async function PrivacyPage() {
-  const { t, language } = await getSiteI18n();
+  const { t, language, locale } = await getSiteI18n();
   return (
     <>
       <PageHero
         eyebrow={t("Legal")}
         title={t("Privacy Policy")}
-        intro={t("Effective date: {date}. {name} is operated by Athukorala Group (Pvt) Ltd. We are committed to protecting your personal information and your right to privacy.", { date: t(EFFECTIVE_DATE), name: site.name })}
+        intro={t("Effective date: {date}. {name} is operated by Athukorala Group (Pvt) Ltd. We are committed to protecting your personal information and your right to privacy.", { date: localDate(new Date(`${EFFECTIVE_DATE}T00:00:00Z`), locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }), name: site.name })}
       />
       <Container className="max-w-3xl space-y-12 py-24 text-muted">
         {language !== "en" && (
