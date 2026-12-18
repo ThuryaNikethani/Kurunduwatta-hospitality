@@ -1,3 +1,5 @@
+import { withOptions } from "@/lib/experience-options";
+import { itemName } from "@/lib/i18n/pos-names";
 import { NextResponse } from "next/server";
 import { BookingError, type BookingRequest } from "@/lib/booking";
 import { createBooking } from "@/lib/reservations";
@@ -55,13 +57,15 @@ export async function POST(request: Request) {
 
     // An activity line in the guest's language: "Kayaking × 2 kayaks" -> the title and count translated
     const guestLine = (label: string, title: string) =>
-      i.messageT(title) +
+      itemName(title, i.t) +
       label
         .slice(title.length)
         .replace("(free with Full Board)", `(${i.t("free with Full Board")})`)
         .replace(/× (\d+) ([a-z]+)$/, (_, n, word) => `× ${i.t(`{n} ${word}`, { n })}`);
+    // each activity as its chosen price option ("Swan Boat (30 min)", 30 minutes)
+    const chosen = withOptions(experiences.filter((x) => body.experienceSlugs.includes(x.slug)), body.experienceOptions);
     const chosenLines = confirmation.quote.lines.flatMap((l) => {
-      const e = experiences.find((x) => body.experienceSlugs.includes(x.slug) && l.label.startsWith(x.title));
+      const e = chosen.find((x) => l.label.startsWith(x.title));
       return e ? [{ label: l.label, e }] : [];
     });
     // with the day and time chosen, if any
