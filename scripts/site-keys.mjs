@@ -242,6 +242,9 @@ const apiErrors = [
 ];
 for (const k of apiErrors) add(k, "ui");
 
+// The payment line of the bill email, from paidNote() in folio-mail.ts: "Paid by card, USD 120"
+for (const k of ["Paid by {how}, {amount}", "Paid by {how}, {amount} at USD 1 = LKR {rate}"]) add(k, "pages");
+
 // The default website content
 const content = await import(pathToFileURL(path.join(root, "src/data/placeholder.ts")).href);
 const alt = (m) => m?.alt;
