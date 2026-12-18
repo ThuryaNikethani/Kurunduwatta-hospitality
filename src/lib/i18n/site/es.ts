@@ -1395,4 +1395,7 @@ export const pages: Dictionary = {
   "Vegetable Salad": "Ensalada de verduras",
   "Villa Style Vegetable Fried Rice, Grilled Garlic Butter Bread, Sautéed Butter Vegetables (Carrot, Beans, Sweetcorn), Charred Grilled Vegetable Salad (Peppers, Zucchini, Onion)": "Arroz frito con verduras al estilo de la villa, pan de ajo y mantequilla a la parrilla, verduras salteadas con mantequilla (zanahoria, judías, maíz dulce), ensalada de verduras asadas (pimientos, calabacín, cebolla)",
   "White Rice or Yellow Rice": "Arroz blanco o arroz amarillo",
+  "Grilled meats, seafood and a live station with the chef: {price} per person plus {rate} service charge. A minimum number of guests applies.": "Carnes a la parrilla, marisco y una estación en vivo con el chef: {price} por persona más un {rate} de servicio. Se requiere un número mínimo de comensales.",
+  "Grilled meats, seafood and a live station with the chef: {price} per person. A minimum number of guests applies.": "Carnes a la parrilla, marisco y una estación en vivo con el chef: {price} por persona. Se requiere un número mínimo de comensales.",
+  "Grilled meats, seafood and a live station with the chef. A minimum number of guests applies.": "Carnes a la parrilla, marisco y una estación en vivo con el chef. Se requiere un número mínimo de comensales.",
 };
