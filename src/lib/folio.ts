@@ -2,6 +2,7 @@
 // during the stay - food, drinks, activities, services - goes on their room bill and is paid
 // at check-out. Guests order with their own QR code (staff accept the order before it is
 // charged), or at the cashier (staff add it straight to the bill).
+import { withOption } from "./experience-options";
 import { randomBytes } from "node:crypto";
 import { getDb } from "./db";
 import { sriLankaToday } from "./booking";
@@ -184,7 +185,10 @@ export async function placeOrder(input: { reference: string; lines: unknown; not
   // a time. More kayaks / bikes than fit at once are split into groups.
   const timed = await timedExperiences();
   const activities = lines.flatMap((l) => {
-    const e = l.itemId?.startsWith("exp:") ? timed.find((x) => `exp:${x.slug}` === l.itemId) : undefined;
+    // "exp:swan-boat" or, for a price option, "exp:swan-boat:1" (booked for that option's length)
+    const [, slug, option] = l.itemId?.match(/^exp:([^:]+)(?::(\d+))?$/) ?? [];
+    const found = slug ? timed.find((x) => x.slug === slug) : undefined;
+    const e = found && option !== undefined ? (withOption(found, Number(option)) as typeof found) : found;
     if (!e) return [];
     const count = e.perUnit ? l.qty : 1;
     return groups(count, capacityOf(e)).map((units) => ({ experience: e, units, source: (staff ? "staff" : "guest") as "staff" | "guest" }));
