@@ -1395,4 +1395,7 @@ export const pages: Dictionary = {
   "Vegetable Salad": "එළවළු සලාදය",
   "Villa Style Vegetable Fried Rice, Grilled Garlic Butter Bread, Sautéed Butter Vegetables (Carrot, Beans, Sweetcorn), Charred Grilled Vegetable Salad (Peppers, Zucchini, Onion)": "විලා ක්‍රමයේ එළවළු ෆ්‍රයිඩ් රයිස්, ග්‍රිල් කළ ගාලික් බටර් පාන්, බටර්වලින් බැදපු එළවළු (කැරට්, බෝංචි, ඉරිඟු), ග්‍රිල් කළ එළවළු සලාදය (මාළු මිරිස්, සුකිනි, ලූනු)",
   "White Rice or Yellow Rice": "සුදු බත් හෝ කහ බත්",
+  "Grilled meats, seafood and a live station with the chef: {price} per person plus {rate} service charge. A minimum number of guests applies.": "ග්‍රිල් කළ මස්, මුහුදු ආහාර සහ සූපවේදියා සමඟ සජීවී කවුන්ටරයක්: එක් අයෙකුට {price} සහ {rate} සේවා ගාස්තුව. අවම අමුත්තන් ගණනක් අවශ්‍ය වේ.",
+  "Grilled meats, seafood and a live station with the chef: {price} per person. A minimum number of guests applies.": "ග්‍රිල් කළ මස්, මුහුදු ආහාර සහ සූපවේදියා සමඟ සජීවී කවුන්ටරයක්: එක් අයෙකුට {price}. අවම අමුත්තන් ගණනක් අවශ්‍ය වේ.",
+  "Grilled meats, seafood and a live station with the chef. A minimum number of guests applies.": "ග්‍රිල් කළ මස්, මුහුදු ආහාර සහ සූපවේදියා සමඟ සජීවී කවුන්ටරයක්. අවම අමුත්තන් ගණනක් අවශ්‍ය වේ.",
 };
