@@ -29,6 +29,7 @@ export type BookingRequest = SearchInput & {
   extraIds: string[];
   experienceSlugs: string[];
   experienceUnits?: Record<string, number>; // kayaks / boat rides / bikes per activity
+  experienceOptions?: Record<string, number>; // the price option chosen per activity (its position)
   experienceTimes?: Record<string, ActivityTime>; // day and time for timed activities (none = choose later)
   offer: string | null;
   guest: GuestDetails;
