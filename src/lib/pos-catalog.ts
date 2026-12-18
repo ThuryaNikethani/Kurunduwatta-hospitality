@@ -2,6 +2,7 @@
 // menu, the activities and the extras - so a change on the website changes the bill too.
 import { getExperiences, getExtras, getMenu } from "./cms";
 import type { PosItem } from "./pos";
+import { withOption } from "./experience-options";
 
 const slug = (s: string) =>
   s
@@ -56,6 +57,23 @@ export async function posCatalog(): Promise<PosItem[]> {
     }
   }
   for (const e of experiences) {
+    // an activity with price options is on the list once per option: "Swan Boat (30 min)"
+    if (e.options?.length) {
+      e.options.forEach((_, i) => {
+        const o = withOption(e, i);
+        if (!(o.priceFrom > 0)) return;
+        items.push({
+          id: `exp:${e.slug}:${i}`,
+          name: o.title,
+          category: "Activities",
+          priceCents: Math.round(o.priceFrom * 100),
+          unit: e.perUnit ?? "person",
+          image: e.image?.src,
+          ...(e.freeOnFullBoard ? { freeOnFullBoard: true } : {}),
+        });
+      });
+      continue;
+    }
     if (e.priceFrom > 0) {
       items.push({
         id: `exp:${e.slug}`,
