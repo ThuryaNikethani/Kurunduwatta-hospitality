@@ -43,7 +43,8 @@ export function chooseSiteLanguage(value: SiteLanguage) {
   window.location.reload();
 }
 
-// The language menu in the website header: country code, the language's own name and its name in English
+// The language menu in the website header: a flag, the language's own name and its name in English.
+// Flags are pictures (public/flags), as Windows shows flag emoji as two letters.
 export function LanguagePicker() {
   const { language, t } = useSiteT();
   const [open, setOpen] = useState(false);
@@ -92,14 +93,23 @@ export function LanguagePicker() {
                   <button
                     type="button"
                     lang={l.value}
-                    dir={siteDir(l.value)}
+                    // every row laid out the same way, also Arabic: only its name reads right to left
+                    dir="ltr"
                     onClick={() => (selected ? setOpen(false) : chooseSiteLanguage(l.value))}
                     className={`flex w-full items-center gap-4 rounded-lg border px-3 py-2.5 text-start transition-colors ${
                       selected ? "border-amber/40 bg-white/10" : "border-transparent hover:bg-white/5"
                     }`}
                   >
-                    <span className="w-7 shrink-0 text-sm font-semibold" dir="ltr">{l.country}</span>
-                    <span className="min-w-0 flex-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a tiny picture, no resizing needed */}
+                    <img
+                      src={`/flags/${l.country.toLowerCase()}.svg`}
+                      alt=""
+                      width={28}
+                      height={21}
+                      loading="lazy"
+                      className="h-[21px] w-7 shrink-0 rounded-sm object-cover ring-1 ring-white/20"
+                    />
+                    <span className="min-w-0 flex-1 text-left" dir={siteDir(l.value)}>
                       <span className="block text-base font-medium leading-tight">{l.native}</span>
                       {l.native !== l.english && <span className="block text-sm leading-tight text-leaf/80">{l.english}</span>}
                     </span>
