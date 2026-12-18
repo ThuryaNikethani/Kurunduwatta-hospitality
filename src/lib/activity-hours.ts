@@ -1,8 +1,8 @@
 // Activity times (safe to import in the browser). Activities with a `slotMinutes` are booked
 // for a day and a start time; the rest (e.g. the tea factory visit) are arranged by Reception.
 //
-// - Outdoor activities run 8 am to 5 pm, indoor ones (e.g. the pool table) 8 am to 10 pm.
-//   An activity has to finish by closing time.
+// - Outdoor activities run 8 am to 5 pm, indoor ones (e.g. the pool table) 8 am to 10 pm, unless
+//   staff set an activity's own hours in /admin/prices. An activity has to finish by closing time.
 // - Times start every 30 minutes.
 // - `capacity` is how many can run at the same time (e.g. 4 ATV bikes, 1 tennis court). For an
 //   activity priced per kayak / boat / bike each one counts; otherwise a booking uses one.
@@ -21,7 +21,8 @@ export const isTimed = (e: Experience): e is TimedExperience => Boolean(e.slotMi
 
 export const capacityOf = (e: Experience) => Math.max(1, e.capacity ?? 1);
 
-export const hoursFor = (e: Experience) => activityHours[e.indoor ? "indoor" : "outdoor"];
+export const hoursFor = (e: Experience): { open: string; close: string } =>
+  e.opens && e.closes ? { open: e.opens, close: e.closes } : activityHours[e.indoor ? "indoor" : "outdoor"];
 
 export const toMinutes = (time: string) => {
   const [h, m] = time.split(":").map(Number);
