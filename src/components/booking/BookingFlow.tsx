@@ -1,5 +1,6 @@
 "use client";
 
+import { withOptions } from "@/lib/experience-options";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AvailabilityResult, BookingConfirmation, GuestDetails, SearchInput } from "@/lib/booking";
 import { validateSearch } from "@/lib/booking";
@@ -41,6 +42,7 @@ type SavedBooking = {
   extraIds: string[];
   experienceSlugs: string[];
   experienceUnits: Record<string, number>;
+  experienceOptions?: Record<string, number>;
   experienceTimes?: Record<string, ActivityTime>;
   guest: GuestDetails;
   acceptedTerms: boolean;
@@ -81,6 +83,7 @@ export default function BookingFlow({
   const [experienceSlugs, setExperienceSlugs] = useState<string[]>([]);
   const [experienceUnits, setExperienceUnits] = useState<Record<string, number>>({});
   const [experienceTimes, setExperienceTimes] = useState<Record<string, ActivityTime>>({});
+  const [experienceOptions, setExperienceOptions] = useState<Record<string, number>>({}); // price option per activity
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [guest, setGuest] = useState<GuestDetails>(emptyGuest);
@@ -106,6 +109,7 @@ export default function BookingFlow({
           setExperienceSlugs(saved.experienceSlugs);
           setExperienceUnits(saved.experienceUnits);
           setExperienceTimes(saved.experienceTimes ?? {});
+          setExperienceOptions(saved.experienceOptions ?? {});
           setGuest(saved.guest);
           setAcceptedTerms(saved.acceptedTerms);
           setAvailability(saved.availability);
@@ -119,13 +123,13 @@ export default function BookingFlow({
     }
     try {
       const saved: SavedBooking = {
-        step, search, staySlug, mealPlan, extraIds, experienceSlugs, experienceUnits, experienceTimes, guest, acceptedTerms, availability, confirmation,
+        step, search, staySlug, mealPlan, extraIds, experienceSlugs, experienceUnits, experienceOptions, experienceTimes, guest, acceptedTerms, availability, confirmation,
       };
       sessionStorage.setItem(SAVED_KEY, JSON.stringify(saved));
     } catch {
       // storage blocked: the booking still works, it just isn't remembered
     }
-  }, [step, search, staySlug, mealPlan, extraIds, experienceSlugs, experienceUnits, experienceTimes, guest, acceptedTerms, availability, confirmation]);
+  }, [step, search, staySlug, mealPlan, extraIds, experienceSlugs, experienceUnits, experienceOptions, experienceTimes, guest, acceptedTerms, availability, confirmation]);
 
   const guests = search.adults + search.children;
   const nights = countNights(search.checkIn, search.checkOut);
@@ -140,13 +144,13 @@ export default function BookingFlow({
             guests,
             mealPlan,
             extras: extras.filter((e) => extraIds.includes(e.id)),
-            experiences: experiences.filter((e) => experienceSlugs.includes(e.slug)),
+            experiences: withOptions(experiences.filter((e) => experienceSlugs.includes(e.slug)), experienceOptions),
             experienceUnits,
             offer,
             t,
           })
         : null,
-    [stay, nights, guests, mealPlan, extras, extraIds, experiences, experienceSlugs, experienceUnits, offer, t],
+    [stay, nights, guests, mealPlan, extras, extraIds, experiences, experienceSlugs, experienceUnits, experienceOptions, offer, t],
   );
 
   function goTo(next: number) {
@@ -199,6 +203,7 @@ export default function BookingFlow({
           extraIds,
           experienceSlugs,
           experienceUnits,
+          experienceOptions,
           // only for activities still chosen, and only days of these dates
           experienceTimes: Object.fromEntries(
             Object.entries(experienceTimes).filter(([slug, t]) => experienceSlugs.includes(slug) && t.day >= search.checkIn && t.day <= search.checkOut),
@@ -263,6 +268,11 @@ export default function BookingFlow({
                 onUnits={(slug, units) => {
                   setExperienceUnits((u) => ({ ...u, [slug]: units }));
                   setExperienceTimes(({ [slug]: _, ...rest }) => rest); // free times depend on how many
+                }}
+                experienceOptions={experienceOptions}
+                onOption={(slug, option) => {
+                  setExperienceOptions((o) => ({ ...o, [slug]: option }));
+                  setExperienceTimes(({ [slug]: _, ...rest }) => rest); // another length has other free times
                 }}
                 experienceTimes={experienceTimes}
                 onTime={(slug, t) => setExperienceTimes(({ [slug]: _, ...rest }) => (t ? { ...rest, [slug]: t } : rest))}
