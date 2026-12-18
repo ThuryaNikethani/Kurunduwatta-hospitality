@@ -1,10 +1,10 @@
-// Prices and offers changed in /admin/prices (server only).
+// Prices and offers changed in /admin/prices, the homepage and the restaurant menu (server only).
 // Each section is saved as one row over the defaults in src/data/placeholder.ts;
 // a section that was never changed (or was restored) uses the defaults.
 import { cache } from "react";
 import { getDb } from "./db";
 import { experiences, extras, gallery, homepage, menu, stays } from "@/data/placeholder";
-import { heroPositions, homeHeadingKeys, mealPlans, type Extra, type HomeContent, type MealPlan, type Offer, type PackageRule } from "./types";
+import { heroPositions, homeHeadingKeys, mealPlans, type Extra, type HomeContent, type MealPlan, type MenuItem, type Offer, type PackageRule } from "./types";
 
 export type StayPrices = { rates: Record<MealPlan, number>; tiers?: Record<MealPlan, number>[] }; // tiers: one per occupancy tier, in order
 // An extra or experience added in /admin/prices also carries the fields the website's own
@@ -22,6 +22,8 @@ export type ExperiencePrices = {
   image?: string;
 };
 export const MAX_ADDED = 20; // extras or experiences staff can add
+// One section of the Dining page menu (e.g. "Breakfast: Sri Lankan"), edited in /admin/menu
+export type MenuSection = { category: string; items: MenuItem[] };
 
 export type SiteContent = {
   stays?: Record<string, StayPrices>;
@@ -29,14 +31,18 @@ export type SiteContent = {
   extras?: Record<string, ExtraPrices>;
   experiences?: Record<string, ExperiencePrices>;
   homepage?: HomeContent;
+  menu?: MenuSection[];
 };
 export type ContentSection = keyof SiteContent;
-export const contentSections: ContentSection[] = ["stays", "offers", "extras", "experiences", "homepage"];
+export const contentSections: ContentSection[] = ["stays", "offers", "extras", "experiences", "homepage", "menu"];
 
 export class ContentError extends Error {}
 
-// Read once per page render. If the database can't be reached the defaults are shown.
-export const loadSiteContent = cache(async (): Promise<SiteContent> => {
+// Read once per page render (loadSiteContent), or fresh each time (readSiteContent, e.g. just after
+// a save). If the database can't be reached the defaults are shown.
+export const loadSiteContent = cache(() => readSiteContent());
+
+export async function readSiteContent(): Promise<SiteContent> {
   // The local database (PGlite) can't be shared by parallel build workers.
   if (process.env.NEXT_PHASE === "phase-production-build" && !process.env.DATABASE_URL) return {};
   try {
@@ -47,7 +53,7 @@ export const loadSiteContent = cache(async (): Promise<SiteContent> => {
     console.error("Loading saved prices failed", error);
     return {};
   }
-});
+}
 
 export async function saveSiteContent(section: ContentSection, input: unknown, staffName: string) {
   const value = validators[section](input, await photoChoices());
@@ -173,6 +179,7 @@ export async function photosInUse() {
     ...home.galleryPhotos.map((g) => g.src),
     ...(saved.offers ?? []).map((o) => o.image ?? ""),
     ...Object.values(saved.experiences ?? {}).map((e) => e.image ?? ""),
+    ...(saved.menu ?? []).flatMap((c) => c.items.map((i) => i.image ?? "")),
   ];
 }
 
@@ -355,5 +362,25 @@ const validators: Record<ContentSection, (input: unknown, images: string[]) => u
       })),
       closing: { ...heading(h.closing, "the closing banner"), text: text(h.closing?.text, "the closing banner text", 200, false) },
     };
+  },
+
+  // The whole Dining page menu: sections and their dishes can be edited, added, removed and
+  // reordered. A price written as "USD 12.00" in a description also goes on the guest order list.
+  menu(input, images): MenuSection[] {
+    return list(input, "the menu", 1, 40, (c, n) => {
+      const category = text(c.category, `the name of menu section ${n}`, 60);
+      return {
+        category,
+        items: list(c.items, `"${category}"`, 1, 40, (i, m) => {
+          const name = text(i.name, `dish ${m} in "${category}"`, 100);
+          const image = i.image ? photo(i.image, `"${name}"`, images) : "";
+          return {
+            name,
+            description: text(i.description, `the description of "${name}"`, 600, false),
+            ...(image ? { image } : {}),
+          };
+        }),
+      };
+    });
   },
 };
