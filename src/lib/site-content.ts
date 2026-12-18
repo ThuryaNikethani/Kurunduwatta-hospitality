@@ -57,6 +57,7 @@ const experience = (e: Experience, tr: Tr): Experience => ({
   duration: tr(e.duration),
   price: tr(e.price),
   includes: e.includes.map(tr),
+  options: e.options?.map((o) => ({ ...o, label: tr(o.label) })),
   image: media(e.image, tr),
   wideImage: media(e.wideImage, tr),
 });
