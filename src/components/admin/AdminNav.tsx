@@ -39,6 +39,8 @@ export const groups: Group[] = [
       { href: "/admin/reviews", label: "Reviews" },
       { href: "/admin/prices", label: "Prices & offers" },
       { href: "/admin/homepage", label: "Homepage" },
+      { href: "/admin/menu", label: "Restaurant menu" },
+      { href: "/admin/translations", label: "Translations" },
       { href: "/admin/photos", label: "Photos" },
     ],
   },
