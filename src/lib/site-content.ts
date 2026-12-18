@@ -1,7 +1,8 @@
 // The website's content (src/lib/cms.ts) in the visitor's language, for the public pages (server only).
 //
 // The default wording in src/data/placeholder.ts is in the dictionaries. Text that staff changed
-// in the admin pages is not, so it stays in English as they typed it. Reviews are shown as the
+// in the admin pages is translated automatically when that is switched on (src/lib/auto-translate.ts),
+// and otherwise stays in English as they typed it. Reviews are shown as the
 // guest wrote them. Only text is changed here: slugs, ids, categories and prices stay the same.
 import * as cms from "./cms";
 import { stays as defaultStays } from "@/data/placeholder";
