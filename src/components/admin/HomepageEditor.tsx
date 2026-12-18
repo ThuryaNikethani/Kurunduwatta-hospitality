@@ -165,7 +165,7 @@ export default function HomepageEditor({ content, images, change }: Props) {
   );
 }
 
-function TextField({ label, value, onChange, max, required = true }: { label: string; value: string; onChange: (v: string) => void; max: number; required?: boolean }) {
+export function TextField({ label, value, onChange, max, required = true }: { label: string; value: string; onChange: (v: string) => void; max: number; required?: boolean }) {
   return (
     <label className="block">
       <span className="eyebrow">{label}</span>
@@ -184,8 +184,8 @@ function Heading({ value, onChange, titleHint }: { value: HomeHeading; onChange:
   );
 }
 
-// A list that can be added to, removed from and reordered.
-function ListEditor<T>({
+// A list that can be added to, removed from and reordered (also used by the menu editor).
+export function ListEditor<T>({
   items,
   onChange,
   min,
