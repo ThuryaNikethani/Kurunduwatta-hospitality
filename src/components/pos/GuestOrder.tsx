@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import { localDate } from "@/lib/i18n/dates";
 import { MAX_LINES, MAX_QTY, MAX_REQUEST_LENGTH, money, needsPrice, percent, statusLabels, type Bill, type Money, type OrderLine, type OrderStatus, type PosItem } from "@/lib/pos";
 import { formatDate } from "@/components/booking/format";
 import GuestActivities, { type GuestActivity } from "./GuestActivities";
@@ -10,7 +11,7 @@ import { itemName, lineName } from "@/lib/i18n/pos-names";
 
 type GuestOrderRow = { id: number; status: OrderStatus; lines: OrderLine[]; totalCents: number; note: string; createdAt: string; cancelReason: string };
 
-const time = (iso: string, locale: string) => new Date(iso).toLocaleTimeString(locale, { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit" });
+const time = (iso: string, locale: string) => localDate(new Date(iso), locale, { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit" });
 const statusClass: Record<OrderStatus, string> = {
   new: "bg-amber/25 text-amber-deep",
   accepted: "bg-leaf/25 text-leaf-deep",
