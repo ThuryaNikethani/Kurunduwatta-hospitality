@@ -1,5 +1,5 @@
-// Sinhala names of what staff sell and book (server only): menu sections and dishes, activities and
-// extras, for the till, orders and activity screens when a staff member uses the admin in Sinhala.
+// Sinhala names of what staff sell and book (server only): menu sections and dishes, activities
+// (and their price options) and extras, for the till, orders and activity screens when a staff member uses the admin in Sinhala.
 // They come from the website's Sinhala wording and the translations of text staff added.
 // The edit forms (prices, menu) keep showing the English that staff type.
 import { getExperiences, getExtras, getMenu } from "../cms";
@@ -15,7 +15,7 @@ export async function sinhalaContentNames(): Promise<Dictionary> {
     const names = new Set([
       ...posCategories,
       ...menu.flatMap((c) => [c.category, ...c.items.map((i) => i.name)]),
-      ...experiences.map((e) => e.title),
+      ...experiences.flatMap((e) => [e.title, ...(e.options ?? []).map((o) => o.label)]),
       ...extras.map((x) => x.name),
     ]);
     return Object.fromEntries([...names].map((n) => [n, t(n)]).filter(([n, si]) => si !== n));
