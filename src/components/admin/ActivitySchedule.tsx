@@ -34,7 +34,7 @@ export default function ActivitySchedule({
   stayNames: Record<string, string>;
 }) {
   const router = useRouter();
-  const { t, messageT, locale } = useAdminT();
+  const { t, messageT, locale, nameT } = useAdminT();
   const [schedule, setSchedule] = useState(initial);
   const [editing, setEditing] = useState<number | null>(null);
   const [picked, setPicked] = useState<ActivityTime | null>(null);
@@ -67,7 +67,7 @@ export default function ActivitySchedule({
   const picker = (row: ScheduleRow) => (
     <div className="mt-3 border-t border-forest/10 pt-3">
       <ActivityTimePicker
-        label={t("Day and time for {activity}", { activity: row.title })}
+        label={t("Day and time for {activity}", { activity: nameT(row.title) })}
         days={stayDays(row.checkIn > today ? row.checkIn : today, row.checkOut)}
         minutes={row.minutes}
         value={picked}
@@ -155,7 +155,7 @@ export default function ActivitySchedule({
               .map((e) => (
                 <div key={e.slug}>
                   <h3 className="font-medium">
-                    {e.title} <span className="text-xs text-muted">({t("{count} at a time", { count: e.capacity })}{e.indoor ? ` · ${t("indoor")}` : ""})</span>
+                    {nameT(e.title)} <span className="text-xs text-muted">({t("{count} at a time", { count: e.capacity })}{e.indoor ? ` · ${t("indoor")}` : ""})</span>
                   </h3>
                   <ul className="mt-2 divide-y divide-forest/10 border-t border-forest/10">
                     {schedule.booked
@@ -181,7 +181,7 @@ export default function ActivitySchedule({
                                   type="button"
                                   className={button}
                                   disabled={busy}
-                                  onClick={() => confirm(t("Take the time off {activity} for {name}? They can choose a new time.", { activity: row.title, name: row.guestName })) && post({ action: "clear", id: row.id })}
+                                  onClick={() => confirm(t("Take the time off {activity} for {name}? They can choose a new time.", { activity: nameT(row.title), name: row.guestName })) && post({ action: "clear", id: row.id })}
                                 >
                                   {t("Clear time")}
                                 </button>
@@ -209,7 +209,7 @@ export default function ActivitySchedule({
               <li key={row.id} className="py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    <span className="font-medium">{row.title}</span>
+                    <span className="font-medium">{nameT(row.title)}</span>
                     {row.units > 1 && <span> × {row.units}</span>}
                     <span className="block">{guest(row)}</span>
                     <span className="block text-xs text-muted">
