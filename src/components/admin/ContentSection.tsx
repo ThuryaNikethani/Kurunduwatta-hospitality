@@ -13,12 +13,35 @@ export const field = "mt-2 w-full border-b border-forest/25 bg-transparent py-2 
 export const button = "border px-3 py-2 text-[11px] uppercase tracking-[0.15em] transition-colors disabled:opacity-40";
 const when = (iso: string, locale: string) => new Date(iso).toLocaleString(locale, { timeZone: "Asia/Colombo" });
 
-// Save / restore for one section of /admin/prices or /admin/homepage, with its messages.
-// noun: what the section holds, for the messages ("prices", "homepage").
-export function useSection(section: ContentSection, noun: "prices" | "homepage" = "prices") {
+// What each kind of section says when saved, restored or never changed (all in admin-si.ts)
+const nounText = {
+  prices: {
+    saved: "Saved. The website shows the new prices now.",
+    question: "Put this section back to the original prices? Your changes here will be lost.",
+    restored: "Original prices restored.",
+    original: "Using the original prices.",
+  },
+  homepage: {
+    saved: "Saved. The website shows the new homepage now.",
+    question: "Put this section back to the original homepage? Your changes here will be lost.",
+    restored: "Original homepage restored.",
+    original: "Using the original homepage.",
+  },
+  menu: {
+    saved: "Saved. The website shows the new menu now.",
+    question: "Put the menu back to the original? Your changes here will be lost.",
+    restored: "Original menu restored.",
+    original: "Using the original menu.",
+  },
+};
+type Noun = keyof typeof nounText;
+
+// Save / restore for one section of /admin/prices, /admin/homepage or /admin/menu, with its messages.
+// noun: what the section holds, for the messages ("prices", "homepage", "menu").
+export function useSection(section: ContentSection, noun: Noun = "prices") {
   const router = useRouter();
   const { t, messageT } = useAdminT();
-  const home = noun === "homepage";
+  const words = nounText[noun];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -48,14 +71,9 @@ export function useSection(section: ContentSection, noun: "prices" | "homepage" 
     busy,
     error,
     notice,
-    save: (value: unknown) => send({ value }, t(home ? "Saved. The website shows the new homepage now." : "Saved. The website shows the new prices now.")),
+    save: (value: unknown) => send({ value }, t(words.saved)),
     restore: () => {
-      const question = home
-        ? "Put this section back to the original homepage? Your changes here will be lost."
-        : "Put this section back to the original prices? Your changes here will be lost.";
-      if (window.confirm(t(question))) {
-        send({ restore: true }, t(home ? "Original homepage restored." : "Original prices restored."));
-      }
+      if (window.confirm(t(words.question))) send({ restore: true }, t(words.restored));
     },
   };
 }
@@ -89,7 +107,7 @@ export function Section({
       <p className="mt-1 text-xs text-muted">
         {change
           ? t("Last changed by {name} on {date}.", { name: change.updatedBy, date: when(change.updatedAt, locale) })
-          : t(state.noun === "homepage" ? "Using the original homepage." : "Using the original prices.")}
+          : t(nounText[state.noun].original)}
       </p>
       <div className="mt-6">{children}</div>
       {state.error && <p role="alert" className="mt-4 text-xs text-amber-deep">{state.error}</p>}
