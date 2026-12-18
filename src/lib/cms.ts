@@ -21,7 +21,7 @@ import {
 import { mealPlans, type Experience, type Extra, type Stay } from "./types";
 import { mealPlanLabels } from "./pricing";
 import { sriLankaToday } from "./booking";
-import type { SiteContent } from "./content-store";
+import type { ExperiencePrices, SiteContent } from "./content-store";
 import { makeT, type T } from "./i18n/translate";
 
 // Prices and offers saved in /admin/prices, over the defaults above.
@@ -63,12 +63,26 @@ export async function getStay(slug: string) {
   return (await getStays()).find((s) => s.slug === slug) ?? null;
 }
 
+// The booking settings staff saved for an activity: its price options and when it can be booked
+// (length, how many at once, hours). Settings not saved yet keep the website's own.
+function bookingSettings(p: ExperiencePrices): Partial<Experience> {
+  const out: Partial<Experience> = {};
+  if (p.options !== undefined) out.options = p.options.length ? p.options : undefined;
+  if (p.slotMinutes !== undefined) {
+    out.slotMinutes = p.slotMinutes || undefined; // 0: Reception arranges it
+    out.capacity = p.slotMinutes ? p.capacity : undefined;
+    out.opens = p.slotMinutes ? p.opens : undefined;
+    out.closes = p.slotMinutes ? p.closes : undefined;
+  }
+  return out;
+}
+
 // The website's own experiences with the saved prices and text, then the ones staff added.
 export async function getExperiences(): Promise<Experience[]> {
   const prices = (await saved()).experiences ?? {};
   const own = experiences.map((e) => {
     const p = prices[e.slug];
-    return p ? { ...e, price: p.price, priceFrom: p.priceFrom, description: p.description, includes: p.includes } : e;
+    return p ? { ...e, price: p.price, priceFrom: p.priceFrom, description: p.description, includes: p.includes, ...bookingSettings(p) } : e;
   });
   const added = Object.entries(prices)
     .filter(([slug, e]) => !experiences.some((x) => x.slug === slug) && e.title && e.image)
@@ -83,6 +97,7 @@ export async function getExperiences(): Promise<Experience[]> {
       ...(e.perUnit ? { perUnit: e.perUnit } : {}),
       includes: e.includes,
       image: { src: e.image!, alt: e.title! },
+      ...bookingSettings(e),
     }));
   return [...own, ...added];
 }
