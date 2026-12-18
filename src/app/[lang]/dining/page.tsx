@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getSiteT } from "@/lib/i18n/site-server";
 import Image from "next/image";
 import { getMenu } from "@/lib/site-content";
+import { getMenu as getEnglishMenu } from "@/lib/cms";
+import type { T } from "@/lib/i18n/translate";
 import PageHero from "@/components/ui/PageHero";
 import Container from "@/components/ui/Container";
 import Reveal from "@/components/motion/Reveal";
@@ -16,8 +18,26 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+// The BBQ Night price and service charge, read from the menu's BBQ line (as staff typed it in
+// /admin/menu, e.g. "USD 40.00 per person + 10% service charge"), so the banner follows the menu.
+async function bbqNote(t: T) {
+  const lines = (await getEnglishMenu()).flatMap((c) => c.items.map((i) => ({ ...i, category: c.category })));
+  // The "BBQ Night Menu" line, or else a per-person price in the BBQ section (not a dish such as
+  // "Pork Chops with BBQ Glaze" elsewhere on the menu)
+  const priced = lines.filter((i) => /USD\s*[\d.]+/i.test(i.description));
+  const line = priced.find((i) => /bbq night/i.test(i.name)) ?? priced.find((i) => /bbq/i.test(i.category) && /per person/i.test(i.description));
+  const amount = Number(line?.description.match(/USD\s*([\d.]+)/i)?.[1]);
+  if (!line || !Number.isFinite(amount)) return t("Grilled meats, seafood and a live station with the chef. A minimum number of guests applies.");
+  const price = `USD ${amount % 1 ? amount.toFixed(2) : amount}`;
+  const rate = line.description.match(/([\d.]+)\s*%\s*service charge/i)?.[1];
+  return rate
+    ? t("Grilled meats, seafood and a live station with the chef: {price} per person plus {rate} service charge. A minimum number of guests applies.", { price, rate: `${rate}%` })
+    : t("Grilled meats, seafood and a live station with the chef: {price} per person. A minimum number of guests applies.", { price });
+}
+
 export default async function DiningPage() {
   const [menu, t] = await Promise.all([getMenu(), getSiteT()]);
+  const bbq = await bbqNote(t);
 
   return (
     <>
@@ -30,7 +50,7 @@ export default async function DiningPage() {
       <PlannedSections
         sections={[
           { title: t("Buffets"), note: t("For groups under 10: three breakfast buffets (USD 12 to 15), three lunch buffets (USD 10 to 18) and three dinner buffets (USD 18 to 22) per person."), src: "/images/gallery/buffet.jpg" },
-          { title: t("Live BBQ Nights"), note: t("Grilled meats, seafood and a live station with the chef: USD 40 per person plus 10% service charge. A minimum number of guests applies."), src: "/images/gallery/bbq-grill-night.jpg" },
+          { title: t("Live BBQ Nights"), note: bbq, src: "/images/gallery/bbq-grill-night.jpg" },
           { title: t("High Tea"), note: t("Ceylon Tea and tea-time treats in the tea garden. USD 10 per person."), src: "/images/gallery/high-tea.jpg" },
         ]}
       />
