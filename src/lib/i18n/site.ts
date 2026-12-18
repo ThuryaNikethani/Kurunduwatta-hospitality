@@ -2,8 +2,9 @@
 // language menu at the top of the page; it is kept in a cookie in their own browser and the web
 // address stays the same (src/proxy.ts serves the page in that language).
 //
-// Only the website's own wording is translated. What staff type in the admin pages (room and
-// activity names, prices, offers) stays in English, and reviews stay as the guest wrote them.
+// The website's own wording is in the dictionaries (./site/*). What staff type in the admin pages
+// (offers, activities, homepage text, menu) is translated automatically when a translation key is
+// set (src/lib/auto-translate.ts), and stays in English otherwise. Reviews stay as the guest wrote them.
 import { makeMessageT, makeT, type Dictionary } from "./translate";
 
 export const siteLanguages = [
