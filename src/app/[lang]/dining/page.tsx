@@ -40,12 +40,12 @@ export default async function DiningPage() {
           <p className="eyebrow mb-4">{t("Menu")}</p>
           <h2 className="mb-16 font-display text-5xl">{t("Our menu")}</h2>
           <div className="grid gap-6 md:grid-cols-3">
-            {menu.map((section) => (
-              <Reveal key={section.category} className="rounded-2xl bg-cream p-6">
+            {menu.map((section, s) => (
+              <Reveal key={s} className="rounded-2xl bg-cream p-6">
                 <h3 className="border-b border-forest/15 pb-4 font-display text-3xl text-leaf-deep">{section.category}</h3>
                 <ul className="mt-6 space-y-6">
-                  {section.items.map((item) => (
-                    <li key={item.name} className="flex items-start gap-4">
+                  {section.items.map((item, i) => (
+                    <li key={i} className="flex items-start gap-4">
                       {item.image && (
                         <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-cream">
                           <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" />
