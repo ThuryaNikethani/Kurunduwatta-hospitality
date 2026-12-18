@@ -1395,4 +1395,7 @@ export const pages: Dictionary = {
   "Vegetable Salad": "蔬菜沙拉",
   "Villa Style Vegetable Fried Rice, Grilled Garlic Butter Bread, Sautéed Butter Vegetables (Carrot, Beans, Sweetcorn), Charred Grilled Vegetable Salad (Peppers, Zucchini, Onion)": "别墅风味蔬菜炒饭、烤蒜香黄油面包、黄油炒时蔬（胡萝卜、四季豆、甜玉米）、炭烤蔬菜沙拉（甜椒、西葫芦、洋葱）",
   "White Rice or Yellow Rice": "白米饭或黄米饭",
+  "Grilled meats, seafood and a live station with the chef: {price} per person plus {rate} service charge. A minimum number of guests applies.": "烤肉、海鲜及厨师现场烹饪台：每人 {price}，另加 {rate} 服务费。需达到最低用餐人数。",
+  "Grilled meats, seafood and a live station with the chef: {price} per person. A minimum number of guests applies.": "烤肉、海鲜及厨师现场烹饪台：每人 {price}。需达到最低用餐人数。",
+  "Grilled meats, seafood and a live station with the chef. A minimum number of guests applies.": "烤肉、海鲜及厨师现场烹饪台。需达到最低用餐人数。",
 };
