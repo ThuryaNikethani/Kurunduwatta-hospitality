@@ -29,6 +29,10 @@ export type Stay = {
   rooms?: { name: string; image: Media; photos?: Media[] }[]; // separate photo sections, e.g. one per room or area
 };
 
+// One way to book an activity, with its own price (and length), e.g. "30 min" USD 5.00.
+// minutes: how long it takes, for activities booked for a time (empty = the activity's length).
+export type ExperienceOption = { label: string; price: number; minutes?: number };
+
 export type Experience = {
   slug: string;
   title: string;
@@ -45,6 +49,9 @@ export type Experience = {
   slotMinutes?: number; // how long one booking takes
   capacity?: number; // how many at the same time (kayaks, bikes, courts...), default 1
   indoor?: boolean; // indoor activities can be booked until late; outdoor ones until 5 pm
+  opens?: string; // "HH:MM": first and last booking hours, set in /admin/prices (default: by indoor)
+  closes?: string;
+  options?: ExperienceOption[]; // choices with their own price (priceFrom is the lowest)
   freeOnFullBoard?: boolean; // complimentary for Full Board guests
 };
 
