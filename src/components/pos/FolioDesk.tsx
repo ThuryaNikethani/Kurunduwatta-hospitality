@@ -74,7 +74,7 @@ export default function FolioDesk({
   guestDictionary: Dictionary | null;
 }) {
   const router = useRouter();
-  const { t, messageT, locale } = useAdminT();
+  const { t, messageT, locale, nameT } = useAdminT();
   // The guest's language, for what is printed or sent to them
   const g = useMemo(
     () => ({ t: siteT(guestDictionary), messageT: siteMessageT(guestDictionary), locale: siteLocale(guestLanguage), dir: siteDir(guestLanguage) }),
@@ -118,7 +118,7 @@ export default function FolioDesk({
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return [];
-    return catalog.filter((i) => i.name.toLowerCase().includes(q) || i.category.toLowerCase().includes(q)).slice(0, 12);
+    return catalog.filter((i) => i.name.toLowerCase().includes(q) || i.category.toLowerCase().includes(q) || nameT(i.name).toLowerCase().includes(q)).slice(0, 12);
   }, [search, catalog]);
   const cartTotal = cart.reduce((n, l) => n + l.priceCents * l.qty, 0);
 
@@ -367,9 +367,9 @@ export default function FolioDesk({
               {matches.map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-3 px-3 py-2">
                   <span>
-                    {i.name}
+                    {nameT(i.name)}
                     <span className="block text-xs text-muted">
-                      {i.category} · {money(i.priceCents)}
+                      {nameT(i.category)} · {money(i.priceCents)}
                       {i.unit ? ` ${t(`per ${i.unit}`)}` : ""}
                     </span>
                   </span>
@@ -407,15 +407,15 @@ export default function FolioDesk({
                       max={MAX_QTY}
                       value={l.qty}
                       onChange={(e) => setCart((c) => c.map((x) => (x.key === l.key ? { ...x, qty: Math.max(1, Math.min(MAX_QTY, Math.floor(Number(e.target.value)) || 1)) } : x)))}
-                      aria-label={t("How many {item}", { item: l.name })}
+                      aria-label={t("How many {item}", { item: nameT(l.name) })}
                       className="w-16 border border-forest/20 px-2 py-1"
                     />
                     <span className="flex-1">
-                      {l.name}
+                      {nameT(l.name)}
                       {l.unit ? ` (${t(`per ${l.unit}`)})` : ""}
                     </span>
                     <span className="tabular-nums">{money(l.priceCents * l.qty)}</span>
-                    <button type="button" onClick={() => setCart((c) => c.filter((x) => x.key !== l.key))} aria-label={t("Remove {item}", { item: l.name })} className="text-muted">
+                    <button type="button" onClick={() => setCart((c) => c.filter((x) => x.key !== l.key))} aria-label={t("Remove {item}", { item: nameT(l.name) })} className="text-muted">
                       ✕
                     </button>
                   </li>
