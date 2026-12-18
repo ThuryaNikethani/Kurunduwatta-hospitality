@@ -7,6 +7,7 @@
 // - `capacity` is how many can run at the same time (e.g. 4 ATV bikes, 1 tennis court). For an
 //   activity priced per kayak / boat / bike each one counts; otherwise a booking uses one.
 import type { Experience } from "./types";
+import { localDate } from "./i18n/dates";
 
 export const activityHours = {
   outdoor: { open: "08:00", close: "17:00" },
@@ -67,7 +68,7 @@ export function stayDays(checkIn: string, checkOut: string): string[] {
 
 // "Mon 15 Dec"
 export const dayLabel = (day: string, locale = "en-GB") =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+  localDate(new Date(`${day}T00:00:00Z`), locale, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 
 // The time now in Sri Lanka, "HH:MM"
 export const sriLankaTime = () => new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Colombo", hour: "2-digit", minute: "2-digit", hour12: false });
