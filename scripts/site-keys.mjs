@@ -259,7 +259,7 @@ for (const s of content.stays) {
 }
 for (const e of content.experiences) {
   add(e.title, "ui");
-  for (const t of [e.summary, e.description, e.duration, e.price, ...e.includes, alt(e.image), alt(e.wideImage)]) add(t, "pages");
+  for (const t of [e.summary, e.description, e.duration, e.price, ...e.includes, ...(e.options ?? []).map((o) => o.label), alt(e.image), alt(e.wideImage)]) add(t, "pages");
 }
 for (const o of content.offers) {
   for (const t of [o.title, o.summary, o.saving, ...o.includes, o.validUntil]) add(t, "pages");
