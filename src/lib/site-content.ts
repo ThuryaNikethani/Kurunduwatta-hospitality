@@ -3,11 +3,11 @@
 // The default wording in src/data/placeholder.ts is in the dictionaries. Text that staff changed
 // in the admin pages is translated automatically when that is switched on (src/lib/auto-translate.ts),
 // and otherwise stays in English as they typed it. Reviews are shown as the
-// guest wrote them. Only text is changed here: slugs, ids, categories and prices stay the same.
+// guest wrote them, except the Google reviews the website starts with. Only text is changed here: slugs, ids, categories and prices stay the same.
 import * as cms from "./cms";
 import { stays as defaultStays } from "@/data/placeholder";
 import { getSiteI18n } from "./i18n/site-server";
-import type { Experience, Extra, HomeContent, Media, Offer, Stay } from "./types";
+import type { Experience, Extra, HomeContent, Media, Offer, Review, Stay } from "./types";
 
 type Tr = (text: string) => string;
 
@@ -161,6 +161,13 @@ export async function getHomepage(): Promise<HomeContent> {
   };
 }
 
-// Reviews and the Google rating are shown as they are
-export const getReviews = cms.getReviews;
+// The Google reviews in src/data/placeholder.ts are in the dictionaries; a review a guest wrote on
+// the website has no translation and stays as they wrote it. The origin is translated part by
+// part: "Google review · Local Guide".
+export async function getReviews(): Promise<Review[]> {
+  const [list, tr] = await Promise.all([cms.getReviews(), translator()]);
+  return list.map((r) => ({ ...r, title: tr(r.title), text: tr(r.text), origin: r.origin.split(" · ").map(tr).join(" · ") }));
+}
+
+// The Google rating is shown as it is
 export const getGoogleRating = cms.getGoogleRating;
