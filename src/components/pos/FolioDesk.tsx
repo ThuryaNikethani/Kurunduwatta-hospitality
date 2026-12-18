@@ -8,6 +8,7 @@ import { MAX_QTY, billFor, billRows, lineLabel, money, needsPrice, statusLabels,
 import RequestPrices, { requestPrices, type PriceInputs } from "./RequestPrices";
 import type { Folio } from "@/lib/folio";
 import { formatDate } from "@/components/booking/format";
+import { localDate } from "@/lib/i18n/dates";
 import SheetHeader from "./SheetHeader";
 import PrintButtons from "./PrintButtons";
 import QrShare from "./QrShare";
@@ -31,7 +32,7 @@ type CartLine = { key: string; itemId: string | null; name: string; priceCents: 
 
 const button = "border px-4 py-2.5 text-xs uppercase tracking-[0.15em] transition-colors disabled:opacity-40";
 const field = "mt-1 w-full border border-forest/20 bg-white px-3 py-2 text-sm";
-const when = (iso: string, locale = "en-GB") => new Date(iso).toLocaleString(locale, { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
+const when = (iso: string, locale = "en-GB") => localDate(new Date(iso), locale, { timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short" });
 const methods = [
   { value: "cash", label: "Cash" },
   { value: "card", label: "Card" },
