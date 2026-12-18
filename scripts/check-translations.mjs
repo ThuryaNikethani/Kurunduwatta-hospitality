@@ -1,6 +1,7 @@
 // Checks the admin Sinhala translation: node scripts/check-translations.mjs
 //
-// 1. Every t("...") / t(`...`) text in the admin and staff screens must be in the Sinhala
+// 1. Every t("...") / t(`...`) text in the admin and staff screens (and the emails to the
+//    villa team) must be in the Sinhala
 //    dictionary (src/lib/i18n/admin-si.ts).
 // 2. Lists text that looks like it was left out of t(): words between JSX tags, and
 //    placeholder / aria-label / title / alt attributes written in English.
@@ -24,6 +25,8 @@ const walk = (dir) => {
   }
 };
 for (const f of folders) walk(path.join(root, f));
+// The emails to the villa team (Sinhala and English)
+files.push(path.join(root, "src/lib/email-templates-team.ts"));
 
 // The dictionary's keys: the quoted text before each ": " at the start of a line
 const dictSource = readFileSync(path.join(root, "src/lib/i18n/admin-si.ts"), "utf8");
