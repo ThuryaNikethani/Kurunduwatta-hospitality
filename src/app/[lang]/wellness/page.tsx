@@ -40,7 +40,7 @@ export default async function WellnessPage() {
           },
           {
             title: t("Gym"),
-            note: t("Free of charge for Full Board guests; USD 6 per person per day for Room Only, Bed & Breakfast and Half Board guests."),
+            note: t("Free of charge for Full Board guests; USD 3.00 for 60 minutes for Room Only, Bed & Breakfast and Half Board guests."),
             src: "/images/gallery/gym.jpg",
           },
           {
