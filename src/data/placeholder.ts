@@ -265,6 +265,8 @@ export const experiences: Experience[] = [
     includes: ["Single kayak, 30 min: USD 2.00", "Double kayak, 30 min: USD 3.00"],
     slotMinutes: 30,
     capacity: 2,
+    // Choices with their own price (and length), picked when booking or on the bill
+    options: [{ label: "Single kayak", price: 2 }, { label: "Double kayak", price: 3 }],
     image: { src: "/images/gallery/kayaking-lake.jpg", alt: "Kayaking on the lake at Kurunduwatta" },
   },
   {
@@ -279,6 +281,8 @@ export const experiences: Experience[] = [
     includes: ["Swan boat, 15 min: USD 3.00", "Swan boat, 30 min: USD 5.00"],
     slotMinutes: 30,
     capacity: 2,
+    // Choices with their own price (and length), picked when booking or on the bill
+    options: [{ label: "15 min", price: 3, minutes: 15 }, { label: "30 min", price: 5, minutes: 30 }],
     image: { src: "/images/gallery/swan-boats.jpg", alt: "Swan pedal boats" },
   },
   {
@@ -297,6 +301,8 @@ export const experiences: Experience[] = [
     ],
     slotMinutes: 30,
     capacity: 1,
+    // Choices with their own price (and length), picked when booking or on the bill
+    options: [{ label: "15 min", price: 4, minutes: 15 }, { label: "30 min", price: 7, minutes: 30 }],
     image: { src: "/images/gallery/solar-party-boat.jpg", alt: "The solar party boat on the lake", position: "object-[50%_62%]" },
   },
   {
@@ -310,6 +316,8 @@ export const experiences: Experience[] = [
     includes: ["Half round: USD 5.00", "Full round: USD 10.00"],
     slotMinutes: 30,
     capacity: 1,
+    // Choices with their own price (and length), picked when booking or on the bill
+    options: [{ label: "Half round", price: 5 }, { label: "Full round", price: 10 }],
     image: { src: "/images/gallery/horse-riding-grounds.jpg", alt: "Horse riding", position: "object-[50%_36%]" },
   },
   {
@@ -324,6 +332,13 @@ export const experiences: Experience[] = [
     includes: ["ATV Bike 01, 15 or 30 min: USD 10 / 18", "ATV Bikes 02, 03 & 04, 15 or 30 min: USD 8 / 14"],
     slotMinutes: 30,
     capacity: 4,
+    // Choices with their own price (and length), picked when booking or on the bill
+    options: [
+      { label: "Bike 01, 15 min", price: 10, minutes: 15 },
+      { label: "Bike 01, 30 min", price: 18, minutes: 30 },
+      { label: "Bikes 02-04, 15 min", price: 8, minutes: 15 },
+      { label: "Bikes 02-04, 30 min", price: 14, minutes: 30 },
+    ],
     image: { src: "/images/gallery/atv-bike-01.jpg", alt: "ATV Bike 01", position: "object-[50%_35%]" },
     wideImage: { src: "/images/gallery/atv-bikes-lineup.jpg", alt: "The four ATV bikes at Kurunduwatta Villa" },
   },
@@ -351,6 +366,8 @@ export const experiences: Experience[] = [
     includes: ["Badminton, 1 hour: USD 3.00", "Badminton, 1 hour at night: USD 5.00"],
     slotMinutes: 60,
     capacity: 1,
+    // Choices with their own price (and length), picked when booking or on the bill
+    options: [{ label: "1 hour", price: 3 }, { label: "1 hour at night", price: 5 }],
     image: { src: "/images/gallery/badminton.jpg", alt: "Badminton shuttlecock on a racket" },
   },
   {
@@ -365,6 +382,8 @@ export const experiences: Experience[] = [
     slotMinutes: 60,
     capacity: 1,
     freeOnFullBoard: true,
+    // Choices with their own price (and length), picked when booking or on the bill
+    options: [{ label: "1 hour", price: 6 }, { label: "1 hour at night", price: 10 }],
     image: { src: "/images/gallery/tennis-court-play.jpg", alt: "Tennis court at Kurunduwatta Villa" },
   },
   {
