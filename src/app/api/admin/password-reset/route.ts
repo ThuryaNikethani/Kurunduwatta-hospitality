@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { sendEmail } from "@/lib/email";
 import { passwordResetToStaff } from "@/lib/email-templates";
+import { getAdminLanguage } from "@/lib/i18n/admin-server";
 import { siteOrigin } from "@/lib/payments";
 import { signToken, verifyToken } from "@/lib/payments/token";
 import { rateLimit } from "@/lib/rate-limit";
@@ -34,12 +35,14 @@ export async function POST(request: Request) {
 
     const email = String(body.email ?? "");
     const origin = siteOrigin(request);
+    // In the admin language this browser is set to (English if it was never switched)
+    const language = await getAdminLanguage();
     after(async () => {
       try {
         const staff = await findActiveStaffByEmail(email);
         if (!staff) return;
         const token = signToken<ResetToken>({ staffId: staff.id, v: staff.sessionVersion }, LINK_SECONDS, "reset");
-        await sendEmail({ to: staff.email, ...passwordResetToStaff(staff.name, `${origin}/admin/reset-password?t=${encodeURIComponent(token)}`) });
+        await sendEmail({ to: staff.email, ...passwordResetToStaff(staff.name, `${origin}/admin/reset-password?t=${encodeURIComponent(token)}`, language) });
         await logActivity(staff.name, "Asked for a password reset email", staff.email);
       } catch (error) {
         console.error("Password reset email failed", error);
