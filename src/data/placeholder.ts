@@ -547,8 +547,97 @@ export const googleRating = {
   ],
 };
 
-// Ordered so the Sri Lankan dishes and set menus appear first.
+// The daily breakfast, lunch and dinner menus and the BBQ night first (from the villa's menu
+// cards), then the à la carte menu. Items without "USD" are not sold separately, so they are
+// not in the POS price list (src/lib/pos-catalog.ts).
 export const menu: { category: string; items: MenuItem[] }[] = [
+  {
+    category: "Breakfast: Sri Lankan",
+    items: [
+      { name: "Served 7:00 to 9:30 a.m.", description: "All breakfasts are prepared using fresh, locally sourced ingredients.", image: "/images/menu/sri-lankan-breakfast.jpg" },
+      { name: "With every breakfast", description: "Ceylon Tea or Coffee, Coconut Sambol, Lunu Miris, Dhal Curry or Potato Curry" },
+      { name: "Choose any two", description: "Milk Rice, String Hoppers, Hoppers, Pol Roti, Bread, Red Rice", image: "/images/menu/pol-roti.jpg" },
+      { name: "Choose any two curries", description: "Black Pork Curry, Beef Curry, Prawn Curry, Malu Abul Thiyal, Chicken Curry", image: "/images/menu/rice-curry.jpg" },
+      { name: "Dessert", description: "Fresh Fruit Platter, Curd & Honey", image: "/images/menu/curd-treacle.jpg" },
+    ],
+  },
+  {
+    category: "Breakfast: Western",
+    items: [
+      { name: "Served 7:00 to 9:30 a.m.", description: "All breakfasts are prepared using fresh, locally sourced ingredients.", image: "/images/menu/international-breakfast.jpg" },
+      { name: "Breakfast", description: "Toast Bread, Jam or Butter, Vegetable Salad, Grilled Sausages or Ham, Choice of Egg (Boiled Egg or Scrambled Egg), Fried Egg", image: "/images/menu/sausages.jpg" },
+      { name: "Dessert", description: "Fresh Fruit Juice, Yogurt, Ceylon Tea or Coffee", image: "/images/menu/fruit-juice.jpg" },
+    ],
+  },
+  {
+    category: "Lunch: Sri Lankan",
+    items: [
+      { name: "Served 12:00 noon to 2:00 p.m.", description: "Prepared using fresh, locally sourced ingredients.", image: "/images/menu/sri-lankan-lunch.jpg" },
+      {
+        name: "Rice and curry",
+        description: "White Rice or Yellow Rice, Dhal Curry, Two Types of Vegetable Curry, Eggplant Moju, Potato Tempered, Vegetable Salad, Cutlet, Papadam, Leafy Vegetables",
+        image: "/images/menu/rice-curry-banana-leaf.jpg",
+      },
+      { name: "Choose any two curries", description: "Black Pork Curry, Beef Curry, Prawn Curry, Malu Abul Thiyal", image: "/images/menu/seafood-curry.jpg" },
+      { name: "Dessert", description: "Curd and Kithul Honey, Fruit Platter, Watalappam, Ice Cream", image: "/images/menu/watalappan.jpg" },
+    ],
+  },
+  {
+    category: "Lunch: Western",
+    items: [
+      { name: "Served 12:00 noon to 2:00 p.m.", description: "Prepared using fresh, locally sourced ingredients.", image: "/images/menu/international-lunch.jpg" },
+      { name: "Villa Style Fried Rice", description: "Chicken / Fish Satay / Pork Chop or Beef, with Fresh Vegetable Salad & Sauce", image: "/images/menu/fried-rice.jpg" },
+      { name: "Dessert", description: "Fruit Salad with Ice Cream, Caramel Pudding, Curd and Kithul Honey", image: "/images/menu/fruit-salad.jpg" },
+    ],
+  },
+  {
+    category: "Dinner: Sri Lankan",
+    items: [
+      { name: "Served 7:00 to 9:30 p.m.", description: "Freshly prepared using locally sourced ingredients.", image: "/images/menu/sri-lankan-dinner.jpg" },
+      { name: "Vegetable Soup", description: "", image: "/images/menu/tomato-soup.jpg" },
+      { name: "Sri Lankan Kottu", description: "Egg / Chicken / Cheese / Vegetable", image: "/images/menu/kottu.jpg" },
+      { name: "Coconut Roti with Garlic Sauce", description: "", image: "/images/menu/pol-roti-platter.jpg" },
+      { name: "Chicken Curry", description: "", image: "/images/menu/rice-curry.jpg" },
+      { name: "Dessert", description: "Fresh Fruits, Ice Cream, Ceylon Tea or Coffee", image: "/images/menu/tea.jpg" },
+    ],
+  },
+  {
+    category: "Dinner: Western",
+    items: [
+      { name: "Served 7:00 to 9:30 p.m.", description: "Freshly prepared using locally sourced ingredients.", image: "/images/menu/international-dinner.jpg" },
+      {
+        name: "Dinner",
+        description: "Seafood Fried Rice, Deviled Cuttlefish Sri Lankan Style, Choice of Vegetable or Chicken Pasta or Noodles, Hot Batter Mushroom, Grilled Chicken / Fish / Pork Chop or Beef",
+        image: "/images/menu/grilled-fish.jpg",
+      },
+      { name: "Guest choice: choose one", description: "Nasi Goreng, Biriyani or Mongolian Rice", image: "/images/menu/chopsuey.jpg" },
+      { name: "Dessert", description: "Vanilla / Chocolate / Fruit & Nut Ice Cream, Watalappam, Fruit Platter, Ceylon Tea or Coffee", image: "/images/menu/watalappan.jpg" },
+      { name: "BBQ Chicken / Pork or Beef", description: "Extra, for groups of more than 10", image: "/images/menu/bbq-meat-poultry.jpg" },
+    ],
+  },
+  {
+    category: "BBQ Night",
+    items: [
+      { name: "BBQ Night Menu", description: "USD 40.00 per person + 10% service charge", image: "/images/gallery/bbq-grill-night.jpg" },
+      {
+        name: "From the grill",
+        description: "Slow-Roasted BBQ Pork or Beef BBQ Sausage, Spicy Marinated Cuttlefish / Calamari Rings, BBQ Black Pepper Chicken. Live station: French Fries, BBQ Prawns (3 pieces) & BBQ Kebab (Mix)",
+        image: "/images/menu/surf-turf.jpg",
+      },
+      { name: "Sides", description: "Villa Style Vegetable Fried Rice, Grilled Garlic Butter Bread, Sautéed Butter Vegetables (Carrot, Beans, Sweetcorn)", image: "/images/menu/fried-rice.jpg" },
+      {
+        name: "Salad and sauces",
+        description: "Charred Grilled Vegetable Salad (Peppers, Zucchini, Onion), Homemade Smoky BBQ Sauce, Hot Butter Sauce & Garlic Mayo",
+        image: "/images/menu/garden-salad.jpg",
+      },
+      { name: "Desserts", description: "Traditional Sri Lankan Watalappan, Mini Fruit Tartlets & Fresh Fruit Platter", image: "/images/menu/watalappan.jpg" },
+      {
+        name: "Good to know",
+        description:
+          "A live grill and chef interaction are included. Vegetarian and seafood options are available on request in advance. Dishes depend on the season's fresh local seafood and produce. A minimum number of guests applies.",
+      },
+    ],
+  },
   {
     category: "Sri Lankan Signature Dishes",
     items: [
@@ -566,14 +655,6 @@ export const menu: { category: string; items: MenuItem[] }[] = [
       { name: "Lunch Buffet", description: "3 options: USD 10.00 / 15.00 / 18.00 per person", image: "/images/menu/lunch-buffet.jpg" },
       { name: "Dinner Buffet", description: "3 options: USD 18.00 / 20.00 / 22.00 per person", image: "/images/menu/dinner-buffet.jpg" },
       { name: "High Tea", description: "USD 10.00 per person", image: "/images/gallery/high-tea.jpg" },
-    ],
-  },
-  {
-    category: "Live BBQ Night (groups of 10+)",
-    items: [
-      { name: "Classic Meat & Poultry", description: "USD 22.00 per person", image: "/images/menu/bbq-meat-poultry.jpg" },
-      { name: "Surf & Turf / Seafood & Meat", description: "USD 28.00 per person", image: "/images/menu/surf-turf.jpg" },
-      { name: "Grand Villa BBQ & Live Station", description: "USD 35.00 per person", image: "/images/gallery/bbq-grill-night.jpg" },
     ],
   },
   {
