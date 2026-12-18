@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getSiteT();
   return {
     title: t("Dining"),
-    description: t("Sri Lankan and international cuisine at Kurunduwatta Villa & Cottages: buffets, BBQ, High Tea and à la carte."),
+    description: t("Sri Lankan and international cuisine at Kurunduwatta Villa & Cottages: daily breakfast, lunch and dinner menus, buffets, BBQ, High Tea and à la carte."),
   };
 }
 
@@ -25,12 +25,12 @@ export default async function DiningPage() {
         eyebrow={t("Dining")}
         title={t("Sri Lankan & international cuisine")}
         image="/images/gallery/dining-highlight.jpg"
-        intro={t("Buffets, live BBQ nights, High Tea and an à la carte menu, served at Kurunduwatta Villa.")}
+        intro={t("Sri Lankan and Western breakfast, lunch and dinner, buffets, live BBQ nights, High Tea and an à la carte menu, served at Kurunduwatta Villa.")}
       />
       <PlannedSections
         sections={[
           { title: t("Buffets"), note: t("For groups under 10: three breakfast buffets (USD 12 to 15), three lunch buffets (USD 10 to 18) and three dinner buffets (USD 18 to 22) per person."), src: "/images/gallery/buffet.jpg" },
-          { title: t("Live BBQ Nights"), note: t("For groups of 10 or more: Classic Meat & Poultry (USD 22), Surf & Turf (USD 28) or the Grand Villa BBQ & Live Station (USD 35) per person."), src: "/images/gallery/bbq-grill-night.jpg" },
+          { title: t("Live BBQ Nights"), note: t("Grilled meats, seafood and a live station with the chef: USD 40 per person plus 10% service charge. A minimum number of guests applies."), src: "/images/gallery/bbq-grill-night.jpg" },
           { title: t("High Tea"), note: t("Ceylon Tea and tea-time treats in the tea garden. USD 10 per person."), src: "/images/gallery/high-tea.jpg" },
         ]}
       />
@@ -53,7 +53,7 @@ export default async function DiningPage() {
                       )}
                       <div>
                         <p className="font-medium">{item.name}</p>
-                        <p className="mt-1 text-sm text-muted">{item.description}</p>
+                        {item.description && <p className="mt-1 text-sm text-muted">{item.description}</p>}
                       </div>
                     </li>
                   ))}
