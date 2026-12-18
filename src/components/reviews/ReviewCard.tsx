@@ -3,6 +3,7 @@
 import type { Review } from "@/lib/types";
 import { site } from "@/lib/site";
 import Stars from "./Stars";
+import { localDate } from "@/lib/i18n/dates";
 import { useSiteT } from "@/components/i18n/SiteLanguage";
 
 // "2026-08" -> "Aug 2026"; "2020" (year only) stays "2020"
@@ -11,7 +12,7 @@ function formatMonth(yearMonth: string, locale: string) {
   const date = new Date(`${yearMonth}-01T00:00:00Z`);
   return Number.isNaN(date.getTime())
     ? yearMonth
-    : date.toLocaleDateString(locale, { month: "short", year: "numeric", timeZone: "UTC" });
+    : localDate(date, locale, { month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 export default function ReviewCard({ review, stayName }: { review: Review; stayName: string | null }) {
