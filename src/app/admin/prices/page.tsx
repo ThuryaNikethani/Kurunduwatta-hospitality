@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin-auth";
 import { getExperiences, getExtras, getOffers, getStays } from "@/lib/cms";
 import { experiences as ownExperiences, extras as ownExtras } from "@/data/placeholder";
+import { capacityOf, hoursFor } from "@/lib/activity-hours";
 import { photoChoices, siteContentChanges } from "@/lib/content-store";
 import Container from "@/components/ui/Container";
 import PricesEditor from "@/components/admin/PricesEditor";
@@ -58,6 +59,11 @@ export default async function AdminPricesPage() {
             duration: e.duration,
             image: e.image.src,
             added: !ownExperiences.some((x) => x.slug === e.slug),
+            options: e.options ?? [],
+            slotMinutes: e.slotMinutes ?? 0,
+            capacity: capacityOf(e),
+            opens: hoursFor(e).open,
+            closes: hoursFor(e).close,
           }))}
           changes={changes}
           images={images}
