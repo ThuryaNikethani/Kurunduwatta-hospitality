@@ -1395,4 +1395,7 @@ export const pages: Dictionary = {
   "Vegetable Salad": "सब्ज़ी सलाद",
   "Villa Style Vegetable Fried Rice, Grilled Garlic Butter Bread, Sautéed Butter Vegetables (Carrot, Beans, Sweetcorn), Charred Grilled Vegetable Salad (Peppers, Zucchini, Onion)": "विला स्टाइल वेजिटेबल फ्राइड राइस, ग्रिल्ड गार्लिक बटर ब्रेड, मक्खन में भुनी सब्ज़ियाँ (गाजर, बीन्स, स्वीटकॉर्न), ग्रिल्ड सब्ज़ी सलाद (शिमला मिर्च, ज़ुकिनी, प्याज़)",
   "White Rice or Yellow Rice": "सफ़ेद चावल या पीले चावल",
+  "Grilled meats, seafood and a live station with the chef: {price} per person plus {rate} service charge. A minimum number of guests applies.": "ग्रिल्ड मीट, सीफ़ूड और शेफ़ के साथ लाइव स्टेशन: प्रति व्यक्ति {price} और {rate} सर्विस चार्ज। मेहमानों की न्यूनतम संख्या लागू होती है।",
+  "Grilled meats, seafood and a live station with the chef: {price} per person. A minimum number of guests applies.": "ग्रिल्ड मीट, सीफ़ूड और शेफ़ के साथ लाइव स्टेशन: प्रति व्यक्ति {price}। मेहमानों की न्यूनतम संख्या लागू होती है।",
+  "Grilled meats, seafood and a live station with the chef. A minimum number of guests applies.": "ग्रिल्ड मीट, सीफ़ूड और शेफ़ के साथ लाइव स्टेशन। मेहमानों की न्यूनतम संख्या लागू होती है।",
 };
