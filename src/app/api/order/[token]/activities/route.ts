@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: Props) {
   if (url.searchParams.has("id")) {
     const row = await activityStay(id);
     if (!row || row.reference !== found.booking.reference || !validDay(day)) return NextResponse.json({ error: "Activity not found." }, { status: 404 });
-    return NextResponse.json(await availableTimes(row.slug, day, row.units, id), { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(await availableTimes(row.slug, day, row.units, id, row.minutes, true), { headers: { "Cache-Control": "no-store" } });
   }
   return NextResponse.json({ activities: forGuest(await activitiesFor(found.booking.reference)) }, { headers: { "Cache-Control": "no-store" } });
 }
