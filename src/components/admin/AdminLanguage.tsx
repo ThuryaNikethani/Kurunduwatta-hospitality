@@ -4,19 +4,33 @@ import { createContext, useContext, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { I18nContext } from "@/components/i18n/I18nContext";
 import { ADMIN_LANGUAGE_COOKIE, adminLanguages, adminLocale, adminMessageT, adminT, type AdminLanguage } from "@/lib/i18n/admin";
+import { makeT, type Dictionary } from "@/lib/i18n/translate";
+import { itemName } from "@/lib/i18n/pos-names";
 
 type AdminI18n = {
   language: AdminLanguage;
   t: ReturnType<typeof adminT>;
   messageT: ReturnType<typeof adminMessageT>;
   locale: string;
+  // A dish, activity or extra's name (as on the guest order list) in the staff member's language
+  nameT: (name: string) => string;
 };
 
-const Context = createContext<AdminI18n>({ language: "en", t: adminT("en"), messageT: adminMessageT("en"), locale: "en-GB" });
+const Context = createContext<AdminI18n>({ language: "en", t: adminT("en"), messageT: adminMessageT("en"), locale: "en-GB", nameT: (name) => name });
 
-// Gives the admin screens the staff member's language (read from their cookie by the admin layout)
-export function AdminLanguageProvider({ language, children }: { language: AdminLanguage; children: React.ReactNode }) {
-  const value = useMemo(() => ({ language, t: adminT(language), messageT: adminMessageT(language), locale: adminLocale(language) }), [language]);
+// Gives the admin screens the staff member's language (read from their cookie by the admin layout).
+// names: Sinhala names of dishes, activities and extras (src/lib/i18n/admin-names.ts).
+export function AdminLanguageProvider({ language, names, children }: { language: AdminLanguage; names?: Dictionary; children: React.ReactNode }) {
+  const value = useMemo(() => {
+    const nt = names ? makeT(names) : null;
+    return {
+      language,
+      t: adminT(language),
+      messageT: adminMessageT(language),
+      locale: adminLocale(language),
+      nameT: (name: string) => (nt ? itemName(name, nt) : name),
+    };
+  }, [language, names]);
   return (
     <Context.Provider value={value}>
       <I18nContext.Provider value={{ ...value, dir: "ltr" }}>{children}</I18nContext.Provider>
