@@ -8,7 +8,7 @@ export type PriceInputs = Record<string, string>; // line number -> USD typed by
 // Staff: a price box for each thing the guest asked for that isn't on the menu (0 = free).
 // Shown on orders waiting to be accepted.
 export default function RequestPrices({ lines, values, onChange }: { lines: OrderLine[]; values: PriceInputs; onChange: (v: PriceInputs) => void }) {
-  const { t } = useAdminT();
+  const { t, nameT } = useAdminT();
   if (!lines.some(needsPrice)) return null;
   return (
     <div className="mt-2 space-y-2 border-l-2 border-amber bg-amber/10 px-3 py-2">
@@ -17,7 +17,7 @@ export default function RequestPrices({ lines, values, onChange }: { lines: Orde
         needsPrice(l) ? (
           <label key={i} className="flex items-center justify-between gap-3 text-sm">
             <span>
-              {l.qty} × {l.name}
+              {l.qty} × {nameT(l.name)}
             </span>
             <span className="flex items-center gap-1 text-xs text-muted">
               {t("USD each")}
@@ -29,7 +29,7 @@ export default function RequestPrices({ lines, values, onChange }: { lines: Orde
                 value={values[String(i)] ?? ""}
                 onChange={(e) => onChange({ ...values, [String(i)]: e.target.value })}
                 placeholder="0"
-                aria-label={t("Price in USD for {item}", { item: l.name })}
+                aria-label={t("Price in USD for {item}", { item: nameT(l.name) })}
                 className="w-20 border border-forest/20 bg-white px-2 py-1 text-sm"
               />
             </span>
