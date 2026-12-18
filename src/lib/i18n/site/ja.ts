@@ -1395,4 +1395,7 @@ export const pages: Dictionary = {
   "Vegetable Salad": "野菜サラダ",
   "Villa Style Vegetable Fried Rice, Grilled Garlic Butter Bread, Sautéed Butter Vegetables (Carrot, Beans, Sweetcorn), Charred Grilled Vegetable Salad (Peppers, Zucchini, Onion)": "ヴィラ風野菜フライドライス、ガーリックバタートースト、バターソテー野菜（ニンジン、インゲン、スイートコーン）、炭火焼き野菜のサラダ（パプリカ、ズッキーニ、玉ねぎ）",
   "White Rice or Yellow Rice": "白ご飯またはイエローライス",
+  "Grilled meats, seafood and a live station with the chef: {price} per person plus {rate} service charge. A minimum number of guests applies.": "グリルした肉やシーフード、シェフによるライブステーション：お一人様 {price}、別途サービス料{rate}。最少催行人数があります。",
+  "Grilled meats, seafood and a live station with the chef: {price} per person. A minimum number of guests applies.": "グリルした肉やシーフード、シェフによるライブステーション：お一人様 {price}。最少催行人数があります。",
+  "Grilled meats, seafood and a live station with the chef. A minimum number of guests applies.": "グリルした肉やシーフード、シェフによるライブステーション。最少催行人数があります。",
 };
