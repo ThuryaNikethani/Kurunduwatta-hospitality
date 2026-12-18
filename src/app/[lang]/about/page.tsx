@@ -120,7 +120,7 @@ export default async function AboutPage() {
         <Container className="mx-auto max-w-3xl text-center">
           <Stars rating={5} />
           <blockquote className="mt-6 font-display text-3xl leading-snug md:text-4xl">
-            &ldquo;Great location. Fantastic food. Super hospitality by Ivor the Caretaker. I recommend very high on all aspects.&rdquo;
+            &ldquo;{t("Great location. Fantastic food. Super hospitality by Ivor the Caretaker. I recommend very high on all aspects.")}&rdquo;
           </blockquote>
           <p className="mt-6 text-sm uppercase tracking-[0.2em] text-muted">Charmara Dissanayake · {t("Google review")}</p>
           <p className="mt-10 text-muted">
