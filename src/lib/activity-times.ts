@@ -1,5 +1,6 @@
 // Activity times (server only): which activities a guest has booked, the day and time of each,
 // and how many are free at a time. See src/lib/activity-hours.ts for the opening hours.
+import { lengthsOf } from "./experience-options";
 import { getDb, type Query } from "./db";
 import { ACTIVE } from "./holds";
 import { getExperiences } from "./cms";
@@ -66,13 +67,18 @@ async function freeTimes(query: Query, e: TimedExperience, day: string, units: n
 export type DayTimes = { times: string[]; booked: string[] };
 
 // The time picker's list for a day: the start times still free, and the ones already booked
-// (shown as "Booked"). Times already gone today are in neither.
-export async function availableTimes(slug: string, day: string, units: number, exceptId = 0): Promise<DayTimes> {
+// (shown as "Booked"). Times already gone today are in neither. minutes: the length being booked
+// (a price option's, or an activity already booked); one the activity doesn't have is ignored
+// unless trusted (an existing booking's own length).
+export async function availableTimes(slug: string, day: string, units: number, exceptId = 0, minutes?: unknown, trusted = false): Promise<DayTimes> {
   const none = { times: [], booked: [] };
   if (!validDay(day)) return none;
-  const e = (await timedExperiences()).find((x) => x.slug === slug);
+  const found = (await timedExperiences()).find((x) => x.slug === slug);
   const today = sriLankaToday();
-  if (!e || day < today) return none;
+  if (!found || day < today) return none;
+  const length = Number(minutes);
+  const allowed = Number.isInteger(length) && length > 0 && length <= 600 && (trusted || lengthsOf(found).includes(length));
+  const e = allowed ? { ...found, slotMinutes: length } : found;
   const db = await getDb();
   const times = await freeTimes(db.query, e, day, Math.max(1, Math.floor(units) || 1), exceptId);
   const now = day === today ? toMinutes(sriLankaTime()) : -1;
@@ -205,8 +211,8 @@ export async function activitySchedule(day: string): Promise<{ booked: ScheduleR
 export async function activityStay(id: number) {
   if (!Number.isInteger(id)) return null;
   const db = await getDb();
-  const [row] = await db.query<{ reference: string; checkIn: string; checkOut: string; units: number; slug: string }>(
-    `SELECT a.booking_reference AS reference, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut", a.units, a.experience_slug AS slug
+  const [row] = await db.query<{ reference: string; checkIn: string; checkOut: string; units: number; minutes: number; slug: string }>(
+    `SELECT a.booking_reference AS reference, b.check_in::text AS "checkIn", b.check_out::text AS "checkOut", a.units, a.minutes, a.experience_slug AS slug
        FROM activity_bookings a JOIN bookings b ON b.reference = a.booking_reference WHERE a.id = $1`,
     [id],
   );
