@@ -1395,4 +1395,7 @@ export const pages: Dictionary = {
   "Vegetable Salad": "காய்கறி சாலட்",
   "Villa Style Vegetable Fried Rice, Grilled Garlic Butter Bread, Sautéed Butter Vegetables (Carrot, Beans, Sweetcorn), Charred Grilled Vegetable Salad (Peppers, Zucchini, Onion)": "வில்லா பாணி காய்கறி ஃப்ரைட் ரைஸ், கிரில் செய்த கார்லிக் பட்டர் பாண், வெண்ணெயில் வதக்கிய காய்கறிகள் (கேரட், பீன்ஸ், சோளம்), கிரில் செய்த காய்கறி சாலட் (குடைமிளகாய், சுக்கினி, வெங்காயம்)",
   "White Rice or Yellow Rice": "வெள்ளைச் சோறு அல்லது மஞ்சள் சோறு",
+  "Grilled meats, seafood and a live station with the chef: {price} per person plus {rate} service charge. A minimum number of guests applies.": "கிரில் செய்த இறைச்சிகள், கடல் உணவுகள் மற்றும் சமையல்காரருடன் நேரடி நிலையம்: ஒருவருக்கு {price} மற்றும் {rate} சேவைக் கட்டணம். குறைந்தபட்ச விருந்தினர் எண்ணிக்கை தேவை.",
+  "Grilled meats, seafood and a live station with the chef: {price} per person. A minimum number of guests applies.": "கிரில் செய்த இறைச்சிகள், கடல் உணவுகள் மற்றும் சமையல்காரருடன் நேரடி நிலையம்: ஒருவருக்கு {price}. குறைந்தபட்ச விருந்தினர் எண்ணிக்கை தேவை.",
+  "Grilled meats, seafood and a live station with the chef. A minimum number of guests applies.": "கிரில் செய்த இறைச்சிகள், கடல் உணவுகள் மற்றும் சமையல்காரருடன் நேரடி நிலையம். குறைந்தபட்ச விருந்தினர் எண்ணிக்கை தேவை.",
 };
