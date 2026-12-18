@@ -4,7 +4,8 @@
 import { cache } from "react";
 import { getDb } from "./db";
 import { experiences, extras, gallery, homepage, menu, stays } from "@/data/placeholder";
-import { heroPositions, homeHeadingKeys, mealPlans, type Extra, type HomeContent, type MealPlan, type MenuItem, type Offer, type PackageRule } from "./types";
+import { heroPositions, homeHeadingKeys, mealPlans, type Extra, type ExperienceOption, type HomeContent, type MealPlan, type MenuItem, type Offer, type PackageRule } from "./types";
+import { activityHours, toMinutes, validTime } from "./activity-hours";
 
 export type StayPrices = { rates: Record<MealPlan, number>; tiers?: Record<MealPlan, number>[] }; // tiers: one per occupancy tier, in order
 // An extra or experience added in /admin/prices also carries the fields the website's own
@@ -20,6 +21,12 @@ export type ExperiencePrices = {
   duration?: string;
   perUnit?: string;
   image?: string;
+  // Booking times (sent together; missing in sections saved before they could be edited):
+  slotMinutes?: number; // length of one booking; 0 = Reception arranges it (no time is booked)
+  capacity?: number; // how many at the same time
+  opens?: string; // "HH:MM"
+  closes?: string;
+  options?: ExperienceOption[]; // choices with their own price; priceFrom is then the lowest
 };
 export const MAX_ADDED = 20; // extras or experiences staff can add
 // One section of the Dining page menu (e.g. "Breakfast: Sri Lankan"), edited in /admin/menu
@@ -194,6 +201,37 @@ function list<T>(value: unknown, what: string, min: number, max: number, item: (
   return items.map((raw, i) => item((raw ?? {}) as Record<string, unknown>, i + 1));
 }
 
+// An activity's choices with their own price, e.g. "15 min" USD 3 / "30 min" USD 5 (up to 8)
+function experienceOptions(value: unknown, title: string): ExperienceOption[] {
+  const list = Array.isArray(value) ? value : [];
+  if (list.length > 8) throw new ContentError(`Please give ${title} up to 8 price options.`);
+  return list.map((raw, i) => {
+    const o = (raw ?? {}) as Record<string, unknown>;
+    const label = text(o.label, `the name of price option ${i + 1} for ${title}`, 40);
+    const minutes = o.minutes === undefined || o.minutes === null || o.minutes === "" ? 0 : Number(o.minutes);
+    if (!Number.isInteger(minutes) || minutes < 0 || minutes > 600) throw new ContentError(`Please enter the minutes for "${label}" (${title}) as a whole number, or leave it empty.`);
+    return { label, price: price(o.price, `"${label}" (${title})`), ...(minutes ? { minutes } : {}) };
+  });
+}
+
+// When an activity can be booked: its length (0 = Reception arranges it), how many at once and its
+// hours. Not sent (an older page) = the website's settings stay.
+function bookingTimes(g: Record<string, unknown>, title: string, options: ExperienceOption[]): Partial<ExperiencePrices> {
+  if (g.slotMinutes === undefined) return {};
+  const slotMinutes = g.slotMinutes === "" || g.slotMinutes === null ? 0 : Number(g.slotMinutes);
+  if (!Number.isInteger(slotMinutes) || slotMinutes < 0 || slotMinutes > 600) {
+    throw new ContentError(`Please enter how long one booking of ${title} takes in whole minutes (0 if Reception arranges it).`);
+  }
+  if (!slotMinutes) return { slotMinutes: 0 };
+  const capacity = Number(g.capacity);
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 50) throw new ContentError(`Please enter how many can book ${title} at the same time (1 to 50).`);
+  const opens = validTime(g.opens) ? g.opens : activityHours.outdoor.open;
+  const closes = validTime(g.closes) ? g.closes : activityHours.outdoor.close;
+  const longest = Math.max(slotMinutes, ...options.map((o) => o.minutes ?? slotMinutes));
+  if (toMinutes(closes) - toMinutes(opens) < longest) throw new ContentError(`Please check the hours of ${title}: it closes before one booking (${longest} min) can finish.`);
+  return { slotMinutes, capacity, opens, closes };
+}
+
 const validators: Record<ContentSection, (input: unknown, images: string[]) => unknown> = {
   // Only the prices change; the rooms and their Double / Triple / Family tiers stay as they are.
   stays(input) {
@@ -289,13 +327,16 @@ const validators: Record<ContentSection, (input: unknown, images: string[]) => u
     const given = (input ?? {}) as Record<string, Record<string, unknown>>;
     const own = experiences.map((e): [string, ExperiencePrices] => {
       const g = given[e.slug] ?? {};
+      const options = experienceOptions(g.options, e.title);
       return [
         e.slug,
         {
           price: text(g.price, `the price label of ${e.title}`, 60),
-          priceFrom: price(g.priceFrom, e.title),
+          priceFrom: options.length ? Math.min(...options.map((o) => o.price)) : price(g.priceFrom, e.title),
           description: text(g.description, `the description of ${e.title}`, 1000),
           includes: lines(g.includes, e.title),
+          ...(g.options !== undefined ? { options } : {}),
+          ...bookingTimes(g, e.title, options),
         },
       ];
     });
@@ -307,6 +348,7 @@ const validators: Record<ContentSection, (input: unknown, images: string[]) => u
         const g = given[key];
         const title = text(g.title, "the name of the new experience", 100);
         const perUnit = text(g.perUnit, `"priced per" for ${title}`, 30, false).toLowerCase();
+        const options = experienceOptions(g.options, title);
         return [
           addressFor(key, title, used),
           {
@@ -315,10 +357,12 @@ const validators: Record<ContentSection, (input: unknown, images: string[]) => u
             duration: text(g.duration, `how long ${title} takes`, 60),
             image: photo(g.image, title, images),
             price: text(g.price, `the price label of ${title}`, 60),
-            priceFrom: price(g.priceFrom, title),
+            priceFrom: options.length ? Math.min(...options.map((o) => o.price)) : price(g.priceFrom, title),
             description: text(g.description, `the description of ${title}`, 1000),
             includes: lines(g.includes, title),
             ...(perUnit && perUnit !== "person" ? { perUnit } : {}),
+            ...(options.length ? { options } : {}),
+            ...bookingTimes(g, title, options),
           },
         ];
       }),
